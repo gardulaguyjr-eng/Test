@@ -1,6 +1,6 @@
 # Lokale Entwicklungsumgebung (OPS-014). Nur für development – keine Produktionsdaten (OPS-001).
 # Start:  pnpm setup:env && docker compose up -d postgres redis
-# Alles:  docker compose --profile app up -d --build
+# Alles:  docker compose --profile app up -d --build   (Images: boho-os/api:dev, boho-os/admin-web:dev)
 name: boho-os
 
 services:
@@ -43,6 +43,7 @@ services:
 
   migrate:
     profiles: ["app"]
+    image: boho-os/api:dev
     build:
       context: .
       dockerfile: infrastructure/docker/api.Dockerfile
@@ -58,6 +59,7 @@ services:
 
   api:
     profiles: ["app"]
+    image: boho-os/api:dev
     build:
       context: .
       dockerfile: infrastructure/docker/api.Dockerfile
@@ -77,6 +79,7 @@ services:
 
   worker:
     profiles: ["app"]
+    image: boho-os/api:dev
     build:
       context: .
       dockerfile: infrastructure/docker/api.Dockerfile
@@ -95,6 +98,7 @@ services:
 
   admin-web:
     profiles: ["app"]
+    image: boho-os/admin-web:dev
     build:
       context: .
       dockerfile: infrastructure/docker/admin-web.Dockerfile

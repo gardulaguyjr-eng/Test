@@ -1,0 +1,15 @@
+# Secret-Scan-Konfiguration (TST-017, SEC-008).
+# Standardregeln von gitleaks + eine eng begrenzte Ausnahme: In automatisierten Tests stehen bewusst
+# fiktive Zugangsdaten (z. B. das CI-Testpasswort des Harness). Nur die unspezifische Regel
+# "generic-api-key" wird dort unterdrückt; alle spezifischen Regeln (Cloud-Schlüssel, private Schlüssel,
+# Tokens bekannter Anbieter) gelten auch in Testdateien.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fiktive Testzugangsdaten in Testdateien"
+targetRules = ["generic-api-key"]
+paths = [
+  '''(^|/)[^/]+\.(test|int\.test|spec)\.ts$''',
+  '''^apps/api/src/test/[^/]+\.ts$''',
+]

@@ -238,3 +238,31 @@ erDiagram
 | Trinkgeld als Zahlungsfeld oder Belegposition | Feld `tipCents` an der Zahlung | Q-LEG-08 |
 | Bridge-Datenzugriff (Prisma SQLite oder SQL-Schicht) | Prisma, wenn die gemeinsame Schemaquelle praktikabel ist | DEC-005 |
 | Kellner-Portemonnaie | `CashSession.mode = WALLET` vorbereitet, Umsetzung nach Antwort | Q-OPS-05 |
+
+## 6. Umsetzungsstand Phase 1 und Abweichungen
+
+Quelle der Wahrheit ist `packages/database/prisma/schema.prisma` mit den Migrationen
+`20261219000000_init` (Tabellen) und `20261219000100_security` (Rollenrechte, CHECKs, RLS, Trigger).
+
+| Tabelle | Zweck | Mandantenbezug / Schutz |
+|---|---|---|
+| `tenants`, `locations` | Mandant und Standort | RLS über `app.tenant_id`; Standort mit Zeitzone und Geschäftstag-Grenze |
+| `users` | Anmeldekonto (global, E-Mail eindeutig) | sichtbar für die Anwendung nur über eine Mitgliedschaft im aktuellen Mandanten; spaltenweise Rechte; Anlegen nur mit sicheren Startwerten (RLS-INSERT-Policy) |
+| `memberships` | Benutzer ↔ Mandant, `active`, `expiresAt` (TEMPORARY_STAFF) | RLS |
+| `employees` | Mitarbeiter für PIN-Wechsel, optional mit Mitgliedschaft | RLS; PIN als Argon2id-Hash |
+| `roles`, `role_permissions`, `role_assignments` | Rollen, Permissions (Schlüssel aus Code-Katalog), Zuweisung an Mitgliedschaft **oder** Mitarbeiter, optional je Standort | RLS; zusammengesetzte Fremdschlüssel `(tenantId, id)` verhindern Bezüge über Mandanten hinweg |
+| `devices`, `device_pairing_codes` | Gerät mit Ed25519-Schlüssel, Kopplungscode (gehasht, 10 min) | RLS |
+| `sessions` | Web-, Mitarbeiter- und Plattformsitzungen; Refresh-Token gehasht, Zähler für Rotation | RLS; CHECK erzwingt genau einen passenden Prinzipal |
+| `recovery_codes`, `password_reset_tokens` | 2FA-Wiederherstellung, Passwort-Reset (gehasht) | nur Systemrolle |
+| `audit_logs` | Audit-Log mit Hash-Kette je `chain` (`<tenantId|platform>:<source>`) | append-only (Trigger gegen UPDATE/DELETE/TRUNCATE), RLS für Lesen |
+| `settings` | versionierte Einstellungen (`validFrom`) | append-only, RLS |
+
+Abweichungen vom Entwurf in §3.2 (begründet im DECISION_LOG):
+
+- **Permission (global)** ist keine Tabelle, sondern der Code-Katalog `packages/permissions` (DEC-044).
+- **MembershipRole** heißt `RoleAssignment` und kann auch Mitarbeitern zugeordnet werden (DEC-045).
+- **User.recoveryCodesHash[]** ist die eigene Tabelle `recovery_codes` (einzeln verbrauchbar, nur Systemrolle).
+- **Membership.locationIds[]** entfällt; der Standortbezug liegt an der Rollenzuweisung (`role_assignments.locationId`).
+- **Session.familyId** entfällt; die Sitzung selbst ist die Familie (Refresh-Token `<sessionId>.<Zähler>.<Zufall>`), Wiederverwendung widerruft die Sitzung.
+- **NumberSequence/NumberAllocation, Area** und alle fachlichen Tabellen folgen mit ihren Phasen (Phase 2/3); Phase 1 legt keine leeren Tabellen auf Vorrat an.
+- `users` und `tenants` haben bewusst keine `tenantId` (global bzw. selbst der Mandant) – Ausnahme zu DB-002, Schutz über RLS-Policies.

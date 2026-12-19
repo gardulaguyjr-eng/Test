@@ -72,3 +72,23 @@ test('[AUTH-012] Sitzungen anzeigen und überall abmelden', async ({ page }) => 
   await page.goto('/fr/overview');
   await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();
 });
+
+test('[SEC-004] Backoffice-Seiten mit Nonce-CSP ohne unsafe-inline für Skripte und ohne CSP-Verstöße', async ({ page }) => {
+  const violations: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /Content Security Policy/i.test(m.text())) violations.push(m.text());
+  });
+  const res = await page.goto('/fr');
+  const csp = res!.headers()['content-security-policy'] ?? '';
+  const scriptSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src')) ?? '';
+  expect(scriptSrc).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
+  expect(scriptSrc).not.toContain("'unsafe-inline'");
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(res!.headers()['x-frame-options']).toBe('DENY');
+  // Seite ist interaktiv (Hydration lief trotz strenger CSP)
+  await page.getByLabel('E-mail').fill(HOST);
+  await page.getByLabel('Mot de passe').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(page).toHaveURL(/\/fr\/overview$/);
+  expect(violations).toEqual([]);
+});

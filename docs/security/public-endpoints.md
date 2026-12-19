@@ -1,0 +1,19 @@
+# Öffentliche Endpunkte (Ausnahme von Regel 25, SEC-016)
+
+Alle API-Endpunkte verlangen Authentifizierung und Berechtigung – mit Ausnahme der hier abschließend
+aufgeführten. Die Liste ist im Code `PUBLIC_ROUTES` (`apps/api/src/common/endpoint.ts`); ein Endpunkt
+außerhalb der Liste kann nicht als öffentlich markiert werden (Start bricht ab), und ein Test vergleicht
+Liste und Routen (`apps/api/src/api.test.ts`).
+
+| Endpunkt | Warum ohne Anmeldung | Schutz |
+|---|---|---|
+| `GET /health/live`, `GET /health/ready` | Verfügbarkeitsprüfung durch Monitoring/Container (MON-001) | keine Daten außer Status und Version |
+| `POST /auth/login` | Anmeldung | Rate Limit je IP und Konto, Kontosperre (AUTH-008/009), gleiche Antwort für unbekannte Konten |
+| `POST /auth/mfa/setup`, `/auth/mfa/activate`, `/auth/mfa/verify` | zweiter Schritt der Anmeldung | nur mit gültigem, 5 Minuten gültigem und einmal verwendbarem Challenge-Token aus dem ersten Schritt; Rate Limit; TOTP-Replay-Schutz |
+| `POST /auth/refresh` | Verlängerung der Sitzung | nur mit gültigem Refresh-Cookie (HttpOnly, Pfad `/api/v1/auth`); Rotation, Wiederverwendung widerruft die Sitzung |
+| `POST /auth/password/forgot`, `/auth/password/reset` | Passwort vergessen | keine Auskunft über Existenz des Kontos; Token einmalig, 30 Minuten (AUTH-010); Rate Limit |
+| `POST /devices/pair` | Gerät hat noch keine Identität | nur mit Kopplungscode (10 Minuten, einmalig, von berechtigter Person erzeugt); Rate Limit |
+| `POST /devices/token` | Gerät meldet sich an | signierte Geräte-Assertion (Ed25519, 60 s, Replay-Schutz); widerrufene Geräte abgelehnt |
+
+Öffentliche Endpunkte späterer Phasen (Reservierungs-Widget, Gutscheinshop, Gruppenanfrage,
+Self-Service-Links) werden hier mit ihrem Schutz ergänzt, bevor sie freigeschaltet werden (DEC-015).

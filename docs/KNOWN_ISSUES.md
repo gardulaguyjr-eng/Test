@@ -1,0 +1,33 @@
+# Bekannte Fehler und Einschränkungen
+
+Stand: Ende Phase 1 (2026-12-19). Kein Eintrag ist ein Fehler in einer abgenommenen Funktion, der Daten
+verfälscht. Die Einträge sind Einschränkungen, offene Abhängigkeiten oder bewusst verschobene Punkte.
+
+## Einschränkungen in Phase 1
+
+| ID | Bereich | Beschreibung | Auswirkung | Geplante Lösung |
+|---|---|---|---|---|
+| K-01 | Sicherheit (AUTH-002) | Die lokale Liste häufiger Passwörter ist klein (einige Dutzend Einträge plus Sequenz-/Wiederholungsprüfung). | Schwache, aber seltene Passwörter mit ≥ 12 Zeichen werden nicht erkannt. | Größere, lizenzrechtlich geprüfte Liste (≥ 100 000 Einträge, gefiltert auf ≥ 12 Zeichen) in Phase 2. |
+| K-02 | Benachrichtigungen | Es ist kein E-Mail-Anbieter angebunden (Entscheidung offen, NOT-001). Der Entwicklungs-Provider versendet nichts und schreibt wegen des abgeschalteten Nest-Loggers auch keine Logzeile. | „Passwort vergessen“ und der Hinweis auf neue Geräte (AUTH-018) funktionieren nur in den automatisierten Tests (In-Memory-Provider), nicht manuell. Zurücksetzen erfolgt bis dahin durch einen Owner (Benutzer deaktivieren/neu anlegen) oder per Seed. | E-Mail-Anbieter mit Phase 4; bis dahin Logzeile über pino (Phase 2). |
+| K-03 | Betrieb (BAK-002/004/005, MON-001/002/010/011/012, OPS-002/004/005) | Ohne Hosting-Entscheidung (Q-TEC-01) und Alarmkanäle (Q-TEC-06) fehlen: WAL-Archivierung, getrennter unveränderlicher Backup-Speicher, externe Verfügbarkeitsprüfung, zentrale Logs, Alarmierung, Deploy-Stufen. | Die Testumgebung (Staging) existiert noch nicht. Backups und Restore-Test laufen lokal und in CI. | Mit der Hosting-Entscheidung, spätestens vor Phase 2-Abnahme für Staging. |
+| K-04 | Benutzerverwaltung | Ein Benutzer, der bereits Mitglied eines anderen Mandanten ist, kann nicht per E-Mail zu einem weiteren Mandanten eingeladen werden (`USER_EMAIL_TAKEN`). | Für BOHO mit einem Mandanten ohne Bedeutung. | Einladungsablauf mit Bestätigung durch den Benutzer, wenn ein zweiter Mandant hinzukommt. |
+| K-05 | 2FA | Für Rollen ohne 2FA-Pflicht (z. B. ACCOUNTING) gibt es noch keinen Weg, 2FA freiwillig einzurichten (DEC-017 empfiehlt es). | Kein Sicherheitsrisiko gegenüber dem Soll; Komfortfunktion fehlt. | Selbstbedienungsseite „Sicherheit“ im Backoffice, Phase 2. |
+| K-06 | Sitzungen | Rufen zwei Browser-Tabs gleichzeitig `/auth/refresh` auf, gilt das als Wiederverwendung und die Sitzung wird widerrufen. Das Backoffice bündelt Refresh-Aufrufe innerhalb eines Tabs, nicht tabübergreifend. | Seltene Abmeldung bei mehreren gleichzeitig offenen Tabs nach Ablauf des Access Tokens. | Kurze Toleranz für das unmittelbar vorherige Token (z. B. 10 s) mit Audit, Phase 2. |
+| K-07 | Plattform | Kein Notfallzugang („Break-glass“) für SUPER_ADMIN, falls der 2FA-Faktor verloren geht und keine Wiederherstellungscodes vorliegen. | Wiederherstellung nur per Datenbankeingriff durch den Betreiber. | Dokumentiertes Notfallverfahren mit Vier-Augen-Prinzip (SEC-018), Phase 8. |
+| K-08 | Monitoring | Sentry ist vorbereitet (`SENTRY_DSN`), aber nicht angebunden; keine Alarmregeln. | Fehler sind nur in den Logs sichtbar. | Mit Hosting (K-03). |
+| K-09 | Backoffice (ARC-013) | Eigene schlanke Komponenten statt shadcn/ui (DEC-047). Funktionsumfang nur lesend plus Entsperren/Sitzungen; Benutzer, Rollen und Mitarbeiter werden in Phase 1 über die API verwaltet (OpenAPI), noch nicht über Formulare. | Verwaltung erfordert API-Aufrufe (z. B. mit einem HTTP-Client). | Formulare mit shadcn/ui in Phase 2. |
+| K-10 | Container | Das API-Image enthält alle Workspace-Abhängigkeiten inkl. Entwicklungswerkzeugen (ca. 1,9 GB). | Größere Images, größere Angriffsfläche. | Produktions-Image nur mit Laufzeitabhängigkeiten (Phase 8, SEC/OPS). |
+| K-11 | Repository (Q-TEC-04) | Entwicklung im Repository `gardulaguyjr-eng/Test` statt einem eigenen privaten Repository `boho-os` (DEC-042). | Keine. | Umzug nach Entscheidung, mit Historie. |
+| K-12 | Übersetzungen (I18N-002) | `lb.json` enthält nur wenige Platzhaltertexte; luxemburgische Texte liefert laut Anforderung der Betreiber. | Backoffice verwendet LB nicht (nur FR/DE/EN). | Texte vom Betreiber vor Phase 4. |
+| K-13 | Offene Entscheidungen | Die Entscheidungen DEC-001…DEC-040 haben weiterhin den Status PROPOSED. Phase 1 hängt von keiner davon ab. | Keine für Phase 1. | Bestätigung durch den Betreiber vor Phase 2 (insbesondere DEC-002 Kassen-Technologie, DEC-023 Reihenfolge). |
+
+## Behobene Fehler während Phase 1 (Auszug)
+
+| Fehler | Ursache | Behebung |
+|---|---|---|
+| Fehlerhafte Migration hinterließ Teilzustand | `prisma migrate deploy` ist nicht transaktional | `BEGIN/COMMIT` je Migration + Test (DEC-043) |
+| API startete mit `tsx` nicht (stiller Abbruch) | esbuild erzeugt keine Decorator-Metadaten; Nest-Logger abgeschaltet | explizites `@Inject()` + Test; Startfehler werden ausgegeben |
+| Backoffice: API-Adresse beim Build festgeschrieben | Next.js `rewrites()` | Weiterleitung zur Laufzeit in `src/proxy.ts` (DEC-049) |
+| Backoffice-CSP mit `unsafe-inline` für Skripte | statische Header | Nonce-CSP je Anfrage + E2E-Test (SEC-004) |
+| Request-Logs ohne Statuscode | Serializer von pino-http | eigener `res`-Serializer (nur Statuscode, keine Header) |
+| Schwachstellen in transitiven Paketen (`effect`, `semver`) | Upstream nicht aktualisiert | Overrides innerhalb der Hauptversion (DEC-051) |
