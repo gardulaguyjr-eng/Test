@@ -32,7 +32,7 @@ afterAll(async () => {
   await db?.close();
 });
 
-describe('[DB-015] [SEC-024] Row-Level-Security', () => {
+describe('[DB-015] [SEC-024] [ARC-004] [TST-005] Row-Level-Security', () => {
   it('[DB-015] [TEN-002] ohne Mandantenkontext sieht die Anwendungsrolle nichts', async () => {
     expect(await db.app.location.count()).toBe(0);
     expect(await db.app.role.count()).toBe(0);
@@ -108,13 +108,23 @@ describe('[SEC-014] [SEC-025] getrennte Datenbankrollen', () => {
     await expect(c.query('SELECT * FROM sessions')).rejects.toThrow(/permission denied/);
   });
 
+  it('[SEC-014] Anwendungsrolle kann keinen Plattform-Admin anlegen', async () => {
+    const c = await db.raw('app');
+    await c.query('BEGIN');
+    await c.query(`SELECT set_config('app.tenant_id', $1, true)`, [A.tenantId]);
+    await expect(
+      c.query(`INSERT INTO users (id, email, "passwordHash", "isPlatformAdmin", "updatedAt") VALUES (gen_random_uuid(), 'evil@example.com', 'x', true, now())`),
+    ).rejects.toThrow(/row-level security/);
+    await c.query('ROLLBACK');
+  });
+
   it('[SEC-025] Anwendungsrolle darf keine Tabellen anlegen', async () => {
     const c = await db.raw('app');
     await expect(c.query('CREATE TABLE evil (id int)')).rejects.toThrow(/permission denied/);
   });
 });
 
-describe('[AUD-002] [DB-007] append-only', () => {
+describe('[AUD-002] [DB-007] [AUD-007] append-only', () => {
   it('[AUD-002] [TST-007] UPDATE/DELETE auf audit_logs scheitert für die Anwendungsrolle', async () => {
     const c = await db.raw('app');
     await c.query('BEGIN');
@@ -216,7 +226,7 @@ describe('[DB-001] [DB-003] [DB-004] [DB-008] [DB-009] Schema-Konventionen', () 
     expect(rows.filter((r) => r.data_type === 'timestamp without time zone')).toEqual([]);
   });
 
-  it('[DB-008] [DB-009] veränderliche Stammdaten haben version, createdAt und updatedAt', async () => {
+  it('[DB-008] [DB-009] [DB-011] [GEN-006] veränderliche Stammdaten haben version, createdAt, updatedAt und archivedAt', async () => {
     const c = await db.raw('owner');
     const { rows } = await c.query<{ table_name: string; cols: string[] }>(`
       SELECT table_name, array_agg(column_name::text) AS cols FROM information_schema.columns

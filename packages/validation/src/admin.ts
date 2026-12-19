@@ -48,6 +48,12 @@ export const createRoleRequestSchema = z.strictObject({
   requiresMfa: z.boolean().default(false),
   permissions: z.array(permissionGrantSchema).max(200),
 });
+export const updateEmployeeRequestSchema = z.strictObject({
+  version: versionSchema,
+  displayName: z.string().trim().min(1).max(80).optional(),
+  active: z.boolean().optional(),
+});
+
 export const updateRoleRequestSchema = z.strictObject({
   version: versionSchema,
   name: i18nTextSchema.optional(),
@@ -76,10 +82,12 @@ export const createUserRequestSchema = z.strictObject({
   locale: localeSchema.default('fr'),
   roleAssignments: z.array(roleAssignmentSchema).max(50),
 });
+/** version = Version der Mitgliedschaft; active sperrt/entsperrt den Zugang zu diesem Mandanten. */
 export const updateUserRequestSchema = z.strictObject({
   version: versionSchema,
-  status: userStatusSchema.optional(),
+  active: z.boolean().optional(),
   locale: localeSchema.optional(),
+  expiresAt: z.iso.datetime().nullable().optional(),
 });
 export const setRolesRequestSchema = z.strictObject({ roleAssignments: z.array(roleAssignmentSchema).max(50) });
 export const userDtoSchema = z.object({
@@ -88,6 +96,7 @@ export const userDtoSchema = z.object({
   email: z.string(),
   status: userStatusSchema,
   membershipActive: z.boolean(),
+  membershipExpiresAt: z.iso.datetime().nullable(),
   locale: localeSchema,
   mfaEnabled: z.boolean(),
   lockedUntil: z.iso.datetime().nullable(),

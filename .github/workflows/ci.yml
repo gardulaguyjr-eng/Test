@@ -1,0 +1,136 @@
+# CI-Pipeline (OPS-003, TST-002, TST-017, TST-019, SEC-013).
+# Postgres und Redis starten über dieselbe docker-compose.yml wie lokal; alle Geheimnisse werden
+# je Lauf zufällig erzeugt (scripts/setup-env.mjs) – im Repository und im Workflow stehen keine Passwörter.
+name: CI
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  verify:
+    name: Lint, Typen, Tests, Rückverfolgbarkeit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Werkzeuge für Backup-Tests (pg_dump 16, age)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client-16 age
+
+      - name: Zufällige Geheimnisse und Dienste starten
+        run: |
+          node scripts/setup-env.mjs
+          echo "APP_ENV=test" >> .env
+          docker compose up -d --wait postgres redis
+          # Variablen für alle folgenden Schritte (Werte werden maskiert)
+          while IFS='=' read -r k v; do
+            [[ "$k" =~ ^[A-Z0-9_]+$ ]] || continue
+            [[ -n "$v" && "$k" =~ (PASSWORD|SECRET|KEYS) ]] && echo "::add-mask::$v"
+            echo "$k=$v" >> "$GITHUB_ENV"
+          done < .env
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typprüfung
+        run: pnpm typecheck
+
+      - name: Übersetzungen und fest codierte Texte (TST-019)
+        run: pnpm check:i18n
+
+      - name: Unit-Tests (inkl. Abdeckung domain ≥ 90 %, TST-004)
+        run: pnpm test:unit
+
+      - name: Migrationen auf der Entwicklungsdatenbank
+        run: pnpm db:migrate
+
+      - name: Integrationstests gegen PostgreSQL und Redis (TST-005)
+        run: pnpm test:integration
+
+      - name: Build
+        run: pnpm build
+
+      - name: Playwright-Browser
+        run: pnpm --filter @boho/admin-web exec playwright install --with-deps chromium
+
+      - name: End-to-End-Tests (TST-009)
+        run: pnpm test:e2e
+
+      - name: Rückverfolgbarkeitsmatrix (TST-002)
+        run: node scripts/traceability.mjs --phase 1 --check
+
+      - name: OpenAPI aktuell (ARC-005)
+        run: |
+          pnpm openapi
+          git diff --exit-code docs/api/openapi.json
+
+      - name: Lizenzen (Regel 30)
+        run: pnpm check:licenses
+
+      - name: Abhängigkeits-Scan (SEC-013)
+        run: pnpm audit --prod --audit-level high
+
+      - name: Commit-Referenzen (TST-003, Warnung)
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-commit-refs.mjs origin/${{ github.base_ref }}
+
+      - name: Berichte sichern
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: berichte
+          path: |
+            docs/testing/traceability.md
+            docs/compliance/licenses.md
+            apps/admin-web/playwright-report
+          if-no-files-found: ignore
+
+  secrets:
+    name: Secret-Scan (TST-017)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.0 git /repo --redact --verbose
+
+  images:
+    name: Container-Images (ARC-022)
+    runs-on: ubuntu-24.04
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - name: API/Worker-Image bauen
+        run: docker build -f infrastructure/docker/api.Dockerfile -t boho-os-api:ci .
+      - name: Backoffice-Image bauen
+        run: docker build -f infrastructure/docker/admin-web.Dockerfile -t boho-os-admin-web:ci .
+      - name: Image-Scan (SEC-013)
+        run: |
+          for img in boho-os-api:ci boho-os-admin-web:ci; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.0 image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$img"
+          done

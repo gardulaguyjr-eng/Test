@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addCents, basisPoints, businessDate, cents, isUuidV7, isValidTimeZone, parseCutoff, uuidv7, uuidv7Timestamp } from './index.js';
 
-describe('[DB-001] uuidv7', () => {
+describe('[DB-001] [TST-004] uuidv7', () => {
   it('[DB-001] erzeugt gültige, zeitlich sortierbare UUIDv7', () => {
     const a = uuidv7(1_700_000_000_000);
     const b = uuidv7(1_700_000_000_001);

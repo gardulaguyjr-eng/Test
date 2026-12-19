@@ -18,7 +18,7 @@ export interface FileScanner {
 
 /** EICAR-Testsignatur wird erkannt, alles andere gilt als sauber. Nur für Tests. */
 export class TestFileScanner implements FileScanner {
-  scan(content: Uint8Array): Promise<{ clean: boolean; signature?: string }> {
+  scan(content: Uint8Array, _filename: string): Promise<{ clean: boolean; signature?: string }> {
     const text = new TextDecoder().decode(content);
     return Promise.resolve(text.includes('EICAR-STANDARD-ANTIVIRUS-TEST-FILE') ? { clean: false, signature: 'EICAR' } : { clean: true });
   }

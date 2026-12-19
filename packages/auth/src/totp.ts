@@ -45,7 +45,7 @@ export function verifyTotp(
   const window = options.window ?? 1;
   for (let delta = -window; delta <= window; delta++) {
     const step = current + BigInt(delta);
-    if (options.lastUsedStep != null && step <= options.lastUsedStep) continue;
+    if (options.lastUsedStep !== undefined && options.lastUsedStep !== null && step <= options.lastUsedStep) continue;
     const expected = Buffer.from(hotp(secret, step));
     if (timingSafeEqual(expected, Buffer.from(code))) return step;
   }

@@ -59,7 +59,12 @@
     "no": "Non",
     "empty": "Aucune entrée.",
     "language": "Langue",
-    "errorReference": "Référence"
+    "errorReference": "Référence",
+    "locales": {
+      "fr": "Français",
+      "de": "Deutsch",
+      "en": "English"
+    }
   },
   "login": {
     "title": "Connexion",
@@ -81,7 +86,8 @@
     "activate": "Activer",
     "recoveryTitle": "Codes de récupération",
     "recoveryHint": "Conservez ces codes en lieu sûr. Ils ne seront plus affichés.",
-    "continue": "Continuer"
+    "continue": "Continuer",
+    "useCode": "Utiliser le code de l’application"
   },
   "nav": {
     "overview": "Aperçu",
@@ -89,7 +95,8 @@
     "roles": "Rôles",
     "audit": "Journal d'audit",
     "sessions": "Sessions",
-    "logout": "Se déconnecter"
+    "logout": "Se déconnecter",
+    "label": "Navigation principale"
   },
   "overview": {
     "title": "Aperçu",
@@ -124,7 +131,9 @@
     "lastUsed": "Dernière utilisation",
     "current": "Cette session",
     "revoke": "Révoquer",
-    "revokeAll": "Déconnecter partout"
+    "revokeAll": "Déconnecter partout",
+    "device": "Appareil",
+    "ip": "Adresse IP (abrégée)"
   },
   "roleNames": {
     "SUPER_ADMIN": "Super-administrateur",

@@ -2,7 +2,7 @@
   "name": "@boho/domain",
   "version": "0.1.0",
   "private": true,
-  "description": "Reine Geschäftslogik (Geschäftstag, IDs, Geld)",
+  "description": "Reine Gesch\u00e4ftslogik (Gesch\u00e4ftstag, IDs, Geld)",
   "type": "module",
   "exports": {
     ".": {
@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vitest run",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage"
   }
 }

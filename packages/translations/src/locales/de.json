@@ -59,7 +59,12 @@
     "no": "Nein",
     "empty": "Keine Einträge.",
     "language": "Sprache",
-    "errorReference": "Referenz"
+    "errorReference": "Referenz",
+    "locales": {
+      "fr": "Français",
+      "de": "Deutsch",
+      "en": "English"
+    }
   },
   "login": {
     "title": "Anmeldung",
@@ -81,7 +86,8 @@
     "activate": "Aktivieren",
     "recoveryTitle": "Wiederherstellungscodes",
     "recoveryHint": "Bewahren Sie diese Codes sicher auf. Sie werden nicht erneut angezeigt.",
-    "continue": "Weiter"
+    "continue": "Weiter",
+    "useCode": "Code aus der App verwenden"
   },
   "nav": {
     "overview": "Übersicht",
@@ -89,7 +95,8 @@
     "roles": "Rollen",
     "audit": "Audit-Log",
     "sessions": "Sitzungen",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "label": "Hauptnavigation"
   },
   "overview": {
     "title": "Übersicht",
@@ -124,7 +131,9 @@
     "lastUsed": "Zuletzt verwendet",
     "current": "Diese Sitzung",
     "revoke": "Widerrufen",
-    "revokeAll": "Überall abmelden"
+    "revokeAll": "Überall abmelden",
+    "device": "Gerät",
+    "ip": "IP-Adresse (gekürzt)"
   },
   "roleNames": {
     "SUPER_ADMIN": "Super-Administrator",

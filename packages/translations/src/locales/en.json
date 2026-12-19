@@ -59,7 +59,12 @@
     "no": "No",
     "empty": "No entries.",
     "language": "Language",
-    "errorReference": "Reference"
+    "errorReference": "Reference",
+    "locales": {
+      "fr": "Français",
+      "de": "Deutsch",
+      "en": "English"
+    }
   },
   "login": {
     "title": "Sign in",
@@ -81,7 +86,8 @@
     "activate": "Activate",
     "recoveryTitle": "Recovery codes",
     "recoveryHint": "Keep these codes safe. They will not be shown again.",
-    "continue": "Continue"
+    "continue": "Continue",
+    "useCode": "Use app code"
   },
   "nav": {
     "overview": "Overview",
@@ -89,7 +95,8 @@
     "roles": "Roles",
     "audit": "Audit log",
     "sessions": "Sessions",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "label": "Main navigation"
   },
   "overview": {
     "title": "Overview",
@@ -124,7 +131,9 @@
     "lastUsed": "Last used",
     "current": "This session",
     "revoke": "Revoke",
-    "revokeAll": "Sign out everywhere"
+    "revokeAll": "Sign out everywhere",
+    "device": "Device",
+    "ip": "IP address (truncated)"
   },
   "roleNames": {
     "SUPER_ADMIN": "Super administrator",

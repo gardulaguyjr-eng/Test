@@ -12,3 +12,6 @@ packages/database/src/generated/
 backups-local/
 *.tsbuildinfo
 next-env.d.ts
+test-results/
+playwright-report/
+*.tsbuildinfo

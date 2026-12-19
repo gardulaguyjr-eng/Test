@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+
+/* Große Touch-Flächen und sichtbarer Fokus (UX-Grundlage, WCAG 2.1 AA angestrebt). */
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}

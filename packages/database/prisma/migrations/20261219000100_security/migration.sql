@@ -74,7 +74,9 @@ GRANT SELECT, INSERT ON "audit_logs", "settings" TO boho_app;
 -- Passwort, 2FA und Plattformrechte ändert ausschließlich der Anmeldedienst (boho_system).
 GRANT SELECT ("id", "email", "status", "locale", "lockedUntil", "failedLoginCount", "totpEnabledAt",
   "createdAt", "updatedAt", "version", "archivedAt") ON "users" TO boho_app;
-GRANT INSERT ("id", "email", "passwordHash", "locale", "createdBy", "updatedAt", "updatedBy") ON "users" TO boho_app;
+-- INSERT auf alle Spalten (Prisma setzt Standardwerte explizit); die RLS-Policy "users_insert"
+-- erzwingt sichere Startwerte (kein Plattformrecht, keine 2FA-Daten, keine Sperre).
+GRANT INSERT ON "users" TO boho_app;
 GRANT UPDATE ("lockedUntil", "failedLoginCount", "locale", "updatedAt", "updatedBy", "version") ON "users" TO boho_app;
 -- recovery_codes, password_reset_tokens: kein Zugriff für boho_app
 
@@ -109,7 +111,14 @@ CREATE POLICY "users_member_update" ON "users" FOR UPDATE TO boho_app
   WITH CHECK (EXISTS (SELECT 1 FROM "memberships" m WHERE m."userId" = "users"."id" AND m."tenantId" = app_current_tenant()));
 -- Anlegen ist erlaubt, sichtbar wird der Benutzer erst mit einer Mitgliedschaft im eigenen Mandanten.
 CREATE POLICY "users_insert" ON "users" FOR INSERT TO boho_app
-  WITH CHECK (app_current_tenant() IS NOT NULL);
+  WITH CHECK (
+    app_current_tenant() IS NOT NULL
+    AND NOT "isPlatformAdmin"
+    AND "status" = 'ACTIVE'
+    AND "totpSecretEnc" IS NULL AND "totpEnabledAt" IS NULL AND "totpLastStep" IS NULL
+    AND "lockedUntil" IS NULL AND "failedLoginCount" = 0 AND "lockCount" = 0
+    AND "archivedAt" IS NULL
+  );
 
 DO $$
 DECLARE t text;

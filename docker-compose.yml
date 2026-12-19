@@ -46,7 +46,8 @@ services:
     build:
       context: .
       dockerfile: infrastructure/docker/api.Dockerfile
-    command: ["pnpm", "--filter", "@boho/database", "migrate:deploy"]
+    working_dir: /repo/packages/database
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
     env_file: .env
     environment:
       POSTGRES_HOST: postgres

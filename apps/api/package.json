@@ -1,0 +1,53 @@
+{
+  "name": "@boho/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BOHO OS Cloud-API (NestJS)",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch --conditions=source --env-file-if-exists=../../.env src/main.ts",
+    "start": "node dist/main.js",
+    "worker": "node dist/worker.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run && vitest run -c vitest.integration.config.ts",
+    "test:unit": "vitest run",
+    "test:integration": "vitest run -c vitest.integration.config.ts",
+    "openapi": "tsx --conditions=source src/openapi/export.ts",
+    "e2e:server": "tsx --conditions=source --env-file-if-exists=../../.env src/test/e2e-server.ts"
+  },
+  "dependencies": {
+    "@asteasolutions/zod-to-openapi": "9.3.0",
+    "@boho/auth": "workspace:*",
+    "@boho/database": "workspace:*",
+    "@boho/domain": "workspace:*",
+    "@boho/integrations": "workspace:*",
+    "@boho/permissions": "workspace:*",
+    "@boho/translations": "workspace:*",
+    "@boho/validation": "workspace:*",
+    "@nestjs/common": "^12.7.3",
+    "@nestjs/core": "^12.7.3",
+    "@nestjs/platform-express": "^12.7.3",
+    "@sentry/node": "^11.28.0",
+    "bullmq": "^5.81.6",
+    "cookie": "^2.0.2",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "ioredis": "^5.11.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@boho/test-utils": "workspace:*",
+    "@nestjs/testing": "^12.7.3",
+    "@swc/core": "^1.16.31",
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "unplugin-swc": "^1.6.0"
+  }
+}

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { SignJWT, jwtVerify, errors as joseErrors, importSPKI, importJWK, type JWTPayload, type CryptoKey, type JWK } from 'jose';
 
 /** Arten von Tokens der API. */
@@ -41,6 +42,7 @@ export class TokenSigner {
       .setAudience(AUDIENCE)
       .setIssuedAt(nowSeconds)
       .setExpirationTime(nowSeconds + ttlSeconds)
+      .setJti(randomUUID()) // eindeutig, auch bei gleichen Claims in derselben Sekunde
       .sign(this.key);
   }
 

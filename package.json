@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "BOHO OS – Restaurant-Betriebssystem (Monorepo)",
+  "description": "BOHO OS \u2013 Restaurant-Betriebssystem (Monorepo)",
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22.12"
@@ -17,12 +17,15 @@
     "test:integration": "turbo run test:integration --concurrency=1",
     "check:i18n": "node scripts/check-i18n.mjs && node scripts/check-hardcoded-text.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
-    "traceability": "node scripts/traceability.mjs",
+    "traceability": "node scripts/traceability.mjs --phase 1",
     "db:migrate": "pnpm --filter @boho/database migrate:deploy",
     "db:seed": "pnpm --filter @boho/database seed",
     "openapi": "pnpm --filter @boho/api openapi:export",
     "setup:env": "node scripts/setup-env.mjs",
-    "dev:up": "docker compose up -d postgres redis"
+    "dev:up": "docker compose up -d postgres redis",
+    "test:acceptance": "node scripts/acceptance.mjs",
+    "test:e2e": "pnpm --filter @boho/admin-web test:e2e",
+    "check:commits": "node scripts/check-commit-refs.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
