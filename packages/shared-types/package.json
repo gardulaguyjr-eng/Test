@@ -1,0 +1,19 @@
+{
+  "name": "@boho/shared-types",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gemeinsame Typen",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src"
+  }
+}

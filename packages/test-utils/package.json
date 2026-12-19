@@ -1,0 +1,24 @@
+{
+  "name": "@boho/test-utils",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Testdaten-Fabriken und Hilfen",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@boho/auth": "workspace:*",
+    "@boho/database": "workspace:*",
+    "jose": "6.3.1"
+  }
+}

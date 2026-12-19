@@ -1,0 +1,140 @@
+{
+  "errors": {
+    "VALIDATION_FAILED": "The input is invalid.",
+    "UNAUTHENTICATED": "Please sign in.",
+    "FORBIDDEN": "You do not have the required permission.",
+    "NOT_FOUND": "Item not found.",
+    "CONFLICT_VERSION": "This item was changed in the meantime. Please reload.",
+    "RATE_LIMITED": "Too many attempts. Please try again later.",
+    "CSRF_INVALID": "Request rejected for security reasons. Please reload the page.",
+    "INTERNAL_ERROR": "Internal error. Please try again.",
+    "AUTH_INVALID_CREDENTIALS": "Incorrect email or password.",
+    "AUTH_ACCOUNT_LOCKED": "Account temporarily locked.",
+    "AUTH_ACCOUNT_DISABLED": "Account disabled.",
+    "AUTH_NO_MEMBERSHIP": "No access to this restaurant.",
+    "AUTH_MFA_INVALID": "Incorrect verification code.",
+    "AUTH_MFA_ALREADY_ENABLED": "Two-factor authentication is already enabled.",
+    "AUTH_CHALLENGE_INVALID": "Verification expired. Please sign in again.",
+    "AUTH_REFRESH_INVALID": "Session expired. Please sign in again.",
+    "AUTH_SESSION_REVOKED": "Session revoked. Please sign in again.",
+    "AUTH_PASSWORD_POLICY": "The password does not meet the rules (at least 12 characters, not too common).",
+    "AUTH_RESET_TOKEN_INVALID": "Reset link invalid or expired.",
+    "AUTH_PIN_INVALID": "Incorrect PIN.",
+    "AUTH_PIN_LOCKED": "PIN temporarily locked.",
+    "AUTH_PIN_POLICY": "The PIN must have 4–6 digits and must not be too simple.",
+    "DEVICE_PAIRING_CODE_INVALID": "Pairing code invalid or expired.",
+    "DEVICE_PUBLIC_KEY_INVALID": "Invalid device key.",
+    "DEVICE_ASSERTION_INVALID": "Device authentication failed.",
+    "DEVICE_REVOKED": "This device has been revoked.",
+    "ROLE_SYSTEM_IMMUTABLE": "System roles cannot be changed.",
+    "ROLE_KEY_TAKEN": "This role key already exists.",
+    "ROLE_UNKNOWN_PERMISSION": "Unknown permission.",
+    "ROLE_PLATFORM_PERMISSION": "This permission is reserved for the platform.",
+    "USER_EMAIL_TAKEN": "This email address is already in use.",
+    "USER_CANNOT_MODIFY_SELF": "You cannot change your own permissions.",
+    "EMPLOYEE_INVALID_MEMBERSHIP": "Invalid linked user.",
+    "TENANT_SLUG_TAKEN": "This restaurant identifier already exists.",
+    "LOCATION_INVALID_TIMEZONE": "Invalid time zone.",
+    "LOCATION_NOT_FOUND": "Location not found.",
+    "SETTING_UNKNOWN_KEY": "Unknown setting.",
+    "SETTING_INVALID_VALUE": "Invalid setting value."
+  },
+  "roles": {
+    "title": "Roles",
+    "key": "Key",
+    "name": "Name",
+    "system": "System",
+    "requiresMfa": "2FA required",
+    "permissionCount": "Permissions"
+  },
+  "app": {
+    "name": "BOHO OS",
+    "environmentBanner": "Test environment – fictitious data"
+  },
+  "common": {
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "no": "No",
+    "empty": "No entries.",
+    "language": "Language",
+    "errorReference": "Reference"
+  },
+  "login": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "selectTenant": "Choose the restaurant",
+    "tenant": "Restaurant"
+  },
+  "mfa": {
+    "title": "Two-factor authentication",
+    "code": "6-digit code",
+    "useRecovery": "Use a recovery code",
+    "recoveryCode": "Recovery code",
+    "submit": "Verify",
+    "setupTitle": "Set up two-factor authentication",
+    "setupHint": "Add this key to your authenticator app, then enter the displayed code.",
+    "secret": "Secret key",
+    "activate": "Activate",
+    "recoveryTitle": "Recovery codes",
+    "recoveryHint": "Keep these codes safe. They will not be shown again.",
+    "continue": "Continue"
+  },
+  "nav": {
+    "overview": "Overview",
+    "users": "Users",
+    "roles": "Roles",
+    "audit": "Audit log",
+    "sessions": "Sessions",
+    "logout": "Sign out"
+  },
+  "overview": {
+    "title": "Overview",
+    "signedInAs": "Signed in as",
+    "tenant": "Restaurant",
+    "permissions": "Permissions"
+  },
+  "users": {
+    "title": "Users",
+    "email": "Email",
+    "status": "Status",
+    "roles": "Roles",
+    "mfa": "2FA",
+    "locked": "Locked until",
+    "unlock": "Unlock",
+    "statusACTIVE": "Active",
+    "statusDISABLED": "Disabled"
+  },
+  "audit": {
+    "title": "Audit log",
+    "time": "Date and time",
+    "action": "Action",
+    "resource": "Resource",
+    "actor": "Actor",
+    "verify": "Verify integrity",
+    "verifyOk": "Chain intact",
+    "verifyBroken": "Chain broken at entry"
+  },
+  "sessions": {
+    "title": "Active sessions",
+    "created": "Created",
+    "lastUsed": "Last used",
+    "current": "This session",
+    "revoke": "Revoke",
+    "revokeAll": "Sign out everywhere"
+  },
+  "roleNames": {
+    "SUPER_ADMIN": "Super administrator",
+    "OWNER": "Owner",
+    "MANAGER": "Manager",
+    "ACCOUNTING": "Accounting",
+    "SERVICE": "Service",
+    "BAR": "Bar",
+    "KITCHEN": "Kitchen",
+    "HOST": "Host",
+    "TEMPORARY_STAFF": "Temporary staff"
+  }
+}

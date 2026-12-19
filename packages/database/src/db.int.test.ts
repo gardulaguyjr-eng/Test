@@ -1,0 +1,335 @@
+import { cpSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { isUuidV7 } from '@boho/domain';
+import { appendAudit, auditChainKey, verifyAuditChain } from './audit.js';
+import { withTenant } from './client.js';
+import { provisionTenant } from './provisioning.js';
+import { DEMO, seedDemo } from './seed/seed.js';
+import {
+  DATABASE_PACKAGE_DIR,
+  MigrationError,
+  createEmptyDatabase,
+  createTestDatabase,
+  dropDatabase,
+  migrateDatabase,
+  type TestDatabase,
+} from './testing/test-db.js';
+
+let db: TestDatabase;
+let A: { tenantId: string; locationId: string; roleIds: Record<string, string> };
+let B: { tenantId: string; locationId: string; roleIds: Record<string, string> };
+
+beforeAll(async () => {
+  db = await createTestDatabase('boho_test_database');
+  const seeded = await seedDemo(db.system, { password: 'Seed-Passwort-nur-Test-123', pinFor: () => '583920' });
+  A = seeded.tenants['demo-bistro']!;
+  B = seeded.tenants['demo-isolation']!;
+});
+
+afterAll(async () => {
+  await db?.close();
+});
+
+describe('[DB-015] [SEC-024] Row-Level-Security', () => {
+  it('[DB-015] [TEN-002] ohne Mandantenkontext sieht die Anwendungsrolle nichts', async () => {
+    expect(await db.app.location.count()).toBe(0);
+    expect(await db.app.role.count()).toBe(0);
+    expect(await db.app.auditLog.count()).toBe(0);
+  });
+
+  it('[SEC-024] [TEN-002] mit Kontext nur eigene Daten, fremde IDs sind unsichtbar', async () => {
+    const locs = await withTenant(db.app, A.tenantId, (tx) => tx.location.findMany());
+    expect(locs.map((l) => l.tenantId)).toEqual([A.tenantId]);
+    const foreign = await withTenant(db.app, A.tenantId, (tx) => tx.location.findUnique({ where: { id: B.locationId } }));
+    expect(foreign).toBeNull();
+    const tenants = await withTenant(db.app, A.tenantId, (tx) => tx.tenant.findMany());
+    expect(tenants.map((t) => t.id)).toEqual([A.tenantId]);
+  });
+
+  it('[SEC-024] Schreiben in einen fremden Mandanten wird von der Datenbank abgelehnt', async () => {
+    await expect(
+      withTenant(db.app, A.tenantId, (tx) => tx.location.create({ data: { tenantId: B.tenantId, name: 'Fremd' } })),
+    ).rejects.toThrow();
+    await expect(
+      withTenant(db.app, A.tenantId, (tx) => tx.location.updateMany({ where: { id: B.locationId }, data: { name: 'x' } })),
+    ).resolves.toEqual({ count: 0 });
+  });
+
+  it('[SEC-024] Benutzer sind nur über eine Mitgliedschaft im eigenen Mandanten sichtbar', async () => {
+    const usersA = await withTenant(db.app, A.tenantId, (tx) => tx.user.findMany({ select: { email: true } }));
+    expect(usersA.map((u) => u.email).sort()).toEqual(DEMO.tenants[0].users.map((u) => u.email).sort());
+    const usersB = await withTenant(db.app, B.tenantId, (tx) => tx.user.findMany({ select: { email: true } }));
+    expect(usersB.map((u) => u.email)).toEqual(['owner@demo-isolation.example.com']);
+  });
+
+  it('[SEC-024] Rollenzuweisung auf eine Rolle eines fremden Mandanten scheitert am Fremdschlüssel', async () => {
+    const membership = await db.system.membership.findFirstOrThrow({ where: { tenantId: A.tenantId } });
+    await expect(
+      db.system.roleAssignment.create({ data: { tenantId: A.tenantId, roleId: B.roleIds.MANAGER!, membershipId: membership.id } }),
+    ).rejects.toThrow();
+  });
+
+  it('[DB-002] [TEN-001] [DB-015] jede Tabelle mit tenantId hat RLS; Ausnahmen sind abschließend', async () => {
+    const c = await db.raw('owner');
+    const { rows } = await c.query<{ table_name: string; has_tenant: boolean; rls: boolean }>(`
+      SELECT t.table_name,
+             EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_name = t.table_name AND c.column_name = 'tenantId') AS has_tenant,
+             (SELECT relrowsecurity FROM pg_class WHERE relname = t.table_name AND relnamespace = 'public'::regnamespace) AS rls
+      FROM information_schema.tables t
+      WHERE t.table_schema = 'public' AND t.table_type = 'BASE TABLE' AND t.table_name <> '_prisma_migrations'`);
+    const withoutTenant = rows.filter((r) => !r.has_tenant).map((r) => r.table_name).sort();
+    // Dokumentierte Ausnahmen (DATABASE_MODEL.md): globale Personen und ihre Anmeldegeheimnisse, Mandanten selbst
+    expect(withoutTenant).toEqual(['password_reset_tokens', 'recovery_codes', 'tenants', 'users']);
+    for (const r of rows.filter((x) => x.has_tenant)) expect(r.rls, r.table_name).toBe(true);
+    expect(rows.find((r) => r.table_name === 'users')?.rls).toBe(true);
+    expect(rows.find((r) => r.table_name === 'tenants')?.rls).toBe(true);
+  });
+});
+
+describe('[SEC-014] [SEC-025] getrennte Datenbankrollen', () => {
+  it('[SEC-014] Anwendungsrolle hat keinen Zugriff auf Wiederherstellungscodes und Reset-Tokens', async () => {
+    const c = await db.raw('app');
+    await expect(c.query('SELECT * FROM recovery_codes')).rejects.toThrow(/permission denied/);
+    await expect(c.query('SELECT * FROM password_reset_tokens')).rejects.toThrow(/permission denied/);
+  });
+
+  it('[SEC-014] Anwendungsrolle kann Passwort-Hash und Plattformrecht weder lesen noch ändern', async () => {
+    const c = await db.raw('app');
+    await expect(c.query('SELECT "passwordHash" FROM users')).rejects.toThrow(/permission denied/);
+    await expect(c.query(`UPDATE users SET "isPlatformAdmin" = true`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('[SEC-014] Berichtsrolle ist nur lesend und sieht keine PIN-Hashes', async () => {
+    const c = await db.raw('report');
+    await expect(c.query(`INSERT INTO settings (id, "tenantId", key, value, "validFrom") VALUES (gen_random_uuid(), gen_random_uuid(), 'a.b', '1', now())`)).rejects.toThrow(/permission denied/);
+    await expect(c.query('SELECT "pinHash" FROM employees')).rejects.toThrow(/permission denied/);
+    await expect(c.query('SELECT * FROM sessions')).rejects.toThrow(/permission denied/);
+  });
+
+  it('[SEC-025] Anwendungsrolle darf keine Tabellen anlegen', async () => {
+    const c = await db.raw('app');
+    await expect(c.query('CREATE TABLE evil (id int)')).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('[AUD-002] [DB-007] append-only', () => {
+  it('[AUD-002] [TST-007] UPDATE/DELETE auf audit_logs scheitert für die Anwendungsrolle', async () => {
+    const c = await db.raw('app');
+    await c.query('BEGIN');
+    await c.query(`SELECT set_config('app.tenant_id', $1, true)`, [A.tenantId]);
+    await expect(c.query(`UPDATE audit_logs SET action = 'x'`)).rejects.toThrow(/permission denied/);
+    await c.query('ROLLBACK');
+    await c.query('BEGIN');
+    await c.query(`SELECT set_config('app.tenant_id', $1, true)`, [A.tenantId]);
+    await expect(c.query('DELETE FROM audit_logs')).rejects.toThrow(/permission denied/);
+    await c.query('ROLLBACK');
+  });
+
+  it('[DB-007] [TST-007] Trigger lehnt Änderungen auch für Eigentümer und Systemrolle ab', async () => {
+    const owner = await db.raw('owner');
+    await expect(owner.query(`UPDATE audit_logs SET action = 'x'`)).rejects.toThrow(/append-only/);
+    await expect(owner.query('DELETE FROM audit_logs')).rejects.toThrow(/append-only/);
+    await expect(owner.query('TRUNCATE audit_logs')).rejects.toThrow(/append-only/);
+    await expect(owner.query(`UPDATE settings SET key = 'x'`)).resolves.toBeDefined(); // leer, aber Trigger je Zeile
+    const system = await db.raw('system');
+    await expect(system.query(`UPDATE audit_logs SET action = 'x'`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('[GEN-004] [DB-007] Einstellungen sind versioniert und unveränderlich', async () => {
+    await withTenant(db.app, A.tenantId, (tx) =>
+      tx.setting.create({ data: { tenantId: A.tenantId, key: 'auth.posInactivitySeconds', value: 90, validFrom: new Date() } }),
+    );
+    const owner = await db.raw('owner');
+    await expect(owner.query(`UPDATE settings SET value = '1'`)).rejects.toThrow(/append-only/);
+  });
+});
+
+describe('[AUD-001] [AUD-003] [AUD-009] Audit-Log', () => {
+  it('[AUD-001] Eintrag enthält alle Pflichtfelder und keine Geheimnisse', async () => {
+    const entry = await withTenant(db.app, A.tenantId, (tx) =>
+      appendAudit(tx, {
+        tenantId: A.tenantId, locationId: A.locationId, actorUserId: null, deviceId: null,
+        action: 'test.action', resourceType: 'test', resourceId: 'r1',
+        before: { a: 1 }, after: { a: 2, password: 'geheim', nested: { pinHash: 'x' } },
+        reason: 'Test', ip: '192.0.2.0', correlationId: 'corr-1',
+      }),
+    );
+    const row = await withTenant(db.app, A.tenantId, (tx) => tx.auditLog.findUniqueOrThrow({ where: { id: entry.id } }));
+    expect(row).toMatchObject({ tenantId: A.tenantId, locationId: A.locationId, action: 'test.action', resourceType: 'test', resourceId: 'r1', reason: 'Test', ip: '192.0.2.0', correlationId: 'corr-1' });
+    expect(row.occurredAt).toBeInstanceOf(Date);
+    expect(row.receivedAt).toBeInstanceOf(Date);
+    expect(row.after).toEqual({ a: 2, password: '[REDACTED]', nested: { pinHash: '[REDACTED]' } });
+  });
+
+  it('[AUD-009] Audit-Eintrag und Aktion werden gemeinsam zurückgerollt', async () => {
+    const before = await withTenant(db.app, A.tenantId, (tx) => tx.auditLog.count());
+    await expect(
+      withTenant(db.app, A.tenantId, async (tx) => {
+        await appendAudit(tx, { tenantId: A.tenantId, action: 'will.rollback', resourceType: 'x', correlationId: 'c' });
+        throw new Error('Aktion fehlgeschlagen');
+      }),
+    ).rejects.toThrow('Aktion fehlgeschlagen');
+    expect(await withTenant(db.app, A.tenantId, (tx) => tx.auditLog.count())).toBe(before);
+  });
+
+  it('[AUD-003] Kette ist lückenlos und auch bei parallelen Schreibern konsistent', async () => {
+    await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        withTenant(db.app, A.tenantId, (tx) => appendAudit(tx, { tenantId: A.tenantId, action: `parallel.${i}`, resourceType: 'x', correlationId: `p${i}` })),
+      ),
+    );
+    const res = await withTenant(db.app, A.tenantId, (tx) => verifyAuditChain(tx, auditChainKey(A.tenantId)));
+    expect(res.ok).toBe(true);
+    expect(res.checked).toBeGreaterThanOrEqual(15);
+  });
+
+  it('[AUD-003] Manipulation wird erkannt', async () => {
+    await withTenant(db.app, B.tenantId, (tx) => appendAudit(tx, { tenantId: B.tenantId, action: 'a', resourceType: 'x', correlationId: 'c' }));
+    const owner = await db.raw('owner');
+    // Angreifer mit Eigentümerrechten schaltet den Trigger ab und ändert einen Eintrag
+    await owner.query('BEGIN');
+    await owner.query('ALTER TABLE audit_logs DISABLE TRIGGER audit_logs_append_only');
+    await owner.query(`UPDATE audit_logs SET reason = 'manipuliert' WHERE "tenantId" = $1 AND seq = 2`, [B.tenantId]);
+    await owner.query('ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_append_only');
+    await owner.query('COMMIT');
+    const res = await withTenant(db.app, B.tenantId, (tx) => verifyAuditChain(tx, auditChainKey(B.tenantId)));
+    expect(res).toMatchObject({ ok: false, firstBrokenSeq: 2 });
+  });
+});
+
+describe('[DB-001] [DB-003] [DB-004] [DB-008] [DB-009] Schema-Konventionen', () => {
+  it('[DB-001] Primärschlüssel sind UUIDv7', async () => {
+    const t = await db.system.tenant.findFirstOrThrow();
+    const r = await db.system.role.findFirstOrThrow();
+    expect(isUuidV7(t.id)).toBe(true);
+    expect(isUuidV7(r.id)).toBe(true);
+  });
+
+  it('[DB-003] [DB-004] keine Fließkommaspalten, Zeitpunkte als timestamptz', async () => {
+    const c = await db.raw('owner');
+    const { rows } = await c.query<{ table_name: string; column_name: string; data_type: string }>(`
+      SELECT table_name, column_name, data_type FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name <> '_prisma_migrations'`);
+    expect(rows.filter((r) => ['real', 'double precision', 'numeric'].includes(r.data_type))).toEqual([]);
+    expect(rows.filter((r) => r.data_type === 'timestamp without time zone')).toEqual([]);
+  });
+
+  it('[DB-008] [DB-009] veränderliche Stammdaten haben version, createdAt und updatedAt', async () => {
+    const c = await db.raw('owner');
+    const { rows } = await c.query<{ table_name: string; cols: string[] }>(`
+      SELECT table_name, array_agg(column_name::text) AS cols FROM information_schema.columns
+      WHERE table_schema = 'public' GROUP BY table_name`);
+    const byTable = new Map(rows.map((r) => [r.table_name, r.cols]));
+    for (const t of ['tenants', 'locations', 'users', 'memberships', 'employees', 'roles', 'devices']) {
+      expect(byTable.get(t), t).toEqual(expect.arrayContaining(['version', 'createdAt', 'updatedAt']));
+    }
+    for (const t of ['tenants', 'locations', 'users', 'memberships', 'employees', 'roles']) {
+      expect(byTable.get(t), t).toEqual(expect.arrayContaining(['createdBy', 'updatedBy', 'archivedAt']));
+    }
+  });
+});
+
+describe('[TEN-003] [PERM-002] [OPS-011] Bereitstellung und Seed', () => {
+  it('[TEN-003] [PERM-010] neuer Mandant erhält Standort und Kopien der Systemrollen ohne SUPER_ADMIN', async () => {
+    const p = await db.system.$transaction((tx) => provisionTenant(tx, { slug: 'drittes-lokal', name: 'Drittes Lokal', location: { name: 'Haupthaus' } }));
+    const roles = await withTenant(db.app, p.tenantId, (tx) => tx.role.findMany({ include: { permissions: true } }));
+    expect(roles.map((r) => r.key).sort()).toEqual(['ACCOUNTING', 'BAR', 'HOST', 'KITCHEN', 'MANAGER', 'OWNER', 'SERVICE', 'TEMPORARY_STAFF']);
+    expect(roles.every((r) => r.isSystem)).toBe(true);
+    expect(roles.find((r) => r.key === 'OWNER')?.requiresMfa).toBe(true);
+    expect(roles.find((r) => r.key === 'SERVICE')?.permissions.find((x) => x.permissionKey === 'order.discount')?.constraints).toEqual({ maxDiscountBp: 1000 });
+    const loc = await withTenant(db.app, p.tenantId, (tx) => tx.location.findFirstOrThrow());
+    expect(loc).toMatchObject({ timezone: 'Europe/Luxembourg', businessDayCutoff: '05:00' });
+  });
+
+  it('[OPS-011] Demo-Daten sind synthetisch (nur example.com, keine BOHO-Daten)', async () => {
+    const users = await db.system.user.findMany({ select: { email: true } });
+    for (const u of users) expect(u.email).toMatch(/@([a-z0-9-]+\.)*example\.com$/);
+    const tenants = await db.system.tenant.findMany({ select: { name: true, slug: true } });
+    for (const t of tenants) expect(`${t.name} ${t.slug}`.toLowerCase()).not.toContain('boho');
+  });
+
+  it('[OPS-011] Seed ist idempotent', async () => {
+    const before = await db.system.user.count();
+    await seedDemo(db.system, { password: 'Seed-Passwort-nur-Test-123' });
+    expect(await db.system.user.count()).toBe(before);
+  });
+});
+
+describe('[TST-008] [DB-010] Migrationen', () => {
+  function tempConfig(migrations: string[], extra?: { name: string; sql: string }): string {
+    const dir = mkdtempSync(join(tmpdir(), 'boho-mig-'));
+    mkdirSync(join(dir, 'migrations'));
+    cpSync(join(DATABASE_PACKAGE_DIR, 'prisma/migrations/migration_lock.toml'), join(dir, 'migrations/migration_lock.toml'));
+    for (const m of migrations) cpSync(join(DATABASE_PACKAGE_DIR, 'prisma/migrations', m), join(dir, 'migrations', m), { recursive: true });
+    if (extra) {
+      mkdirSync(join(dir, 'migrations', extra.name));
+      writeFileSync(join(dir, 'migrations', extra.name, 'migration.sql'), extra.sql);
+    }
+    const cfg = join(dir, 'prisma.config.ts');
+    writeFileSync(
+      cfg,
+      `import { defineConfig } from 'prisma/config';
+export default defineConfig({ schema: ${JSON.stringify(join(DATABASE_PACKAGE_DIR, 'prisma/schema.prisma'))}, migrations: { path: ${JSON.stringify(join(dir, 'migrations'))} }, datasource: { url: process.env.DATABASE_URL_MIGRATE! } });\n`,
+    );
+    return cfg;
+  }
+
+  it('[TST-008] jede Migration ist in eine Transaktion eingeschlossen', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const dir = join(DATABASE_PACKAGE_DIR, 'prisma/migrations');
+    for (const m of readdirSync(dir).filter((x) => /^\d{14}_/.test(x))) {
+      const sql = readFileSync(join(dir, m, 'migration.sql'), 'utf8').trim();
+      expect(sql.startsWith('BEGIN;'), m).toBe(true);
+      expect(sql.endsWith('COMMIT;'), m).toBe(true);
+    }
+  });
+
+  it('[TST-008] Migration auf Datenbank mit Daten des vorherigen Stands', async () => {
+    const name = 'boho_test_mig_upgrade';
+    await createEmptyDatabase(name);
+    try {
+      migrateDatabase(name, tempConfig(['20261219000000_init']));
+      const { default: pg } = await import('pg');
+      const { buildDatabaseUrl } = await import('./client.js');
+      const c = new pg.Client({ connectionString: buildDatabaseUrl('owner', process.env, name) });
+      await c.connect();
+      await c.query(`INSERT INTO tenants (id, slug, name, "updatedAt") VALUES ('0190a0a0-0000-7000-8000-000000000001', 'alt-daten', 'Alt', now())`);
+      await c.end();
+      migrateDatabase(name);
+      const c2 = new pg.Client({ connectionString: buildDatabaseUrl('owner', process.env, name) });
+      await c2.connect();
+      const { rows } = await c2.query(`SELECT slug FROM tenants`);
+      const { rows: mig } = await c2.query(`SELECT count(*)::int AS n FROM _prisma_migrations WHERE finished_at IS NOT NULL`);
+      await c2.end();
+      expect(rows).toEqual([{ slug: 'alt-daten' }]);
+      expect(mig[0].n).toBe(2);
+    } finally {
+      await dropDatabase(name);
+    }
+  });
+
+  it('[TST-008] fehlerhafte Migration bricht ohne Teilzustand ab (Szenario 12)', async () => {
+    const name = 'boho_test_mig_broken';
+    await createEmptyDatabase(name);
+    try {
+      const cfg = tempConfig(['20261219000000_init', '20261219000100_security'], {
+        name: '20991231000000_broken',
+        sql: 'BEGIN;\nCREATE TABLE "half_done" (id int);\nALTER TABLE tenants ADD COLUMN "x" int;\nSELECT * FROM does_not_exist;\nCOMMIT;\n',
+      });
+      expect(() => migrateDatabase(name, cfg)).toThrow(MigrationError);
+      const { default: pg } = await import('pg');
+      const { buildDatabaseUrl } = await import('./client.js');
+      const c = new pg.Client({ connectionString: buildDatabaseUrl('owner', process.env, name) });
+      await c.connect();
+      const { rows } = await c.query(`SELECT to_regclass('half_done') AS t,
+        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'tenants' AND column_name = 'x') AS col,
+        to_regclass('audit_logs') AS audit`);
+      await c.end();
+      expect(rows[0]).toEqual({ t: null, col: false, audit: 'audit_logs' });
+    } finally {
+      await dropDatabase(name);
+    }
+  });
+});

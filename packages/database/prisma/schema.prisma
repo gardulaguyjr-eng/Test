@@ -1,0 +1,396 @@
+// BOHO OS – Datenmodell Phase 1 (Fundament). Siehe docs/DATABASE_MODEL.md.
+// Konventionen: UUIDv7-Schlüssel (DB-001), timestamptz in UTC (DB-003), Geld als Int/BigInt
+// in Cent (DB-004), version für optimistische Sperren (DB-008), Standardfelder (DB-009),
+// archivedAt statt Löschen (DB-011), tenantId + Row-Level-Security (DB-002, DB-015).
+// RLS, Rechte und append-only-Trigger stehen in der SQL-Migration *_security (nicht in Prisma ausdrückbar).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum DeviceType {
+  POS
+  KDS
+  BRIDGE
+}
+
+enum DeviceStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum SessionKind {
+  WEB
+  EMPLOYEE
+  PLATFORM
+}
+
+/// Mandant (TEN-001). RLS: nur der eigene Mandant ist sichtbar.
+model Tenant {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  slug          String       @unique
+  name          String
+  legalName     String?
+  status        TenantStatus @default(ACTIVE)
+  defaultLocale String       @default("fr")
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  createdBy     String?      @db.Uuid
+  updatedAt     DateTime     @updatedAt @db.Timestamptz(3)
+  updatedBy     String?      @db.Uuid
+  version       Int          @default(1)
+  archivedAt    DateTime?    @db.Timestamptz(3)
+
+  locations   Location[]
+  memberships Membership[]
+  employees   Employee[]
+  roles       Role[]
+
+  @@map("tenants")
+}
+
+/// Standort (TEN-003). Geschäftstag mit Tagesgrenze (GEN-003).
+model Location {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  tenantId          String    @db.Uuid
+  name              String
+  timezone          String    @default("Europe/Luxembourg")
+  businessDayCutoff String    @default("05:00")
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy         String?   @db.Uuid
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy         String?   @db.Uuid
+  version           Int       @default(1)
+  archivedAt        DateTime? @db.Timestamptz(3)
+
+  tenant          Tenant              @relation(fields: [tenantId], references: [id])
+  devices         Device[]
+  pairingCodes    DevicePairingCode[]
+  roleAssignments RoleAssignment[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, name])
+  @@map("locations")
+}
+
+/// Globale Person mit Anmeldedaten. Ausnahme von DB-002 (kein tenantId): eine Person kann
+/// mehreren Mandanten angehören; Zugriff nur über Membership (RLS über Mitgliedschaft).
+model User {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  email             String     @unique
+  passwordHash      String
+  passwordChangedAt DateTime   @default(now()) @db.Timestamptz(3)
+  status            UserStatus @default(ACTIVE)
+  locale            String     @default("fr")
+  isPlatformAdmin   Boolean    @default(false)
+  failedLoginCount  Int        @default(0)
+  lockCount         Int        @default(0)
+  lockedUntil       DateTime?  @db.Timestamptz(3)
+  lastLoginAt       DateTime?  @db.Timestamptz(3)
+  /// AES-256-GCM, Schlüssel außerhalb der Datenbank (SEC-009, DB-014)
+  totpSecretEnc     String?
+  totpEnabledAt     DateTime?  @db.Timestamptz(3)
+  totpLastStep      Int?
+  createdAt         DateTime   @default(now()) @db.Timestamptz(3)
+  createdBy         String?    @db.Uuid
+  updatedAt         DateTime   @updatedAt @db.Timestamptz(3)
+  updatedBy         String?    @db.Uuid
+  version           Int        @default(1)
+  archivedAt        DateTime?  @db.Timestamptz(3)
+
+  memberships   Membership[]
+  recoveryCodes RecoveryCode[]
+  resetTokens   PasswordResetToken[]
+  sessions      Session[]
+
+  @@map("users")
+}
+
+/// Einmal-Wiederherstellungscodes für 2FA, nur als Hash (AUTH-007). Kein Zugriff für boho_app.
+model RecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  codeHash  String
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("recovery_codes")
+}
+
+/// Passwort-Zurücksetzen: einmalig, 30 Minuten (AUTH-010). Kein Zugriff für boho_app.
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+/// Zugehörigkeit einer Person zu einem Mandanten (TEN-004). expiresAt für Aushilfen (PERM-009).
+model Membership {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @db.Uuid
+  userId     String    @db.Uuid
+  active     Boolean   @default(true)
+  expiresAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy  String?   @db.Uuid
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy  String?   @db.Uuid
+  version    Int       @default(1)
+  archivedAt DateTime? @db.Timestamptz(3)
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  user            User             @relation(fields: [userId], references: [id])
+  employees       Employee[]
+  roleAssignments RoleAssignment[]
+
+  @@unique([tenantId, userId])
+  @@unique([tenantId, id])
+  @@index([userId])
+  @@map("memberships")
+}
+
+/// Mitarbeiterprofil für die Kasse mit PIN (STF-001, AUTH-013).
+model Employee {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @db.Uuid
+  displayName    String
+  membershipId   String?   @db.Uuid
+  pinHash        String?
+  pinFailedCount Int       @default(0)
+  pinLockCount   Int       @default(0)
+  pinLockedUntil DateTime? @db.Timestamptz(3)
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy      String?   @db.Uuid
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy      String?   @db.Uuid
+  version        Int       @default(1)
+  archivedAt     DateTime? @db.Timestamptz(3)
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  membership      Membership?      @relation(fields: [tenantId, membershipId], references: [tenantId, id])
+  roleAssignments RoleAssignment[]
+  sessions        Session[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, displayName])
+  @@map("employees")
+}
+
+/// Rolle je Mandant; Systemrollen sind Kopien der Code-Vorlagen und unveränderlich (PERM-002, PERM-010).
+model Role {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @db.Uuid
+  key         String
+  /// Übersetzbarer Name {fr,de,en,lb?} (DB-012)
+  name        Json
+  isSystem    Boolean   @default(false)
+  requiresMfa Boolean   @default(false)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy   String?   @db.Uuid
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy   String?   @db.Uuid
+  version     Int       @default(1)
+  archivedAt  DateTime? @db.Timestamptz(3)
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id])
+  permissions RolePermission[]
+  assignments RoleAssignment[]
+
+  @@unique([tenantId, key])
+  @@unique([tenantId, id])
+  @@map("roles")
+}
+
+/// Permission einer Rolle; Schlüssel aus dem Code-Katalog (PERM-001), optionale Einschränkungen (PERM-004).
+model RolePermission {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  tenantId      String   @db.Uuid
+  roleId        String   @db.Uuid
+  permissionKey String
+  constraints   Json?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  createdBy     String?  @db.Uuid
+
+  role Role @relation(fields: [tenantId, roleId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([roleId, permissionKey])
+  @@index([tenantId, roleId])
+  @@map("role_permissions")
+}
+
+/// Rollenzuweisung je Standort (PERM-003); locationId NULL = alle Standorte.
+/// Genau eines von membershipId/employeeId ist gesetzt (CHECK in der Migration).
+model RoleAssignment {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  tenantId     String   @db.Uuid
+  roleId       String   @db.Uuid
+  locationId   String?  @db.Uuid
+  membershipId String?  @db.Uuid
+  employeeId   String?  @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  createdBy    String?  @db.Uuid
+
+  role       Role        @relation(fields: [tenantId, roleId], references: [tenantId, id])
+  location   Location?   @relation(fields: [tenantId, locationId], references: [tenantId, id])
+  membership Membership? @relation(fields: [tenantId, membershipId], references: [tenantId, id])
+  employee   Employee?   @relation(fields: [tenantId, employeeId], references: [tenantId, id])
+
+  @@index([tenantId, membershipId])
+  @@index([tenantId, employeeId])
+  @@index([tenantId, roleId])
+  @@map("role_assignments")
+}
+
+/// Gekoppeltes Gerät, an einen Standort gebunden (AUTH-011, AUTH-012).
+model Device {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  tenantId     String       @db.Uuid
+  locationId   String       @db.Uuid
+  type         DeviceType
+  name         String
+  publicKeyPem String
+  status       DeviceStatus @default(ACTIVE)
+  appVersion   String?
+  pairedAt     DateTime     @default(now()) @db.Timestamptz(3)
+  pairedBy     String?      @db.Uuid
+  lastSeenAt   DateTime?    @db.Timestamptz(3)
+  revokedAt    DateTime?    @db.Timestamptz(3)
+  revokedBy    String?      @db.Uuid
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  version      Int          @default(1)
+
+  location Location  @relation(fields: [tenantId, locationId], references: [tenantId, id])
+  sessions Session[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, locationId])
+  @@map("devices")
+}
+
+/// Kurzlebiger Kopplungscode, nur als Hash (AUTH-011).
+model DevicePairingCode {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  tenantId   String     @db.Uuid
+  locationId String     @db.Uuid
+  type       DeviceType
+  name       String
+  codeHash   String     @unique
+  expiresAt  DateTime   @db.Timestamptz(3)
+  usedAt     DateTime?  @db.Timestamptz(3)
+  attempts   Int        @default(0)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
+  createdBy  String?    @db.Uuid
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@index([tenantId])
+  @@map("device_pairing_codes")
+}
+
+/// Sitzung = Refresh-Token-Familie (AUTH-004). Rotation über refreshCounter; Wiederverwendung
+/// eines älteren Tokens widerruft die Sitzung.
+model Session {
+  id               String      @id @default(uuid(7)) @db.Uuid
+  tenantId         String?     @db.Uuid
+  kind             SessionKind
+  userId           String?     @db.Uuid
+  employeeId       String?     @db.Uuid
+  deviceId         String?     @db.Uuid
+  locationId       String?     @db.Uuid
+  refreshTokenHash String?
+  refreshCounter   Int         @default(0)
+  mfaVerifiedAt    DateTime?   @db.Timestamptz(3)
+  userAgent        String?
+  ipTruncated      String?
+  createdAt        DateTime    @default(now()) @db.Timestamptz(3)
+  lastUsedAt       DateTime?   @db.Timestamptz(3)
+  expiresAt        DateTime    @db.Timestamptz(3)
+  revokedAt        DateTime?   @db.Timestamptz(3)
+  revokedReason    String?
+
+  user     User?     @relation(fields: [userId], references: [id])
+  employee Employee? @relation(fields: [employeeId], references: [id])
+  device   Device?   @relation(fields: [deviceId], references: [id])
+
+  @@index([userId])
+  @@index([tenantId, employeeId])
+  @@index([deviceId])
+  @@map("sessions")
+}
+
+/// Unveränderliches Audit-Log (AUD-001…003). Hash-Kette je Kette (Mandant bzw. Plattform + Quelle).
+model AuditLog {
+  id                   String   @id @default(uuid(7)) @db.Uuid
+  tenantId             String?  @db.Uuid
+  /// "<tenantId|platform>:<source>"
+  chain                String
+  seq                  BigInt
+  source               String   @default("cloud")
+  locationId           String?  @db.Uuid
+  actorUserId          String?  @db.Uuid
+  actorEmployeeId      String?  @db.Uuid
+  approvedByEmployeeId String?  @db.Uuid
+  deviceId             String?  @db.Uuid
+  action               String
+  resourceType         String
+  resourceId           String?
+  before               Json?
+  after                Json?
+  reason               String?
+  occurredAt           DateTime @db.Timestamptz(3)
+  receivedAt           DateTime @default(now()) @db.Timestamptz(3)
+  ip                   String?
+  correlationId        String
+  prevHash             String?
+  hash                 String
+
+  @@unique([chain, seq])
+  @@index([tenantId, occurredAt])
+  @@index([tenantId, action])
+  @@index([tenantId, resourceType, resourceId])
+  @@map("audit_logs")
+}
+
+/// Versionierte Einstellungen mit Gültigkeitsdatum, append-only (GEN-004).
+model Setting {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @db.Uuid
+  locationId String?  @db.Uuid
+  key        String
+  value      Json
+  validFrom  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  createdBy  String?  @db.Uuid
+
+  @@index([tenantId, key, validFrom])
+  @@map("settings")
+}

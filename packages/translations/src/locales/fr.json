@@ -1,0 +1,140 @@
+{
+  "errors": {
+    "VALIDATION_FAILED": "Les données saisies ne sont pas valides.",
+    "UNAUTHENTICATED": "Veuillez vous connecter.",
+    "FORBIDDEN": "Vous n'avez pas l'autorisation nécessaire.",
+    "NOT_FOUND": "Élément introuvable.",
+    "CONFLICT_VERSION": "Cet élément a été modifié entre-temps. Veuillez recharger.",
+    "RATE_LIMITED": "Trop de tentatives. Réessayez plus tard.",
+    "CSRF_INVALID": "Requête refusée pour raison de sécurité. Rechargez la page.",
+    "INTERNAL_ERROR": "Erreur interne. Veuillez réessayer.",
+    "AUTH_INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
+    "AUTH_ACCOUNT_LOCKED": "Compte temporairement verrouillé.",
+    "AUTH_ACCOUNT_DISABLED": "Compte désactivé.",
+    "AUTH_NO_MEMBERSHIP": "Aucun accès à ce restaurant.",
+    "AUTH_MFA_INVALID": "Code de vérification incorrect.",
+    "AUTH_MFA_ALREADY_ENABLED": "La double authentification est déjà active.",
+    "AUTH_CHALLENGE_INVALID": "La vérification a expiré. Reconnectez-vous.",
+    "AUTH_REFRESH_INVALID": "Session expirée. Reconnectez-vous.",
+    "AUTH_SESSION_REVOKED": "Session révoquée. Reconnectez-vous.",
+    "AUTH_PASSWORD_POLICY": "Le mot de passe ne respecte pas les règles (12 caractères minimum, pas trop courant).",
+    "AUTH_RESET_TOKEN_INVALID": "Lien de réinitialisation invalide ou expiré.",
+    "AUTH_PIN_INVALID": "PIN incorrect.",
+    "AUTH_PIN_LOCKED": "PIN temporairement verrouillé.",
+    "AUTH_PIN_POLICY": "Le PIN doit avoir 4 à 6 chiffres et ne pas être trop simple.",
+    "DEVICE_PAIRING_CODE_INVALID": "Code d'appairage invalide ou expiré.",
+    "DEVICE_PUBLIC_KEY_INVALID": "Clé de l'appareil invalide.",
+    "DEVICE_ASSERTION_INVALID": "Authentification de l'appareil échouée.",
+    "DEVICE_REVOKED": "Cet appareil a été révoqué.",
+    "ROLE_SYSTEM_IMMUTABLE": "Les rôles système ne peuvent pas être modifiés.",
+    "ROLE_KEY_TAKEN": "Cet identifiant de rôle existe déjà.",
+    "ROLE_UNKNOWN_PERMISSION": "Autorisation inconnue.",
+    "ROLE_PLATFORM_PERMISSION": "Cette autorisation est réservée à la plateforme.",
+    "USER_EMAIL_TAKEN": "Cette adresse e-mail est déjà utilisée.",
+    "USER_CANNOT_MODIFY_SELF": "Vous ne pouvez pas modifier vos propres droits.",
+    "EMPLOYEE_INVALID_MEMBERSHIP": "Utilisateur lié invalide.",
+    "TENANT_SLUG_TAKEN": "Cet identifiant de restaurant existe déjà.",
+    "LOCATION_INVALID_TIMEZONE": "Fuseau horaire invalide.",
+    "LOCATION_NOT_FOUND": "Site introuvable.",
+    "SETTING_UNKNOWN_KEY": "Paramètre inconnu.",
+    "SETTING_INVALID_VALUE": "Valeur de paramètre invalide."
+  },
+  "roles": {
+    "title": "Rôles",
+    "key": "Identifiant",
+    "name": "Nom",
+    "system": "Système",
+    "requiresMfa": "2FA obligatoire",
+    "permissionCount": "Autorisations"
+  },
+  "app": {
+    "name": "BOHO OS",
+    "environmentBanner": "Environnement de test – données fictives"
+  },
+  "common": {
+    "loading": "Chargement…",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "yes": "Oui",
+    "no": "Non",
+    "empty": "Aucune entrée.",
+    "language": "Langue",
+    "errorReference": "Référence"
+  },
+  "login": {
+    "title": "Connexion",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "submit": "Se connecter",
+    "selectTenant": "Choisissez le restaurant",
+    "tenant": "Restaurant"
+  },
+  "mfa": {
+    "title": "Double authentification",
+    "code": "Code à 6 chiffres",
+    "useRecovery": "Utiliser un code de récupération",
+    "recoveryCode": "Code de récupération",
+    "submit": "Vérifier",
+    "setupTitle": "Configurer la double authentification",
+    "setupHint": "Ajoutez cette clé dans votre application d'authentification, puis saisissez le code affiché.",
+    "secret": "Clé secrète",
+    "activate": "Activer",
+    "recoveryTitle": "Codes de récupération",
+    "recoveryHint": "Conservez ces codes en lieu sûr. Ils ne seront plus affichés.",
+    "continue": "Continuer"
+  },
+  "nav": {
+    "overview": "Aperçu",
+    "users": "Utilisateurs",
+    "roles": "Rôles",
+    "audit": "Journal d'audit",
+    "sessions": "Sessions",
+    "logout": "Se déconnecter"
+  },
+  "overview": {
+    "title": "Aperçu",
+    "signedInAs": "Connecté en tant que",
+    "tenant": "Restaurant",
+    "permissions": "Autorisations"
+  },
+  "users": {
+    "title": "Utilisateurs",
+    "email": "E-mail",
+    "status": "Statut",
+    "roles": "Rôles",
+    "mfa": "2FA",
+    "locked": "Verrouillé jusqu'à",
+    "unlock": "Déverrouiller",
+    "statusACTIVE": "Actif",
+    "statusDISABLED": "Désactivé"
+  },
+  "audit": {
+    "title": "Journal d'audit",
+    "time": "Date et heure",
+    "action": "Action",
+    "resource": "Ressource",
+    "actor": "Auteur",
+    "verify": "Vérifier l'intégrité",
+    "verifyOk": "Chaîne intacte",
+    "verifyBroken": "Chaîne rompue à l'entrée"
+  },
+  "sessions": {
+    "title": "Sessions actives",
+    "created": "Créée",
+    "lastUsed": "Dernière utilisation",
+    "current": "Cette session",
+    "revoke": "Révoquer",
+    "revokeAll": "Déconnecter partout"
+  },
+  "roleNames": {
+    "SUPER_ADMIN": "Super-administrateur",
+    "OWNER": "Propriétaire",
+    "MANAGER": "Manager",
+    "ACCOUNTING": "Comptabilité",
+    "SERVICE": "Service",
+    "BAR": "Bar",
+    "KITCHEN": "Cuisine",
+    "HOST": "Accueil",
+    "TEMPORARY_STAFF": "Extra"
+  }
+}

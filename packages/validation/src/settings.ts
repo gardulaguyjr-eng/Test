@@ -1,0 +1,27 @@
+import { z } from 'zod';
+import { cutoffSchema } from './admin.js';
+
+/**
+ * Registrierte Einstellungen (GEN-004). Nur hier definierte Schlüssel sind erlaubt;
+ * jeder Wert wird mit seinem Schema validiert und mit Gültigkeitsdatum versioniert.
+ */
+export const SETTING_DEFINITIONS = {
+  'location.businessDayCutoff': { scope: 'location', schema: cutoffSchema, default: '05:00' },
+  'auth.posInactivitySeconds': { scope: 'tenant', schema: z.int().min(15).max(3600), default: 60 },
+  'auth.offlineSnapshotHours': { scope: 'tenant', schema: z.int().min(1).max(168), default: 72 },
+  'auth.lockout': {
+    scope: 'tenant',
+    schema: z.strictObject({
+      threshold: z.int().min(3).max(20),
+      baseMinutes: z.int().min(1).max(240),
+      maxMinutes: z.int().min(1).max(7 * 24 * 60),
+    }),
+    default: { threshold: 5, baseMinutes: 15, maxMinutes: 1440 },
+  },
+} as const satisfies Record<string, { scope: 'tenant' | 'location'; schema: z.ZodType; default: unknown }>;
+
+export type SettingKey = keyof typeof SETTING_DEFINITIONS;
+
+export function isSettingKey(key: string): key is SettingKey {
+  return Object.prototype.hasOwnProperty.call(SETTING_DEFINITIONS, key);
+}

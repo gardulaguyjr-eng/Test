@@ -1,0 +1,140 @@
+{
+  "errors": {
+    "VALIDATION_FAILED": "Die Eingaben sind ungültig.",
+    "UNAUTHENTICATED": "Bitte melden Sie sich an.",
+    "FORBIDDEN": "Ihnen fehlt die nötige Berechtigung.",
+    "NOT_FOUND": "Eintrag nicht gefunden.",
+    "CONFLICT_VERSION": "Der Eintrag wurde zwischenzeitlich geändert. Bitte neu laden.",
+    "RATE_LIMITED": "Zu viele Versuche. Bitte später erneut versuchen.",
+    "CSRF_INVALID": "Anfrage aus Sicherheitsgründen abgelehnt. Bitte Seite neu laden.",
+    "INTERNAL_ERROR": "Interner Fehler. Bitte erneut versuchen.",
+    "AUTH_INVALID_CREDENTIALS": "E-Mail oder Passwort ist falsch.",
+    "AUTH_ACCOUNT_LOCKED": "Konto vorübergehend gesperrt.",
+    "AUTH_ACCOUNT_DISABLED": "Konto deaktiviert.",
+    "AUTH_NO_MEMBERSHIP": "Kein Zugang zu diesem Restaurant.",
+    "AUTH_MFA_INVALID": "Bestätigungscode ist falsch.",
+    "AUTH_MFA_ALREADY_ENABLED": "Die Zwei-Faktor-Anmeldung ist bereits aktiv.",
+    "AUTH_CHALLENGE_INVALID": "Die Prüfung ist abgelaufen. Bitte erneut anmelden.",
+    "AUTH_REFRESH_INVALID": "Sitzung abgelaufen. Bitte erneut anmelden.",
+    "AUTH_SESSION_REVOKED": "Sitzung widerrufen. Bitte erneut anmelden.",
+    "AUTH_PASSWORD_POLICY": "Das Passwort erfüllt die Regeln nicht (mindestens 12 Zeichen, nicht zu verbreitet).",
+    "AUTH_RESET_TOKEN_INVALID": "Link zum Zurücksetzen ungültig oder abgelaufen.",
+    "AUTH_PIN_INVALID": "PIN ist falsch.",
+    "AUTH_PIN_LOCKED": "PIN vorübergehend gesperrt.",
+    "AUTH_PIN_POLICY": "Die PIN muss 4–6 Ziffern haben und darf nicht zu einfach sein.",
+    "DEVICE_PAIRING_CODE_INVALID": "Kopplungscode ungültig oder abgelaufen.",
+    "DEVICE_PUBLIC_KEY_INVALID": "Geräteschlüssel ungültig.",
+    "DEVICE_ASSERTION_INVALID": "Geräteanmeldung fehlgeschlagen.",
+    "DEVICE_REVOKED": "Dieses Gerät wurde widerrufen.",
+    "ROLE_SYSTEM_IMMUTABLE": "Systemrollen können nicht geändert werden.",
+    "ROLE_KEY_TAKEN": "Diese Rollenkennung existiert bereits.",
+    "ROLE_UNKNOWN_PERMISSION": "Unbekannte Berechtigung.",
+    "ROLE_PLATFORM_PERMISSION": "Diese Berechtigung ist der Plattform vorbehalten.",
+    "USER_EMAIL_TAKEN": "Diese E-Mail-Adresse wird bereits verwendet.",
+    "USER_CANNOT_MODIFY_SELF": "Sie können Ihre eigenen Rechte nicht ändern.",
+    "EMPLOYEE_INVALID_MEMBERSHIP": "Verknüpfter Benutzer ungültig.",
+    "TENANT_SLUG_TAKEN": "Diese Restaurantkennung existiert bereits.",
+    "LOCATION_INVALID_TIMEZONE": "Ungültige Zeitzone.",
+    "LOCATION_NOT_FOUND": "Standort nicht gefunden.",
+    "SETTING_UNKNOWN_KEY": "Unbekannte Einstellung.",
+    "SETTING_INVALID_VALUE": "Ungültiger Einstellungswert."
+  },
+  "roles": {
+    "title": "Rollen",
+    "key": "Kennung",
+    "name": "Name",
+    "system": "System",
+    "requiresMfa": "2FA Pflicht",
+    "permissionCount": "Berechtigungen"
+  },
+  "app": {
+    "name": "BOHO OS",
+    "environmentBanner": "Testumgebung – fiktive Daten"
+  },
+  "common": {
+    "loading": "Wird geladen…",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "yes": "Ja",
+    "no": "Nein",
+    "empty": "Keine Einträge.",
+    "language": "Sprache",
+    "errorReference": "Referenz"
+  },
+  "login": {
+    "title": "Anmeldung",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "selectTenant": "Restaurant auswählen",
+    "tenant": "Restaurant"
+  },
+  "mfa": {
+    "title": "Zwei-Faktor-Anmeldung",
+    "code": "6-stelliger Code",
+    "useRecovery": "Wiederherstellungscode verwenden",
+    "recoveryCode": "Wiederherstellungscode",
+    "submit": "Bestätigen",
+    "setupTitle": "Zwei-Faktor-Anmeldung einrichten",
+    "setupHint": "Fügen Sie diesen Schlüssel in Ihrer Authenticator-App hinzu und geben Sie den angezeigten Code ein.",
+    "secret": "Geheimer Schlüssel",
+    "activate": "Aktivieren",
+    "recoveryTitle": "Wiederherstellungscodes",
+    "recoveryHint": "Bewahren Sie diese Codes sicher auf. Sie werden nicht erneut angezeigt.",
+    "continue": "Weiter"
+  },
+  "nav": {
+    "overview": "Übersicht",
+    "users": "Benutzer",
+    "roles": "Rollen",
+    "audit": "Audit-Log",
+    "sessions": "Sitzungen",
+    "logout": "Abmelden"
+  },
+  "overview": {
+    "title": "Übersicht",
+    "signedInAs": "Angemeldet als",
+    "tenant": "Restaurant",
+    "permissions": "Berechtigungen"
+  },
+  "users": {
+    "title": "Benutzer",
+    "email": "E-Mail",
+    "status": "Status",
+    "roles": "Rollen",
+    "mfa": "2FA",
+    "locked": "Gesperrt bis",
+    "unlock": "Entsperren",
+    "statusACTIVE": "Aktiv",
+    "statusDISABLED": "Deaktiviert"
+  },
+  "audit": {
+    "title": "Audit-Log",
+    "time": "Datum und Uhrzeit",
+    "action": "Aktion",
+    "resource": "Ressource",
+    "actor": "Ausgeführt von",
+    "verify": "Integrität prüfen",
+    "verifyOk": "Kette intakt",
+    "verifyBroken": "Kette unterbrochen bei Eintrag"
+  },
+  "sessions": {
+    "title": "Aktive Sitzungen",
+    "created": "Erstellt",
+    "lastUsed": "Zuletzt verwendet",
+    "current": "Diese Sitzung",
+    "revoke": "Widerrufen",
+    "revokeAll": "Überall abmelden"
+  },
+  "roleNames": {
+    "SUPER_ADMIN": "Super-Administrator",
+    "OWNER": "Inhaber",
+    "MANAGER": "Manager",
+    "ACCOUNTING": "Buchhaltung",
+    "SERVICE": "Service",
+    "BAR": "Bar",
+    "KITCHEN": "Küche",
+    "HOST": "Empfang",
+    "TEMPORARY_STAFF": "Aushilfe"
+  }
+}
