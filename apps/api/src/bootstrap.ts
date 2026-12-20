@@ -1,14 +1,15 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { NextFunction, Request, Response } from 'express';
+import { raw, type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import * as Sentry from '@sentry/node';
-import type { NotificationProvider } from '@boho/integrations';
+import type { FileScanner, NotificationProvider } from '@boho/integrations';
 import { AppModule } from './app.module.js';
 import { contextMiddleware } from './common/context.middleware.js';
+import { ROUTES } from './common/endpoint.js';
 import { setErrorLogger } from './common/exception.filter.js';
 import type { ContextRequest } from './common/context.js';
 import type { AppConfig } from './config.js';
@@ -18,6 +19,7 @@ export interface CreateAppOptions {
   config: AppConfig;
   logger?: Logger;
   notifications?: NotificationProvider;
+  fileScanner?: FileScanner;
 }
 
 /** Baut die Anwendung (auch für Tests). Präfix /api/v1. */
@@ -44,7 +46,7 @@ export async function createApp(opts: CreateAppOptions): Promise<NestExpressAppl
     });
   }
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.register({ config, notifications: opts.notifications }), {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.register({ config, notifications: opts.notifications, fileScanner: opts.fileScanner }), {
     logger: false,
     bodyParser: false,
     // Startfehler (z. B. fehlende Abhängigkeit) als Exception werfen statt den Prozess still zu beenden
@@ -81,6 +83,10 @@ export async function createApp(opts: CreateAppOptions): Promise<NestExpressAppl
       },
     }),
   );
+  // Binäre Uploads nur auf den dafür vorgesehenen Pfaden und mit deren Limit (SEC-011)
+  for (const r of ROUTES) {
+    if (r.rawBody) app.use(`/api/v1${r.path}`, raw({ type: 'application/octet-stream', limit: r.rawBody.maxBytes }));
+  }
   app.useBodyParser('json', { limit: '100kb' });
   app.enableShutdownHooks();
   return app;

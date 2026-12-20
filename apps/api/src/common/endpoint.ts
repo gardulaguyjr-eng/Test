@@ -33,6 +33,13 @@ export interface RouteDef {
   rateLimits?: RateLimitRule[];
   /** CSRF-Prüfung auch für öffentliche Routen mit Cookie (refresh) */
   csrf?: boolean;
+  /**
+   * Binärer Request-Body (`application/octet-stream`) statt JSON, z. B. Datei-Upload (SEC-011).
+   * Der Parser wird nur für diesen Pfad mit diesem Limit eingehängt; `@Body()` liefert einen Buffer.
+   */
+  rawBody?: { maxBytes: number };
+  /** Antwort ist eine Datei (Controller schreibt selbst); Inhaltstypen für OpenAPI. */
+  fileResponse?: { contentTypes: string[] };
 }
 
 export const ROUTE_META = 'boho:route';
@@ -66,6 +73,7 @@ export function Endpoint(def: RouteDef): MethodDecorator {
     throw new Error(`route ${routeKey(def)} is not in PUBLIC_ROUTES`);
   }
   if (def.permission && def.auth === 'public') throw new Error('public route cannot require a permission');
+  if (def.rawBody && def.body) throw new Error('route cannot have both rawBody and a JSON body');
   ROUTES.push(def);
   return applyDecorators(
     SetMetadata(ROUTE_META, def),

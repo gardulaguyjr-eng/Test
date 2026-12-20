@@ -1,6 +1,7 @@
 import { Module, type DynamicModule, type Provider } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
-import type { NotificationProvider } from '@boho/integrations';
+import { TestFileScanner, type FileScanner, type NotificationProvider, type ObjectStorage } from '@boho/integrations';
+import { ClamAvScanner, LocalFsObjectStorage } from '@boho/integrations/node';
 import { AuthGuard } from './common/auth.guard.js';
 import { ApiExceptionFilter } from './common/exception.filter.js';
 import { ResponseInterceptor } from './common/response.interceptor.js';
@@ -12,9 +13,11 @@ import { PermissionService } from './infra/permission.service.js';
 import { RateLimitService } from './infra/rate-limit.service.js';
 import { RedisService } from './infra/redis.service.js';
 import { SecurityService } from './infra/security.service.js';
+import { FILE_SCANNER, OBJECT_STORAGE } from './infra/tokens.js';
 import { AdminControllers, AdminServices } from './modules/admin/index.js';
 import { CatalogControllers, CatalogServices } from './modules/catalog/index.js';
 import { FloorControllers, FloorServices } from './modules/floor/index.js';
+import { FilesControllers, FilesServices } from './modules/files/index.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { SessionService } from './modules/auth/session.service.js';
@@ -24,9 +27,13 @@ import { HealthController } from './modules/health/health.controller.js';
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
+
 export interface AppModuleOptions {
   config: AppConfig;
   notifications?: NotificationProvider;
+  /** Nur für Tests: Scanner bzw. Speicher ersetzen */
+  fileScanner?: FileScanner;
+  objectStorage?: ObjectStorage;
 }
 
 @Module({})
@@ -36,13 +43,18 @@ export class AppModule {
     const withConfig = <T>(cls: new (c: AppConfig) => T): Provider => ({ provide: cls, useFactory: (c: AppConfig) => new cls(c), inject: [APP_CONFIG] });
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, DevicesController, ...AdminControllers, ...CatalogControllers, ...FloorControllers],
+      controllers: [HealthController, AuthController, DevicesController, ...AdminControllers, ...CatalogControllers, ...FloorControllers, ...FilesControllers],
       providers: [
         configProvider,
         withConfig(DatabaseService),
         withConfig(RedisService),
         withConfig(SecurityService),
         { provide: NOTIFICATION_PROVIDER, useValue: options.notifications ?? new LogNotificationProvider() },
+        {
+          provide: FILE_SCANNER,
+          useValue: options.fileScanner ?? (options.config.FILE_SCANNER === 'clamav' ? new ClamAvScanner({ host: options.config.CLAMAV_HOST, port: options.config.CLAMAV_PORT }) : new TestFileScanner()),
+        },
+        { provide: OBJECT_STORAGE, useValue: options.objectStorage ?? new LocalFsObjectStorage(options.config.FILE_STORAGE_DIR) },
         AuditService,
         PermissionService,
         RateLimitService,
@@ -52,6 +64,7 @@ export class AppModule {
         ...AdminServices,
         ...CatalogServices,
         ...FloorServices,
+        ...FilesServices,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },

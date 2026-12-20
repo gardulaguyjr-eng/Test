@@ -12,7 +12,11 @@ export function buildOpenApiDocument(version = '0.1.0'): Record<string, unknown>
   for (const r of [...ROUTES].sort((a, b) => (a.path + a.method).localeCompare(b.path + b.method))) {
     const status = String(r.status ?? (r.method === 'post' ? 201 : 200));
     const responses: Record<string, unknown> = {
-      [status]: r.response ? { description: 'OK', content: { 'application/json': { schema: r.response } } } : { description: 'Keine Inhalte' },
+      [status]: r.response
+        ? { description: 'OK', content: { 'application/json': { schema: r.response } } }
+        : r.fileResponse
+          ? { description: 'Datei', content: Object.fromEntries(r.fileResponse.contentTypes.map((c) => [c, { schema: { type: 'string', format: 'binary' } }])) }
+          : { description: 'Keine Inhalte' },
       400: error,
       429: error,
     };
@@ -32,6 +36,7 @@ export function buildOpenApiDocument(version = '0.1.0'): Record<string, unknown>
         ...(r.params ? { params: r.params as never } : {}),
         ...(r.query ? { query: r.query as never } : {}),
         ...(r.body ? { body: { content: { 'application/json': { schema: r.body } } } } : {}),
+        ...(r.rawBody ? { body: { description: `Binär, höchstens ${r.rawBody.maxBytes} Bytes`, content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } } } : {}),
       },
       responses: responses as never,
     });

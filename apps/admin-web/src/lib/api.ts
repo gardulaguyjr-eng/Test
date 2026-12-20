@@ -20,9 +20,15 @@ export function readCookie(cookieHeader: string, name: string): string | undefin
   return undefined;
 }
 
+/** Binärer Rumpf (Upload, SEC-011): wird unverändert als application/octet-stream gesendet. */
+export class BinaryBody {
+  constructor(readonly data: Blob) {}
+}
+
 async function raw(method: string, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = { accept: 'application/json' };
-  if (body !== undefined) headers['content-type'] = 'application/json';
+  const binary = body instanceof BinaryBody;
+  if (body !== undefined) headers['content-type'] = binary ? 'application/octet-stream' : 'application/json';
   if (method !== 'GET') {
     const csrf = typeof document === 'undefined' ? undefined : readCookie(document.cookie, 'boho_csrf');
     if (csrf) headers['x-csrf-token'] = csrf;
@@ -31,7 +37,7 @@ async function raw(method: string, path: string, body?: unknown): Promise<Respon
     method,
     headers,
     credentials: 'same-origin',
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : binary ? body.data : JSON.stringify(body),
   });
 }
 
@@ -47,18 +53,43 @@ function refreshOnce(): Promise<boolean> {
   return refreshing;
 }
 
-export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
   let res = await raw(method, path, body);
   if (res.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/refresh') && !path.startsWith('/auth/mfa')) {
     if (await refreshOnce()) res = await raw(method, path, body);
   }
-  if (res.status === 204) return undefined as T;
+  return res;
+}
+
+async function fail(res: Response): Promise<never> {
   const data: unknown = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = (data as { error?: { code?: string }; correlationId?: string }) ?? {};
-    throw new ApiError(res.status, err.error?.code ?? 'INTERNAL_ERROR', err.correlationId);
-  }
-  return data as T;
+  const err = (data as { error?: { code?: string }; correlationId?: string }) ?? {};
+  throw new ApiError(res.status, err.error?.code ?? 'INTERNAL_ERROR', err.correlationId);
+}
+
+export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await send(method, path, body);
+  if (res.status === 204) return undefined as T;
+  if (!res.ok) return fail(res);
+  return (await res.json().catch(() => ({}))) as T;
+}
+
+/** Datei hochladen (Inhalt wird serverseitig geprüft, SEC-011). */
+export function apiUpload<T>(path: string, file: Blob): Promise<T> {
+  return api<T>('POST', path, new BinaryBody(file));
+}
+
+/** Datei herunterladen und im Browser speichern (Export, CAT-019). */
+export async function apiDownload(path: string): Promise<void> {
+  const res = await send('GET', path);
+  if (!res.ok) return fail(res);
+  const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'download';
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export interface SessionInfo {

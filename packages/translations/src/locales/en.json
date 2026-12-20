@@ -52,7 +52,15 @@
     "FLOOR_LOCATION_MISMATCH": "The items must belong to the same location.",
     "STATION_ROUTE_INVALID": "Invalid print route (printer, area or duplicate) or printer still in use.",
     "PRINTER_FALLBACK_INVALID": "Invalid fallback printer (same location, active, no loop).",
-    "AREA_NOT_EMPTY": "The area still contains active tables."
+    "AREA_NOT_EMPTY": "The area still contains active tables.",
+    "FILE_TYPE_NOT_ALLOWED": "File type not allowed. Accepted formats: PNG, JPEG, WebP.",
+    "FILE_REJECTED": "The file was rejected by the virus scan.",
+    "FILE_SCAN_UNAVAILABLE": "The virus scan is temporarily unavailable. Please try again later.",
+    "FILE_IN_USE": "The file is still in use and cannot be archived.",
+    "IMPORT_FILE_INVALID": "The import file cannot be read or does not match the format.",
+    "IMPORT_HAS_ERRORS": "The import contains errors. Please fix the file and upload it again.",
+    "IMPORT_STALE": "The catalogue changed since the preview. Please upload the file again.",
+    "IMPORT_NOT_PENDING": "This import has already been applied or discarded."
   },
   "roles": {
     "title": "Roles",
@@ -118,7 +126,8 @@
     "prices": "Prices",
     "tax": "Tax",
     "floor": "Floor plan",
-    "stations": "Stations and printers"
+    "stations": "Stations and printers",
+    "import": "Import / export"
   },
   "overview": {
     "title": "Overview",
@@ -237,7 +246,10 @@
         "SIMPLE": "Product",
         "OPEN_ITEM": "Open item (free price)",
         "MENU": "Set menu"
-      }
+      },
+      "image": "Image",
+      "imageAlt": "Item image",
+      "imageRemove": "Remove image"
     },
     "masterdata": {
       "title": "Categories, courses and labels",
@@ -409,5 +421,78 @@
       "COLLECTIVE": "Collective ticket"
     },
     "paperMm": "{mm} mm"
+  },
+  "catalogImport": {
+    "title": "Catalogue import and export",
+    "help": "Export the catalogue, edit the file and import it again. An empty cell changes nothing; “-” clears the field. Nothing changes before you confirm.",
+    "exportCsv": "Export as CSV",
+    "exportXlsx": "Export as XLSX",
+    "file": "File",
+    "preview": "Preview: {name}",
+    "priceList": "Price list",
+    "priceCount": "Prices",
+    "priceSum": "Control total",
+    "newCategories": "New categories: {names}",
+    "onlyRelevant": "Show only changes and errors",
+    "row": "Row",
+    "sku": "SKU",
+    "action": "Action",
+    "details": "Details",
+    "apply": "Apply import",
+    "discard": "Discard",
+    "applied": "Import applied.",
+    "discarded": "Import discarded.",
+    "history": "Recent imports",
+    "date": "Date",
+    "statusLabel": "Status",
+    "summary": "Result",
+    "summaryLine": "{create} new, {update} changed, {error} errors",
+    "open": "Open",
+    "status": {
+      "PREVIEWED": "Preview – not applied yet",
+      "APPLIED": "Applied",
+      "DISCARDED": "Discarded"
+    },
+    "actions": {
+      "CREATE": "New",
+      "UPDATE": "Changed",
+      "UNCHANGED": "Unchanged",
+      "ERROR": "Error"
+    },
+    "count": {
+      "rows": "Rows",
+      "create": "New",
+      "update": "Changed",
+      "unchanged": "Unchanged",
+      "error": "Errors"
+    },
+    "errors": {
+      "allergen_unknown": "Unknown allergen",
+      "ambiguous": "Ambiguous value (several matches)",
+      "archived": "Item is archived: reactivate it first",
+      "barcode": "Invalid barcode",
+      "barcode_taken": "Barcode already in use",
+      "boolean_invalid": "Expected: 1 or 0",
+      "column_duplicate": "Duplicate column",
+      "column_empty": "Empty column header",
+      "column_missing": "Required column missing",
+      "column_unknown": "Unknown column",
+      "duplicate_in_file": "SKU appears more than once in the file",
+      "invalid": "Invalid value",
+      "menu_not_supported": "Menus cannot be imported",
+      "money_invalid": "Invalid amount (e.g. 12.50)",
+      "not_clearable": "This field cannot be cleared",
+      "price_list_unknown": "Unknown price list",
+      "price_permission": "No permission to change prices",
+      "required": "Required value",
+      "sku_taken": "SKU already used by a variant",
+      "type_change": "The type of an existing item cannot change",
+      "unknown": "Reference not found",
+      "not_xlsx": "The file is not a valid XLSX workbook",
+      "not_utf8": "The CSV file must be UTF-8 encoded",
+      "csv_quotes": "Unclosed quotes in the CSV",
+      "empty": "The file is empty",
+      "too_many_rows": "Too many rows (max. 5000)"
+    }
   }
 }

@@ -49,6 +49,12 @@ beforeAll(async () => {
   Object.assign(foreignIds, {
     area: first(fb.areaIds), table: first(fb.tableIds), combination: first(fb.combinationIds), station: first(fb.stationIds), printer: first(fb.printerIds),
   });
+  // Datei und Importlauf des fremden Mandanten (SEC-011, GEN-008)
+  await h.db.app.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.tenant_id', ${B.tenantId}, true)`;
+    foreignIds.file = (await tx.storedFile.create({ data: { tenantId: B.tenantId, purpose: 'PRODUCT_IMAGE', status: 'CLEAN', mimeType: 'image/png', sizeBytes: 1, sha256: 'a'.repeat(64), storageKey: `${B.tenantId}/x.png`, scanEngine: 'test' } })).id;
+    foreignIds.importRun = (await tx.importRun.create({ data: { tenantId: B.tenantId, kind: 'CATALOG_PRODUCTS', format: 'csv', sourceSha256: 'b'.repeat(64), rowCount: 0, status: 'PREVIEWED', summary: {}, planHash: 'x' } })).id;
+  });
   foreignIds.taxRate = (await h.db.app.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.tenant_id', ${B.tenantId}, true)`;
     return tx.taxRate.findFirstOrThrow({ where: { taxClassId: foreignIds.taxClass } });
@@ -108,10 +114,12 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
   });
 
   it('[TST-006] [SEC-006] ungültige Eingabe: 400', async () => {
-    for (const r of protectedRoutes().filter((x) => x.body || x.params || x.query)) {
+    for (const r of protectedRoutes().filter((x) => x.body || x.params || x.query || x.rawBody)) {
       const c = authorized(r);
       const path = r.params ? concretePath(r, 'keine-uuid').replace('auth.posInactivitySeconds', 'UNGÜLTIG') : concretePath(r);
-      const res = r.query && !r.body && !r.params ? await c.get(`${path}?unbekannt=1`) : await call(c, r, path, { unerwartet: true });
+      const res = r.rawBody
+        ? await c.upload(`${path}?unbekannt=1`, Buffer.from('x'))
+        : r.query && !r.body && !r.params ? await c.get(`${path}?unbekannt=1`) : await call(c, r, path, { unerwartet: true });
       expect(res.status, `${routeKey(r)} ${JSON.stringify(res.body)}`).toBe(400);
       expect(res.body.error.code, routeKey(r)).toBe('VALIDATION_FAILED');
     }
@@ -150,6 +158,12 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       'PATCH /stations/:id': { version: 1 },
       'PUT /stations/:id/routes': { version: 1, routes: [] },
       'PATCH /printers/:id': { version: 1 },
+      'GET /files/:id': undefined,
+      'GET /files/:id/content': undefined,
+      'PATCH /files/:id': { version: 1, archived: true },
+      'GET /catalog/imports/:id': undefined,
+      'POST /catalog/imports/:id/apply': { version: 1 },
+      'POST /catalog/imports/:id/discard': { version: 1 },
       'GET /history/:resourceType/:id': undefined,
     };
     const idFor = (r: RouteDef): string => {
@@ -173,6 +187,8 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       if (p.startsWith('/floor/combinations')) return foreignIds.combination!;
       if (p.startsWith('/stations')) return foreignIds.station!;
       if (p.startsWith('/printers')) return foreignIds.printer!;
+      if (p.startsWith('/files')) return foreignIds.file!;
+      if (p.startsWith('/catalog/imports')) return foreignIds.importRun!;
       throw new Error(`keine fremde ID für ${routeKey(r)}`);
     };
     const idRoutes = protectedRoutes().filter((r) => r.path.includes(':id'));

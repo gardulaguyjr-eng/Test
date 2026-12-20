@@ -3,12 +3,12 @@
 Automatisch erzeugt von `node scripts/check-licenses.mjs` (Regel 30, ARC-020). Nicht von Hand bearbeiten.
 Die Pflegeprüfung (aktive Wartung) ist in `docs/compliance/dependency-review.md` dokumentiert.
 
-## Übersicht (496 Pakete inkl. transitiver)
+## Übersicht (537 Pakete inkl. transitiver)
 
 | Lizenz | Anzahl |
 |---|---|
-| MIT | 383 |
-| Apache-2.0 | 48 |
+| MIT | 413 |
+| Apache-2.0 | 59 |
 | ISC | 32 |
 | BlueOak-1.0.0 | 7 |
 | BSD-3-Clause | 6 |
@@ -42,6 +42,7 @@ Die Pflegeprüfung (aktive Wartung) ist in `docs/compliance/dependency-review.md
 | @tailwindcss/postcss | 4.3.5 | MIT | Entwicklung | @boho/admin-web |
 | @types/express | 5.0.6 | MIT | Entwicklung | @boho/api |
 | @types/node | 22.19.3 | MIT | Entwicklung | (root) |
+| @types/papaparse | 5.5.3 | MIT | Entwicklung | @boho/api |
 | @types/pg | 8.23.1 | MIT | Entwicklung | @boho/database |
 | @types/react | 19.3.4 | MIT | Entwicklung | @boho/admin-web |
 | @types/react-dom | 19.3.0 | MIT | Entwicklung | @boho/admin-web |
@@ -55,12 +56,14 @@ Die Pflegeprüfung (aktive Wartung) ist in `docs/compliance/dependency-review.md
 | ioredis | 5.11.1 | MIT | Laufzeit | @boho/api |
 | jose | 6.3.1 | MIT | Laufzeit | @boho/auth, @boho/test-utils |
 | next | 16.5.3 | MIT | Laufzeit | @boho/admin-web |
+| papaparse | 5.7.2 | MIT | Laufzeit | @boho/api |
 | pg | 8.23.1 | MIT | Laufzeit | @boho/database |
 | pino | 10.4.0 | MIT | Laufzeit | @boho/api |
 | pino-http | 11.0.0 | MIT | Laufzeit | @boho/api |
 | prisma | 7.10.1 | Apache-2.0 | Laufzeit | @boho/database |
 | react | 19.3.1 | MIT | Laufzeit | @boho/admin-web |
 | react-dom | 19.3.1 | MIT | Laufzeit | @boho/admin-web |
+| read-excel-file | 9.3.30 | MIT | Laufzeit | @boho/api |
 | reflect-metadata | 0.2.2 | Apache-2.0 | Laufzeit | @boho/api |
 | rxjs | 7.8.2 | Apache-2.0 | Laufzeit | @boho/api |
 | supertest | 7.3.2 | MIT | Entwicklung | @boho/api |
@@ -72,6 +75,7 @@ Die Pflegeprüfung (aktive Wartung) ist in `docs/compliance/dependency-review.md
 | unplugin-swc | 1.6.0 | MIT | Entwicklung | @boho/api |
 | vite | 8.4.4 | MIT | Entwicklung | (root) |
 | vitest | 5.1.2 | MIT | Entwicklung | (root) |
+| write-excel-file | 4.1.21 | MIT | Laufzeit | @boho/api |
 | zod | 4.6.7 | MIT | Laufzeit | @boho/api, @boho/validation |
 
 ## Einzeln geprüfte Lizenzen (nicht auf der Freigabeliste)

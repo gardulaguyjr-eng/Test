@@ -75,6 +75,9 @@ model Tenant {
   tableCombos    TableCombination[]
   stations       ProductionStation[]
   printers       Printer[]
+  files       StoredFile[]
+  importRuns  ImportRun[]
+  importRows  ImportRow[]
 
   @@map("tenants")
 }
@@ -612,6 +615,8 @@ model Product {
   taxClassId          String        @db.Uuid
   defaultCourseId     String?       @db.Uuid
   /// Produktionsstation (CAT-013, PRT-006); null = kein Küchenbon
+  /// Artikelbild (SEC-011, nur geprüfte Dateien)
+  imageFileId         String?   @db.Uuid
   productionStationId String?       @db.Uuid
   allergenKeys        String[]      @default([])
   labelKeys           String[]      @default([])
@@ -637,6 +642,7 @@ model Product {
   taxClass        TaxClass               @relation(fields: [tenantId, taxClassId], references: [tenantId, id])
   defaultCourse   Course?                @relation(fields: [tenantId, defaultCourseId], references: [tenantId, id])
   station         ProductionStation?     @relation(fields: [tenantId, productionStationId], references: [tenantId, id])
+  imageFile StoredFile? @relation(fields: [tenantId, imageFileId], references: [tenantId, id])
   variants        ProductVariant[]
   modifierGroups  ProductModifierGroup[]
   menuSlots       MenuSlot[]             @relation("MenuSlots")
@@ -1060,4 +1066,118 @@ model StationRoute {
 
   @@index([tenantId, stationId])
   @@map("station_routes")
+}
+
+// =============================================================================================
+// Phase 2, Modul 2.4–2.5: Dateien und Importe (SEC-011, GEN-008, CAT-019, MIG-001, MIG-007, MIG-008)
+// =============================================================================================
+
+enum FilePurpose {
+  PRODUCT_IMAGE
+  LOGO
+}
+
+enum FileStatus {
+  /// Inhalt geprüft und vom Virenscanner freigegeben; nur diese Dateien werden ausgeliefert
+  CLEAN
+  /// Vom Scanner abgelehnt; der Inhalt wird nicht gespeichert, nur der Nachweis
+  REJECTED
+}
+
+/// Hochgeladene Datei. Der Inhalt liegt im Objektspeicher unter einem generierten Schlüssel,
+/// nie unter dem vom Benutzer gelieferten Namen (SEC-011).
+model StoredFile {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  tenantId      String      @db.Uuid
+  purpose       FilePurpose
+  status        FileStatus
+  /// aus dem Inhalt erkannt (Magic Bytes), nicht aus Endung oder Content-Type
+  mimeType      String
+  sizeBytes     Int
+  sha256        String
+  /// null bei abgelehnten Dateien
+  storageKey    String?
+  scanEngine    String
+  scanSignature String?
+  originalName  String?
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  createdBy     String?     @db.Uuid
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+  updatedBy     String?     @db.Uuid
+  version       Int         @default(1)
+  archivedAt    DateTime?   @db.Timestamptz(3)
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  products Product[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, sha256])
+  @@map("files")
+}
+
+enum ImportKind {
+  CATALOG_PRODUCTS
+}
+
+enum ImportStatus {
+  PREVIEWED
+  APPLIED
+  DISCARDED
+}
+
+enum ImportAction {
+  CREATE
+  UPDATE
+  UNCHANGED
+  ERROR
+}
+
+/// Ein Importlauf: Vorschau mit Abgleichbericht, danach Übernahme oder Verwerfen (MIG-007).
+model ImportRun {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  tenantId     String       @db.Uuid
+  kind         ImportKind
+  format       String
+  fileName     String?
+  sourceSha256 String
+  rowCount     Int
+  status       ImportStatus
+  /// Abgleichbericht: Anzahlen je Aktion, Summen der Preise je Liste
+  summary      Json
+  /// Prüfsumme des geplanten Ergebnisses; die Übernahme plant neu und vergleicht (veraltete Vorschau → 409)
+  planHash     String
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  createdBy    String?      @db.Uuid
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  updatedBy    String?      @db.Uuid
+  version      Int          @default(1)
+  appliedAt    DateTime?    @db.Timestamptz(3)
+  appliedBy    String?      @db.Uuid
+  archivedAt   DateTime?    @db.Timestamptz(3)
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id])
+  rows   ImportRow[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, createdAt])
+  @@map("import_runs")
+}
+
+/// Eine Zeile der Quelldatei mit geplanter Aktion, Fehlern und Änderungen (Fehlerprotokoll, GEN-008).
+model ImportRow {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  tenantId  String       @db.Uuid
+  runId     String       @db.Uuid
+  rowNumber Int
+  key       String?
+  action    ImportAction
+  errors    Json
+  changes   Json?
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+
+  tenant Tenant    @relation(fields: [tenantId], references: [id])
+  run    ImportRun @relation(fields: [tenantId, runId], references: [tenantId, id])
+
+  @@unique([tenantId, runId, rowNumber])
+  @@map("import_rows")
 }

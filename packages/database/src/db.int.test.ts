@@ -361,6 +361,30 @@ describe('[TBL-001] [TBL-002] [PRT-006] [SEC-024] Tischplan und Stationen in der
     await expect(db.system.diningTable.count()).rejects.toThrow();
     await expect(db.report.$executeRawUnsafe(`UPDATE areas SET capacity = capacity`)).rejects.toThrow(/permission denied/);
   });
+
+  it('[TST-045] [SEC-011] [SEC-024] Dateien und Importläufe: mandantengetrennt, nur sauber gespeichert, nicht löschbar', async () => {
+    const sha = 'a'.repeat(64);
+    const file = await withTenant(db.app, A.tenantId, (tx) =>
+      tx.storedFile.create({ data: { tenantId: A.tenantId, purpose: 'PRODUCT_IMAGE', status: 'CLEAN', mimeType: 'image/png', sizeBytes: 10, sha256: sha, storageKey: `${A.tenantId}/x.png`, scanEngine: 'test' } }),
+    );
+    expect(await withTenant(db.app, B.tenantId, (tx) => tx.storedFile.findUnique({ where: { id: file.id } }))).toBeNull();
+    const q = (sql: string) => withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(sql));
+    await expect(q(`UPDATE files SET "mimeType" = 'image/svg+xml' WHERE id = '${file.id}'`)).rejects.toThrow(/files_mime/);
+    await expect(q(`UPDATE files SET status = 'REJECTED' WHERE id = '${file.id}'`)).rejects.toThrow(/files_storage_only_clean/);
+    await expect(q(`UPDATE files SET sha256 = 'kurz' WHERE id = '${file.id}'`)).rejects.toThrow(/files_sha256/);
+    await expect(q(`DELETE FROM files`)).rejects.toThrow(/permission denied/);
+    const run = await withTenant(db.app, A.tenantId, (tx) =>
+      tx.importRun.create({ data: { tenantId: A.tenantId, kind: 'CATALOG_PRODUCTS', format: 'csv', sourceSha256: sha, rowCount: 1, status: 'PREVIEWED', summary: {}, planHash: sha } }),
+    );
+    await expect(q(`UPDATE import_runs SET status = 'APPLIED' WHERE id = '${run.id}'`)).rejects.toThrow(/import_runs_applied/);
+    await expect(q(`UPDATE import_runs SET format = 'pdf' WHERE id = '${run.id}'`)).rejects.toThrow(/import_runs_format/);
+    await withTenant(db.app, A.tenantId, (tx) => tx.importRow.create({ data: { tenantId: A.tenantId, runId: run.id, rowNumber: 2, key: 'X', action: 'CREATE', errors: [] } }));
+    await expect(q(`UPDATE import_rows SET action = 'ERROR'`)).rejects.toThrow(/permission denied/);
+    await expect(q(`DELETE FROM import_runs`)).rejects.toThrow(/permission denied/);
+    await expect(db.system.storedFile.count()).rejects.toThrow();
+    await expect(db.system.importRun.count()).rejects.toThrow();
+    await expect(db.report.$executeRawUnsafe(`UPDATE files SET "sizeBytes" = 1`)).rejects.toThrow(/permission denied/);
+  });
 });
 
 describe('[TST-008] [DB-010] Migrationen', () => {

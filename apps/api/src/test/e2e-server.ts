@@ -4,6 +4,9 @@
  */
 import 'reflect-metadata';
 import { randomBytes } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { seedDemo } from '@boho/database';
 import { createTestDatabase } from '@boho/test-utils';
 import { createApp } from '../bootstrap.js';
@@ -25,6 +28,8 @@ const config = loadConfig({
   COOKIE_SECURE: 'false',
   LOG_LEVEL: process.env.E2E_LOG_LEVEL ?? 'warn',
   REDIS_KEY_PREFIX: `boho:e2e:${randomBytes(4).toString('hex')}:`,
+  FILE_SCANNER: 'test',
+  FILE_STORAGE_DIR: mkdtempSync(join(tmpdir(), 'boho-files-e2e-')),
 });
 const logger = createLogger(config.LOG_LEVEL);
 const app = await createApp({ config, logger });

@@ -103,45 +103,49 @@ export class PriceListsService {
    * (CAT-015). Bereits erfasste Bestellpositionen behalten ihren Preis-Snapshot (OFF-020).
    */
   putItems(ctx: RequestContext, tenantId: string, id: string, input: { version: number; items: Item[] }) {
+    return this.db.tenant(tenantId, (tx) => this.putItemsTx(tx, ctx, tenantId, id, input));
+  }
+
+  /** Preise ersetzen innerhalb einer bestehenden Transaktion (auch vom Import genutzt, gleiches Audit). */
+  async putItemsTx(tx: Tx, ctx: RequestContext, tenantId: string, id: string, input: { version: number; items: Item[] }, reason?: string) {
     const actor = actorId(ctx);
-    return this.db.tenant(tenantId, async (tx) => {
-      const l = await tx.priceList.findUnique({ where: { id } });
-      if (!l) throw notFound();
-      assertVersion(l.version, input.version);
-      const keys = input.items.map(itemKey);
-      if (new Set(keys).size !== keys.length) throw new ApiError(400, 'PRICE_LIST_DUPLICATE_ITEM');
-      await assertActive(input.items.map((i) => i.productId), (ids) => tx.product.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }));
-      const variantIds = input.items.map((i) => i.variantId).filter((x): x is string => Boolean(x));
-      const variants = await tx.productVariant.findMany({ where: { id: { in: variantIds } }, select: { id: true, productId: true, archivedAt: true } });
-      for (const i of input.items) {
-        if (i.variantId && !variants.some((v) => v.id === i.variantId && v.productId === i.productId && !v.archivedAt)) {
-          throw new ApiError(400, 'CATALOG_REFERENCE_INVALID');
-        }
+    const l = await tx.priceList.findUnique({ where: { id } });
+    if (!l) throw notFound();
+    assertVersion(l.version, input.version);
+    const keys = input.items.map(itemKey);
+    if (new Set(keys).size !== keys.length) throw new ApiError(400, 'PRICE_LIST_DUPLICATE_ITEM');
+    await assertActive(input.items.map((i) => i.productId), (ids) => tx.product.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }));
+    const variantIds = input.items.map((i) => i.variantId).filter((x): x is string => Boolean(x));
+    const variants = await tx.productVariant.findMany({ where: { id: { in: variantIds } }, select: { id: true, productId: true, archivedAt: true } });
+    for (const i of input.items) {
+      if (i.variantId && !variants.some((v) => v.id === i.variantId && v.productId === i.productId && !v.archivedAt)) {
+        throw new ApiError(400, 'CATALOG_REFERENCE_INVALID');
       }
-      const old = await tx.priceListItem.findMany({ where: { priceListId: id } });
-      const oldMap = new Map(old.map((o) => [itemKey(o), o.priceCents]));
-      const newMap = new Map(input.items.map((i) => [itemKey(i), i.priceCents]));
-      const changes = {
-        added: input.items.filter((i) => !oldMap.has(itemKey(i))),
-        changed: input.items.filter((i) => oldMap.has(itemKey(i)) && oldMap.get(itemKey(i)) !== i.priceCents).map((i) => ({ ...i, previousPriceCents: oldMap.get(itemKey(i))! })),
-        removed: old.filter((o) => !newMap.has(itemKey(o))).map((o) => ({ productId: o.productId, variantId: o.variantId, priceCents: o.priceCents })),
-      };
-      await tx.priceListItem.deleteMany({ where: { priceListId: id } });
-      if (input.items.length) {
-        await tx.priceListItem.createMany({ data: input.items.map((i) => ({ tenantId, priceListId: id, ...i, createdBy: actor })) });
-      }
-      await tx.priceList.update({ where: { id }, data: { version: { increment: 1 }, updatedBy: actor } });
-      if (changes.added.length + changes.changed.length + changes.removed.length > 0) {
-        await this.audit.fromContext(tx, ctx, tenantId, {
-          action: 'price.changed',
-          resourceType: 'price_list',
-          resourceId: id,
-          before: { version: l.version },
-          after: { version: l.version + 1, ...changes },
-        });
-      }
-      return this.itemsTx(tx, id);
-    });
+    }
+    const old = await tx.priceListItem.findMany({ where: { priceListId: id } });
+    const oldMap = new Map(old.map((o) => [itemKey(o), o.priceCents]));
+    const newMap = new Map(input.items.map((i) => [itemKey(i), i.priceCents]));
+    const changes = {
+      added: input.items.filter((i) => !oldMap.has(itemKey(i))),
+      changed: input.items.filter((i) => oldMap.has(itemKey(i)) && oldMap.get(itemKey(i)) !== i.priceCents).map((i) => ({ ...i, previousPriceCents: oldMap.get(itemKey(i))! })),
+      removed: old.filter((o) => !newMap.has(itemKey(o))).map((o) => ({ productId: o.productId, variantId: o.variantId, priceCents: o.priceCents })),
+    };
+    await tx.priceListItem.deleteMany({ where: { priceListId: id } });
+    if (input.items.length) {
+      await tx.priceListItem.createMany({ data: input.items.map((i) => ({ tenantId, priceListId: id, ...i, createdBy: actor })) });
+    }
+    await tx.priceList.update({ where: { id }, data: { version: { increment: 1 }, updatedBy: actor } });
+    if (changes.added.length + changes.changed.length + changes.removed.length > 0) {
+      await this.audit.fromContext(tx, ctx, tenantId, {
+        action: 'price.changed',
+        resourceType: 'price_list',
+        resourceId: id,
+        before: { version: l.version },
+        after: { version: l.version + 1, ...changes },
+        ...(reason ? { reason } : {}),
+      });
+    }
+    return this.itemsTx(tx, id);
   }
 
   /** Preis- und Steuervorschau für einen Zeitpunkt (Backoffice-Kontrolle von Happy Hour, Bereichen, Sätzen). */

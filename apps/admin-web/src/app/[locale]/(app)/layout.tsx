@@ -13,6 +13,7 @@ const NAV: { href: string; key: string; permission?: string | string[] }[] = [
   { href: 'catalog/masterdata', key: 'nav.masterdata', permission: 'product.edit' },
   { href: 'catalog/modifiers', key: 'nav.modifiers', permission: 'product.edit' },
   { href: 'catalog/prices', key: 'nav.prices', permission: ['product.edit', 'price.edit'] },
+  { href: 'catalog/import', key: 'nav.import', permission: ['product.edit', 'price.edit'] },
   { href: 'catalog/tax', key: 'nav.tax', permission: ['settings.edit', 'product.edit', 'price.edit'] },
   { href: 'floor/plan', key: 'nav.floor', permission: 'table.layout.edit' },
   { href: 'floor/stations', key: 'nav.stations', permission: 'settings.edit' },

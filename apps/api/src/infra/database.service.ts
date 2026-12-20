@@ -26,8 +26,8 @@ export class DatabaseService implements OnModuleDestroy {
   }
 
   /** Transaktion im Mandantenkontext (ARC-016). */
-  tenant<T>(tenantId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
-    return withTenant(this.app, tenantId, fn);
+  tenant<T>(tenantId: string, fn: (tx: Tx) => Promise<T>, options?: { timeoutMs?: number }): Promise<T> {
+    return withTenant(this.app, tenantId, fn, options);
   }
 
   async onModuleDestroy(): Promise<void> {

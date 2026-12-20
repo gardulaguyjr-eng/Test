@@ -15,3 +15,5 @@ next-env.d.ts
 test-results/
 playwright-report/
 *.tsbuildinfo
+# lokaler Objektspeicher (Entwicklung)
+.data/

@@ -1,10 +1,13 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import 'reflect-metadata';
 import { randomBytes } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { totp, TOTP_PERIOD_SECONDS } from '@boho/auth';
 import { seedDemo, type SeedResult } from '@boho/database';
-import { InMemoryNotificationProvider } from '@boho/integrations';
+import { InMemoryNotificationProvider, type FileScanner } from '@boho/integrations';
 import { createTestDatabase, type TestDatabase } from '@boho/test-utils';
 import { createApp } from '../bootstrap.js';
 import { loadConfig, type AppConfig } from '../config.js';
@@ -67,6 +70,21 @@ export class Client {
   post(path: string, body?: unknown, opts?: { csrf?: boolean; headers?: Record<string, string> }): Promise<request.Response> {
     return this.send('post', path, body, opts);
   }
+  /** Binärer Upload (SEC-011) */
+  upload(path: string, content: Buffer, contentType = 'application/octet-stream'): Promise<request.Response> {
+    return this.prep(this.agent.post(`/api/v1${path}`).set('content-type', contentType)).send(content).then((r) => this.capture(r));
+  }
+  /** Datei herunterladen; der Inhalt steht als Buffer in `body` */
+  download(path: string): Promise<request.Response> {
+    return this.prep(this.agent.get(`/api/v1${path}`))
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      })
+      .then((r) => this.capture(r));
+  }
 }
 
 const lastStep = new Map<string, number>();
@@ -87,7 +105,7 @@ export async function freshTotp(secret: string): Promise<string> {
   }
 }
 
-export async function createHarness(name: string): Promise<Harness> {
+export async function createHarness(name: string, opts: { fileScanner?: FileScanner } = {}): Promise<Harness> {
   const db = await createTestDatabase(name);
   const seed = await seedDemo(db.system, { app: db.app, password: PASSWORD, pinFor: () => PIN });
   const config = loadConfig({
@@ -98,9 +116,11 @@ export async function createHarness(name: string): Promise<Harness> {
     TRUST_PROXY: 'true',
     LOG_LEVEL: 'silent',
     REDIS_KEY_PREFIX: `boho:test:${randomBytes(4).toString('hex')}:`,
+    FILE_SCANNER: 'test',
+    FILE_STORAGE_DIR: mkdtempSync(join(tmpdir(), `boho-files-${name}-`)),
   });
   const notifications = new InMemoryNotificationProvider();
-  const app = await createApp({ config, notifications, logger: createLogger(process.env.TEST_LOG_LEVEL ?? 'silent') });
+  const app = await createApp({ config, notifications, fileScanner: opts.fileScanner, logger: createLogger(process.env.TEST_LOG_LEVEL ?? 'silent') });
   await app.init();
   const totpSecrets = new Map<string, string>();
 

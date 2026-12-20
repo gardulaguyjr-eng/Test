@@ -52,7 +52,15 @@
     "FLOOR_LOCATION_MISMATCH": "Die Elemente müssen zum selben Standort gehören.",
     "STATION_ROUTE_INVALID": "Ungültige Druckroute (Drucker, Bereich oder doppelt) oder Drucker wird noch verwendet.",
     "PRINTER_FALLBACK_INVALID": "Ungültiger Ersatzdrucker (gleicher Standort, aktiv, ohne Kreis).",
-    "AREA_NOT_EMPTY": "Der Bereich enthält noch aktive Tische."
+    "AREA_NOT_EMPTY": "Der Bereich enthält noch aktive Tische.",
+    "FILE_TYPE_NOT_ALLOWED": "Dateityp nicht erlaubt. Zulässig sind PNG, JPEG und WebP.",
+    "FILE_REJECTED": "Die Datei wurde von der Virenprüfung abgelehnt.",
+    "FILE_SCAN_UNAVAILABLE": "Die Virenprüfung ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.",
+    "FILE_IN_USE": "Die Datei wird noch verwendet und kann nicht archiviert werden.",
+    "IMPORT_FILE_INVALID": "Die Importdatei ist nicht lesbar oder entspricht nicht dem Format.",
+    "IMPORT_HAS_ERRORS": "Der Import enthält Fehler. Bitte die Datei korrigieren und erneut hochladen.",
+    "IMPORT_STALE": "Der Katalog wurde seit der Vorschau geändert. Bitte die Datei erneut hochladen.",
+    "IMPORT_NOT_PENDING": "Dieser Import wurde bereits übernommen oder verworfen."
   },
   "roles": {
     "title": "Rollen",
@@ -118,7 +126,8 @@
     "prices": "Preise",
     "tax": "Steuern",
     "floor": "Tischplan",
-    "stations": "Stationen und Drucker"
+    "stations": "Stationen und Drucker",
+    "import": "Import / Export"
   },
   "overview": {
     "title": "Übersicht",
@@ -237,7 +246,10 @@
         "SIMPLE": "Artikel",
         "OPEN_ITEM": "Offener Artikel (freier Preis)",
         "MENU": "Menü"
-      }
+      },
+      "image": "Bild",
+      "imageAlt": "Artikelbild",
+      "imageRemove": "Bild entfernen"
     },
     "masterdata": {
       "title": "Kategorien, Gänge und Kennzeichnungen",
@@ -409,5 +421,78 @@
       "COLLECTIVE": "Sammelbon"
     },
     "paperMm": "{mm} mm"
+  },
+  "catalogImport": {
+    "title": "Katalog-Import und -Export",
+    "help": "Katalog exportieren, Datei bearbeiten und wieder importieren. Leere Zelle = keine Änderung; „-“ leert das Feld. Vor Ihrer Bestätigung wird nichts geändert.",
+    "exportCsv": "Als CSV exportieren",
+    "exportXlsx": "Als XLSX exportieren",
+    "file": "Datei",
+    "preview": "Vorschau: {name}",
+    "priceList": "Preisliste",
+    "priceCount": "Preise",
+    "priceSum": "Kontrollsumme",
+    "newCategories": "Neue Kategorien: {names}",
+    "onlyRelevant": "Nur Änderungen und Fehler anzeigen",
+    "row": "Zeile",
+    "sku": "SKU",
+    "action": "Aktion",
+    "details": "Details",
+    "apply": "Import übernehmen",
+    "discard": "Verwerfen",
+    "applied": "Import übernommen.",
+    "discarded": "Import verworfen.",
+    "history": "Letzte Importe",
+    "date": "Datum",
+    "statusLabel": "Status",
+    "summary": "Ergebnis",
+    "summaryLine": "{create} neu, {update} geändert, {error} Fehler",
+    "open": "Öffnen",
+    "status": {
+      "PREVIEWED": "Vorschau – noch nicht übernommen",
+      "APPLIED": "Übernommen",
+      "DISCARDED": "Verworfen"
+    },
+    "actions": {
+      "CREATE": "Neu",
+      "UPDATE": "Geändert",
+      "UNCHANGED": "Unverändert",
+      "ERROR": "Fehler"
+    },
+    "count": {
+      "rows": "Zeilen",
+      "create": "Neu",
+      "update": "Geändert",
+      "unchanged": "Unverändert",
+      "error": "Fehler"
+    },
+    "errors": {
+      "allergen_unknown": "Unbekanntes Allergen",
+      "ambiguous": "Mehrdeutiger Wert (mehrere Treffer)",
+      "archived": "Artikel ist archiviert: zuerst reaktivieren",
+      "barcode": "Ungültiger Barcode",
+      "barcode_taken": "Barcode bereits vergeben",
+      "boolean_invalid": "Erwartet: 1 oder 0",
+      "column_duplicate": "Spalte doppelt vorhanden",
+      "column_empty": "Leere Spaltenüberschrift",
+      "column_missing": "Pflichtspalte fehlt",
+      "column_unknown": "Unbekannte Spalte",
+      "duplicate_in_file": "SKU mehrfach in der Datei",
+      "invalid": "Ungültiger Wert",
+      "menu_not_supported": "Menüs können nicht importiert werden",
+      "money_invalid": "Ungültiger Betrag (z. B. 12,50)",
+      "not_clearable": "Dieses Feld kann nicht geleert werden",
+      "price_list_unknown": "Unbekannte Preisliste",
+      "price_permission": "Keine Berechtigung für Preisänderungen",
+      "required": "Pflichtwert",
+      "sku_taken": "SKU bereits von einer Variante belegt",
+      "type_change": "Der Typ eines bestehenden Artikels kann nicht geändert werden",
+      "unknown": "Referenz nicht gefunden",
+      "not_xlsx": "Die Datei ist keine gültige XLSX-Arbeitsmappe",
+      "not_utf8": "Die CSV-Datei muss UTF-8-kodiert sein",
+      "csv_quotes": "Nicht geschlossene Anführungszeichen in der CSV",
+      "empty": "Die Datei ist leer",
+      "too_many_rows": "Zu viele Zeilen (max. 5000)"
+    }
   }
 }

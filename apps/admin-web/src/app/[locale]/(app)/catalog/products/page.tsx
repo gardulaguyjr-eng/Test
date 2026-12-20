@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '../../../../../lib/api';
+import { api, apiUpload } from '../../../../../lib/api';
 import { CheckboxGroup, HistoryPanel, I18nInputs, Select, emptyText, useLabel, type I18nText } from '../../../../../lib/catalog';
 import { errorKey } from '../../../../../lib/error-message';
 import { useI18n } from '../../../../../lib/i18n';
@@ -11,7 +11,7 @@ import { Button, ErrorBox, Field, Table } from '../../../../../lib/ui';
 interface Variant { id?: string; name: I18nText; sku: string; archived?: boolean }
 interface Product {
   id: string; type: 'SIMPLE' | 'MENU' | 'OPEN_ITEM'; categoryId: string; name: I18nText; kitchenName: string; sku: string; barcode: string | null;
-  taxClassId: string; defaultCourseId: string | null; productionStationId: string | null; allergenKeys: string[]; labelKeys: string[]; costPriceCents: number | null;
+  taxClassId: string; defaultCourseId: string | null; productionStationId: string | null; imageFileId: string | null; allergenKeys: string[]; labelKeys: string[]; costPriceCents: number | null;
   active: boolean; modifierGroupIds: string[]; variants: Variant[]; menu: { slots: { id: string; name: I18nText; options: { productId: string }[] }[] } | null;
   missingTranslations: string[]; archived: boolean; version: number;
 }
@@ -21,7 +21,7 @@ interface Refs { categories: Ref[]; taxClasses: Ref[]; courses: Ref[]; labels: R
 type Draft = Omit<Product, 'id' | 'missingTranslations' | 'archived' | 'version' | 'menu' | 'costPriceCents'> & { cost: string };
 const blank = (refs: Refs): Draft => ({
   type: 'SIMPLE', categoryId: refs.categories[0]?.id ?? '', name: emptyText(), kitchenName: '', sku: '', barcode: null,
-  taxClassId: refs.taxClasses[0]?.id ?? '', defaultCourseId: null, productionStationId: null, allergenKeys: [], labelKeys: [], cost: '', active: true, modifierGroupIds: [], variants: [],
+  taxClassId: refs.taxClasses[0]?.id ?? '', defaultCourseId: null, productionStationId: null, imageFileId: null, allergenKeys: [], labelKeys: [], cost: '', active: true, modifierGroupIds: [], variants: [],
 });
 
 export default function ProductsPage() {
@@ -110,6 +110,17 @@ export default function ProductsPage() {
     }
   }
 
+  async function uploadImage(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    try {
+      const res = await apiUpload<{ id: string }>(`/files?purpose=PRODUCT_IMAGE&name=${encodeURIComponent(file.name.slice(0, 100))}`, file);
+      set({ imageFileId: res.id });
+    } catch (e) {
+      setError(errorKey(e));
+    }
+  }
+
   if (!refs) return <><ErrorBox messageKey={error} /><p role="status">{t('common.loading')}</p></>;
   const opts = (list: Ref[]) => list.map((x) => ({ value: x.id, label: label(x.name) }));
   const d = editing?.draft;
@@ -140,6 +151,14 @@ export default function ProductsPage() {
             <Select label={t('catalog.taxClass')} value={d.taxClassId} onChange={(taxClassId) => set({ taxClassId })} options={opts(refs.taxClasses)} />
             <Select label={t('catalog.course')} value={d.defaultCourseId ?? ''} onChange={(v) => set({ defaultCourseId: v || null })} options={opts(refs.courses)} allowEmpty={t('catalog.none')} />
             <Select label={t('catalog.station')} value={d.productionStationId ?? ''} onChange={(v) => set({ productionStationId: v || null })} options={opts(refs.stations)} allowEmpty={t('catalog.none')} />
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            {d.imageFileId && <img src={`/api/v1/files/${d.imageFileId}/content`} alt={t('catalog.products.imageAlt')} className="h-20 w-20 rounded border border-slate-300 object-cover" />}
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {t('catalog.products.image')}
+              <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!canEdit} onChange={(e) => void uploadImage(e.target.files?.[0])} className="text-sm" />
+            </label>
+            {d.imageFileId && canEdit && <Button variant="secondary" onClick={() => set({ imageFileId: null })}>{t('catalog.products.imageRemove')}</Button>}
             <Field label={t('catalog.products.costPrice')} value={d.cost} onChange={(cost) => set({ cost })} inputMode="numeric" />
           </div>
           <CheckboxGroup legend={t('catalog.allergens')} selected={d.allergenKeys} onChange={(allergenKeys) => set({ allergenKeys })}

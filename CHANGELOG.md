@@ -56,6 +56,32 @@ DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
 - Behoben (vor Auslieferung, durch die Tests gefunden): Ein neuer Drucker mit Ersatzdrucker wurde
   fälschlich als Kreis abgelehnt.
 
+**Modul 2.4–2.5 – Uploads, Katalog-Import und -Export** (abgeschlossen)
+- Migration `20261222000000_files_imports` (additiv; 3 neue Tabellen, 1 neue optionale Spalte):
+  `files`, `import_runs`, `import_rows`; `products.imageFileId`. RLS, CHECK-Regeln (nur PNG/JPEG/WebP,
+  Speicherort nur bei sauberen Dateien, SHA-256-Format, Status/Übernahmezeit), kein Löschen;
+  Importzeilen sind unveränderlich.
+- Uploads (SEC-011): Rohdaten-Endpunkt `POST /files` (max. 2 MiB), Typ wird am Inhalt erkannt (nicht an
+  Name oder Content-Type), Virenprüfung über `FileScanner` (ClamAV-Adapter, in Entwicklung/CI
+  Testscanner mit EICAR-Erkennung); ohne Prüfung keine Annahme (503). Funde werden ohne Inhalt als
+  `REJECTED` mit Audit-Eintrag festgehalten. Auslieferung nur als Anhang mit `nosniff` und
+  `CSP: sandbox`. Gleiche Datei erneut = derselbe Datensatz. Ablage über `ObjectStorage`
+  (lokales Dateisystem; S3-kompatibel nach Hosting-Entscheidung).
+- Artikelbild im Katalog (`imageFileId`), nur saubere, nicht archivierte Produktbilder.
+- Katalog-Import/-Export (GEN-008, CAT-019, MIG-007, MIG-008): CSV (UTF-8, `;`) und XLSX; Vorschau mit
+  Zählern, Kontrollsummen je Preisliste, Fehlern und Änderungen je Zeile; Übernahme alles oder nichts
+  und erneut gegen den aktuellen Katalog geprüft (veraltete Vorschau wird abgelehnt); idempotent über
+  die SKU; leere Zelle = unverändert, `-` = leeren; Schutz gegen Formel-Injektion beim Export;
+  Audit-Einträge mit Lauf-ID als Grund.
+- API-Grundlage: Rohdaten-Routen (`rawBody`) und Datei-Antworten (`fileResponse`) im `@Endpoint`,
+  OpenAPI dokumentiert beides.
+- Backoffice: Bild im Artikelformular; neue Seite „Import / Export“.
+- Bibliotheken (MIT, gepflegt): `read-excel-file`, `write-excel-file`, `papaparse` (DEC-056).
+- Tests: 12 API-Integrationstests und 15 Unit-Tests (TST-045), 3 Tests der Inhaltserkennung,
+  Adaptertests gegen einen nachgebildeten ClamAV-Dienst, 1 Datenbanktest, Matrix um 6 Routen erweitert,
+  E2E-Ablauf (Bild hochladen, SVG abgelehnt, Export, fehlerhafter Import verworfen, Import übernommen).
+- Behoben: Die Matrix-Prüfung „ungültige Eingabe“ behandelte Rohdaten-Routen wie Lese-Routen.
+
 ## 2026-12-19 – Phase 1: Fundament
 
 Nur Phase 1; keine Funktionen späterer Phasen. Alle Daten fiktiv (Testrestaurant „Bistro Démo“).

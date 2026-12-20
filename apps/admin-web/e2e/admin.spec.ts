@@ -5,6 +5,8 @@ import { totp } from '@boho/auth';
 const PASSWORD = 'Testpasswort-nur-fuer-CI-2026';
 const OWNER = 'owner@demo-bistro.example.com';
 const HOST = 'host@demo-bistro.example.com';
+// kleinstes gültiges PNG (1×1 Pixel), nur für den Upload-Test
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 async function credentials(page: Page, email: string, password = PASSWORD) {
   await page.goto('/fr');
@@ -21,7 +23,7 @@ test('[AUTH-002] [I18N-003] falsches Passwort zeigt eine übersetzte Fehlermeldu
   await expect(page.getByRole('main').getByRole('alert')).not.toContainText('AUTH_');
 });
 
-test('[AUTH-007] [AUTH-006] [AUD-004] [TST-044] [TBL-002] [PRT-006] Owner richtet 2FA ein, prüft Audit-Log, Tischplan und Drucker', async ({ page }, info) => {
+test('[AUTH-007] [AUTH-006] [AUD-004] [TST-044] [TBL-002] [PRT-006] [TST-045] [SEC-011] [GEN-008] [CAT-019] Owner richtet 2FA ein, prüft Audit-Log, Tischplan, Drucker, Artikelbild und Import', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Einrichtung nur einmal je Datenbank möglich');
   await credentials(page, OWNER);
   const secret = (await page.getByTestId('mfa-secret').textContent())!.trim();
@@ -82,6 +84,38 @@ test('[AUTH-007] [AUTH-006] [AUD-004] [TST-044] [TBL-002] [PRT-006] Owner richte
   await rf.getByLabel('Imprimante').last().selectOption({ label: 'Desserts terrasse (fictif)' });
   await rf.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('cell', { name: /Terrasse → Desserts terrasse \(fictif\)/ })).toBeVisible();
+
+  // Artikelbild hochladen (SEC-011): Inhalt wird serverseitig geprüft, Vorschau über die Datei-API
+  await page.getByRole('link', { name: 'Articles' }).click();
+  await page.getByRole('row', { name: /DEMO-SOUP/ }).getByRole('button', { name: 'Modifier' }).click();
+  await page.getByLabel('Image', { exact: true }).setInputFiles({ name: 'soupe.png', mimeType: 'image/png', buffer: PNG });
+  await expect(page.getByRole('img', { name: "Image de l'article" })).toBeVisible();
+  await expect.poll(() => page.getByRole('img', { name: "Image de l'article" }).evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1);
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /Enregistré/ })).toBeVisible();
+  // ein SVG mit Bild-Endung wird abgelehnt
+  await page.getByLabel('Image', { exact: true }).setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') });
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('PNG, JPEG, WebP');
+
+  // Katalog exportieren, Datei mit neuem Artikel importieren, Vorschau prüfen, übernehmen (GEN-008, CAT-019)
+  await page.getByRole('link', { name: 'Import / export' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exporter en CSV' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^catalog-\d{4}-\d{2}-\d{2}\.csv$/);
+  const file = ['sku;category;name_fr;name_de;name_en;kitchen_name;tax_class;price:Standard', 'E2E-TARTE;Desserts;Tarte E2E;Kuchen E2E;Pie E2E;TARTE E2E;food;6,50', 'DEMO-SOUP;;;;;;;abc'].join('\r\n');
+  await page.getByLabel('Fichier').setInputFiles({ name: 'import.csv', mimeType: 'text/csv', buffer: Buffer.from(file) });
+  await expect(page.getByTestId('count-error')).toHaveText('1');
+  await expect(page.getByRole('cell', { name: /price:Standard: Montant invalide/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: "Appliquer l'import" })).toBeDisabled();
+  await page.getByRole('button', { name: 'Abandonner' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Import abandonné.' })).toBeVisible();
+  await page.getByLabel('Fichier').setInputFiles({ name: 'import.csv', mimeType: 'text/csv', buffer: Buffer.from(file.replace(';abc', ';7,90')) });
+  await expect(page.getByTestId('count-create')).toHaveText('1');
+  await expect(page.getByTestId('count-update')).toHaveText('1');
+  await page.getByRole('button', { name: "Appliquer l'import" }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Import appliqué.' })).toBeVisible();
+  await page.getByRole('link', { name: 'Articles' }).click();
+  await expect(page.getByRole('cell', { name: 'E2E-TARTE', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();

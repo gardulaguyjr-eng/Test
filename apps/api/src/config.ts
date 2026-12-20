@@ -27,11 +27,20 @@ export const configSchema = z
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     SENTRY_DSN: z.string().optional().transform((v) => (v ? v : undefined)),
     APP_VERSION: z.string().default('0.1.0'),
+    /** Malwareprüfung für Uploads (SEC-011); `test` nur in Entwicklung und Tests */
+    FILE_SCANNER: z.enum(['clamav', 'test']).default('test'),
+    CLAMAV_HOST: z.string().min(1).default('127.0.0.1'),
+    CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+    /** Lokaler Objektspeicher (Entwicklung); S3-kompatibel nach Hosting-Entscheidung (Q-TEC-01) */
+    FILE_STORAGE_DIR: z.string().min(1).default('.data/files'),
   })
   .superRefine((c, ctx) => {
     const cloud = c.APP_ENV === 'staging' || c.APP_ENV === 'production';
     if (cloud && !c.COOKIE_SECURE) {
       ctx.addIssue({ code: 'custom', path: ['COOKIE_SECURE'], message: 'must be true in staging/production (SEC-002)' });
+    }
+    if (cloud && c.FILE_SCANNER !== 'clamav') {
+      ctx.addIssue({ code: 'custom', path: ['FILE_SCANNER'], message: 'must be clamav in staging/production (SEC-011)' });
     }
     if (cloud && !c.ADMIN_WEB_ORIGIN.startsWith('https://')) {
       ctx.addIssue({ code: 'custom', path: ['ADMIN_WEB_ORIGIN'], message: 'must use https in staging/production' });

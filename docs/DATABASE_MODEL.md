@@ -317,3 +317,18 @@ Abweichungen vom Entwurf in §3.4:
 - `StationRoute` hat kein eigenes `locationId`; es folgt aus dem Drucker (Redundanz vermieden).
 - Der Live-Status der Tische (TBL-005) ist kein Feld am Tisch, sondern entsteht mit den Bestellungen
   (Modul 2.7/2.10).
+
+## 9. Umsetzungsstand Phase 2 – Modul 2.4–2.5 Uploads, Import und Export
+
+Migration `20261222000000_files_imports` (additiv; neue Tabellen und eine optionale Spalte
+`products.imageFileId`). Alle Tabellen haben `tenantId` und RLS; die Systemrolle hat keinen Zugriff.
+
+| Tabelle | Zweck | Schutz / Regeln |
+|---|---|---|
+| `files` | Hochgeladene Datei: Zweck (Produktbild, Logo), Status (`CLEAN`, `REJECTED`), MIME-Typ, Größe, SHA-256, Speicherschlüssel, Prüfmotor und Signatur | CHECK MIME nur PNG/JPEG/WebP, Größe > 0, SHA-256 hexadezimal, Speicherschlüssel nur bei `CLEAN`; eindeutiger Hash je Mandant und Zweck; kein Löschen, nur Archivieren (nicht solange ein Artikel die Datei nutzt) |
+| `import_runs` | Importlauf: Format, Dateiname, Hash der Quelldatei, Zusammenfassung (JSON), Hash des Plans, Status (`PREVIEWED`, `APPLIED`, `DISCARDED`), übernommen von/um | CHECK Format `csv`/`xlsx`, `appliedAt` genau bei `APPLIED`; kein Löschen |
+| `import_rows` | Ergebnis je Zeile: Schlüssel (SKU), Aktion, Fehler, Änderungen | nur Einfügen und Lesen (unveränderliches Protokoll); Zeilennummer ≥ 2 |
+
+Die Quelldatei eines Imports liegt im `ObjectStorage` unter `<tenantId>/imports/<id>.<format>`; Bilder unter
+`<tenantId>/<id>.<ext>`. Abgelehnte Dateien werden nicht gespeichert, nur ihr Nachweis.
+

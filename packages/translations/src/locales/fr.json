@@ -52,7 +52,15 @@
     "FLOOR_LOCATION_MISMATCH": "Les éléments doivent appartenir au même site.",
     "STATION_ROUTE_INVALID": "Routage d’impression invalide (imprimante, zone ou doublon) ou imprimante encore utilisée.",
     "PRINTER_FALLBACK_INVALID": "Imprimante de secours invalide (même site, active, sans boucle).",
-    "AREA_NOT_EMPTY": "La zone contient encore des tables actives."
+    "AREA_NOT_EMPTY": "La zone contient encore des tables actives.",
+    "FILE_TYPE_NOT_ALLOWED": "Type de fichier non autorisé. Formats acceptés : PNG, JPEG, WebP.",
+    "FILE_REJECTED": "Le fichier a été refusé par l'analyse antivirus.",
+    "FILE_SCAN_UNAVAILABLE": "L'analyse antivirus est momentanément indisponible. Réessayez plus tard.",
+    "FILE_IN_USE": "Ce fichier est encore utilisé et ne peut pas être archivé.",
+    "IMPORT_FILE_INVALID": "Le fichier d'import est illisible ou ne respecte pas le format.",
+    "IMPORT_HAS_ERRORS": "L'import contient des erreurs. Corrigez le fichier et réessayez.",
+    "IMPORT_STALE": "Le catalogue a changé depuis l'aperçu. Importez à nouveau le fichier.",
+    "IMPORT_NOT_PENDING": "Cet import a déjà été appliqué ou abandonné."
   },
   "roles": {
     "title": "Rôles",
@@ -118,7 +126,8 @@
     "prices": "Prix",
     "tax": "TVA",
     "floor": "Plan de salle",
-    "stations": "Stations et imprimantes"
+    "stations": "Stations et imprimantes",
+    "import": "Import / export"
   },
   "overview": {
     "title": "Aperçu",
@@ -237,7 +246,10 @@
         "SIMPLE": "Article",
         "OPEN_ITEM": "Article ouvert (prix libre)",
         "MENU": "Menu"
-      }
+      },
+      "image": "Image",
+      "imageAlt": "Image de l'article",
+      "imageRemove": "Retirer l'image"
     },
     "masterdata": {
       "title": "Catégories, services et mentions",
@@ -409,5 +421,78 @@
       "COLLECTIVE": "Bon groupé"
     },
     "paperMm": "{mm} mm"
+  },
+  "catalogImport": {
+    "title": "Import et export du catalogue",
+    "help": "Exportez le catalogue, modifiez le fichier puis importez-le. Une cellule vide ne change rien ; « - » vide le champ. Rien n'est modifié avant votre validation.",
+    "exportCsv": "Exporter en CSV",
+    "exportXlsx": "Exporter en XLSX",
+    "file": "Fichier",
+    "preview": "Aperçu : {name}",
+    "priceList": "Liste de prix",
+    "priceCount": "Prix",
+    "priceSum": "Somme de contrôle",
+    "newCategories": "Nouvelles catégories : {names}",
+    "onlyRelevant": "Afficher seulement les modifications et erreurs",
+    "row": "Ligne",
+    "sku": "SKU",
+    "action": "Action",
+    "details": "Détails",
+    "apply": "Appliquer l'import",
+    "discard": "Abandonner",
+    "applied": "Import appliqué.",
+    "discarded": "Import abandonné.",
+    "history": "Imports récents",
+    "date": "Date",
+    "statusLabel": "Statut",
+    "summary": "Résultat",
+    "summaryLine": "{create} créés, {update} modifiés, {error} erreurs",
+    "open": "Ouvrir",
+    "status": {
+      "PREVIEWED": "Aperçu – pas encore appliqué",
+      "APPLIED": "Appliqué",
+      "DISCARDED": "Abandonné"
+    },
+    "actions": {
+      "CREATE": "Nouveau",
+      "UPDATE": "Modifié",
+      "UNCHANGED": "Inchangé",
+      "ERROR": "Erreur"
+    },
+    "count": {
+      "rows": "Lignes",
+      "create": "Nouveaux",
+      "update": "Modifiés",
+      "unchanged": "Inchangés",
+      "error": "Erreurs"
+    },
+    "errors": {
+      "allergen_unknown": "Allergène inconnu",
+      "ambiguous": "Valeur ambiguë (plusieurs correspondances)",
+      "archived": "Article archivé : réactivez-le d'abord",
+      "barcode": "Code-barres invalide",
+      "barcode_taken": "Code-barres déjà utilisé",
+      "boolean_invalid": "Valeur attendue : 1 ou 0",
+      "column_duplicate": "Colonne en double",
+      "column_empty": "En-tête de colonne vide",
+      "column_missing": "Colonne obligatoire manquante",
+      "column_unknown": "Colonne inconnue",
+      "duplicate_in_file": "SKU en double dans le fichier",
+      "invalid": "Valeur invalide",
+      "menu_not_supported": "Les menus ne peuvent pas être importés",
+      "money_invalid": "Montant invalide (ex. 12,50)",
+      "not_clearable": "Ce champ ne peut pas être vidé",
+      "price_list_unknown": "Liste de prix inconnue",
+      "price_permission": "Droit de modifier les prix manquant",
+      "required": "Valeur obligatoire",
+      "sku_taken": "SKU déjà utilisé par une variante",
+      "type_change": "Le type d'un article existant ne peut pas changer",
+      "unknown": "Référence introuvable",
+      "not_xlsx": "Le fichier n'est pas un classeur XLSX valide",
+      "not_utf8": "Le fichier CSV doit être encodé en UTF-8",
+      "csv_quotes": "Guillemets non fermés dans le CSV",
+      "empty": "Le fichier est vide",
+      "too_many_rows": "Trop de lignes (max. 5000)"
+    }
   }
 }

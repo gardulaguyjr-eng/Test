@@ -50,7 +50,7 @@ export class AuthGuard implements CanActivate {
     ctx.input = {
       params: def.params ? def.params.parse(req.params) : req.params,
       query: def.query ? def.query.parse(req.query) : {},
-      body: def.body ? def.body.parse(req.body ?? {}) : undefined,
+      body: def.body ? def.body.parse(req.body ?? {}) : def.rawBody ? rawBody(req.body, def.rawBody.maxBytes) : undefined,
     };
     return true;
   }
@@ -185,4 +185,11 @@ export class AuthGuard implements CanActivate {
     }
     if (required.length > 0 && !required.some((k) => ctx.permissions!.has(k as PermissionKey))) throw forbidden();
   }
+}
+
+/** Binärer Body: nur ein nicht leerer Buffer innerhalb des Limits (falscher Content-Type → kein Buffer). */
+function rawBody(body: unknown, maxBytes: number): Buffer {
+  if (!Buffer.isBuffer(body) || body.length === 0) throw new ApiError(400, 'VALIDATION_FAILED', [{ path: 'body', code: 'binary_required' }]);
+  if (body.length > maxBytes) throw new ApiError(413, 'VALIDATION_FAILED', [{ path: 'body', code: 'too_big' }]);
+  return body;
 }

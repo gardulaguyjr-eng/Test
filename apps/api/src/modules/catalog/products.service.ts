@@ -38,6 +38,7 @@ export interface ProductFields {
   taxClassId: string;
   defaultCourseId: string | null;
   productionStationId: string | null;
+  imageFileId: string | null;
   allergenKeys: string[];
   labelKeys: string[];
   costPriceCents: number | null;
@@ -69,6 +70,7 @@ function toDto(p: ProductRow) {
     taxClassId: p.taxClassId,
     defaultCourseId: p.defaultCourseId,
     productionStationId: p.productionStationId,
+    imageFileId: p.imageFileId,
     allergenKeys: p.allergenKeys as never,
     labelKeys: p.labelKeys,
     costPriceCents: p.costPriceCents,
@@ -98,6 +100,7 @@ function toDto(p: ProductRow) {
   };
 }
 
+const UNIQUE_CODES = { barcode: 'CATALOG_BARCODE_TAKEN', sku: 'CATALOG_SKU_TAKEN' } as const;
 const hasAnyText = (v: unknown) => !!v && typeof v === 'object' && Object.values(v as Record<string, unknown>).some((x) => typeof x === 'string' && x.trim() !== '');
 
 /** Artikel, Varianten, Modifier-Zuordnung und Menüs (CAT-002, CAT-003, CAT-005…008, CAT-011, CAT-013, CAT-018). */
@@ -110,6 +113,18 @@ export class ProductsService {
 
   private async load(tx: Tx, id: string) {
     return toDto(await tx.product.findUniqueOrThrow({ where: { id }, include }));
+  }
+
+  /** Artikel nach SKU in einer bestehenden Transaktion (Import, Export). */
+  async findBySkusTx(tx: Tx, skus: string[]) {
+    const rows = await tx.product.findMany({ where: { sku: { in: skus } }, include });
+    return new Map(rows.map((r) => [r.sku, { ...toDto(r), type: r.type }]));
+  }
+
+  /** Alle Artikel in einer bestehenden Transaktion (Export). */
+  async allTx(tx: Tx) {
+    const rows = await tx.product.findMany({ where: { archivedAt: null }, include, orderBy: [{ sortOrder: 'asc' }, { sku: 'asc' }] });
+    return rows.map((r) => ({ ...toDto(r), type: r.type }));
   }
 
   list(tenantId: string, q: { categoryId?: string; q?: string; includeArchived: 'true' | 'false' }) {
@@ -148,6 +163,11 @@ export class ProductsService {
     await active((ids) => tx.taxClass.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }))([f.taxClassId]);
     await active((ids) => tx.course.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }))([f.defaultCourseId, ...(f.menu?.slots.map((s) => s.courseId) ?? [])]);
     await active((ids) => tx.productionStation.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }))([f.productionStationId]);
+    if (f.imageFileId) {
+      // nur geprüfte, aktive Artikelbilder desselben Mandanten (SEC-011)
+      const file = await tx.storedFile.findUnique({ where: { id: f.imageFileId }, select: { status: true, purpose: true, archivedAt: true } });
+      if (!file || file.status !== 'CLEAN' || file.purpose !== 'PRODUCT_IMAGE' || file.archivedAt) throw new ApiError(400, 'CATALOG_REFERENCE_INVALID');
+    }
     await active((ids) => tx.modifierGroup.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }))(f.modifierGroupIds);
     if (new Set(f.modifierGroupIds).size !== f.modifierGroupIds.length) throw new ApiError(400, 'CATALOG_REFERENCE_INVALID');
     if (f.labelKeys.length > 0) {
@@ -188,6 +208,7 @@ export class ProductsService {
       ...(f.taxClassId !== undefined ? { taxClassId: f.taxClassId } : {}),
       ...(f.defaultCourseId !== undefined ? { defaultCourseId: f.defaultCourseId } : {}),
       ...(f.productionStationId !== undefined ? { productionStationId: f.productionStationId } : {}),
+      ...(f.imageFileId !== undefined ? { imageFileId: f.imageFileId } : {}),
       ...(f.allergenKeys !== undefined ? { allergenKeys: f.allergenKeys } : {}),
       ...(f.labelKeys !== undefined ? { labelKeys: f.labelKeys } : {}),
       ...(f.costPriceCents !== undefined ? { costPriceCents: f.costPriceCents } : {}),
@@ -245,53 +266,51 @@ export class ProductsService {
   }
 
   create(ctx: RequestContext, tenantId: string, input: ProductFields & { type: 'SIMPLE' | 'MENU' | 'OPEN_ITEM' }) {
+    return mapUnique(() => this.db.tenant(tenantId, (tx) => this.createTx(tx, ctx, tenantId, input)), UNIQUE_CODES);
+  }
+
+  /** Anlage innerhalb einer bestehenden Transaktion (auch vom Import genutzt, gleiche Prüfungen und Audit). */
+  async createTx(tx: Tx, ctx: RequestContext, tenantId: string, input: ProductFields & { type: 'SIMPLE' | 'MENU' | 'OPEN_ITEM' }, reason?: string) {
     if (input.variants.some((v) => v.id) || input.menu?.slots.some((s) => s.id)) throw new ApiError(400, 'CATALOG_REFERENCE_INVALID');
     const actor = actorId(ctx);
-    return mapUnique(
-      () =>
-        this.db.tenant(tenantId, async (tx) => {
-          await this.validate(tx, null, input.type, input);
-          const p = await tx.product.create({
-            data: { tenantId, type: input.type, ...this.scalarData(input), createdBy: actor, updatedBy: actor } as Prisma.ProductUncheckedCreateInput,
-          });
-          await this.syncChildren(tx, tenantId, p.id, input, actor);
-          const after = await this.load(tx, p.id);
-          await this.audit.fromContext(tx, ctx, tenantId, { action: 'product.created', resourceType: 'product', resourceId: p.id, after });
-          return after;
-        }),
-      { barcode: 'CATALOG_BARCODE_TAKEN', sku: 'CATALOG_SKU_TAKEN' },
-    );
+    await this.validate(tx, null, input.type, input);
+    const p = await tx.product.create({
+      data: { tenantId, type: input.type, ...this.scalarData(input), createdBy: actor, updatedBy: actor } as Prisma.ProductUncheckedCreateInput,
+    });
+    await this.syncChildren(tx, tenantId, p.id, input, actor);
+    const after = await this.load(tx, p.id);
+    await this.audit.fromContext(tx, ctx, tenantId, { action: 'product.created', resourceType: 'product', resourceId: p.id, after, ...(reason ? { reason } : {}) });
+    return after;
   }
 
   update(ctx: RequestContext, tenantId: string, id: string, input: Partial<ProductFields> & { version: number; archived?: boolean }) {
+    return mapUnique(() => this.db.tenant(tenantId, (tx) => this.updateTx(tx, ctx, tenantId, id, input)), UNIQUE_CODES);
+  }
+
+  /** Änderung innerhalb einer bestehenden Transaktion (auch vom Import genutzt). */
+  async updateTx(tx: Tx, ctx: RequestContext, tenantId: string, id: string, input: Partial<ProductFields> & { version: number; archived?: boolean }, reason?: string) {
     const actor = actorId(ctx);
-    return mapUnique(
-      () =>
-        this.db.tenant(tenantId, async (tx) => {
-          const row = await tx.product.findUnique({ where: { id }, include });
-          if (!row) throw notFound();
-          assertVersion(row.version, input.version);
-          const before = toDto(row);
-          const { version, archived, ...fields } = input;
-          const merged: ProductFields = {
-            ...before,
-            variants: before.variants.filter((v) => !v.archived),
-            menu: before.menu,
-            ...fields,
-          };
-          await this.validate(tx, id, row.type, merged);
-          const r = await tx.product.updateMany({
-            where: { id, version },
-            data: { ...this.scalarData(fields), ...archiveData(archived), updatedBy: actor, version: { increment: 1 } } as Prisma.ProductUncheckedUpdateManyInput,
-          });
-          if (r.count !== 1) throw conflict();
-          await this.syncChildren(tx, tenantId, id, fields, actor);
-          const after = await this.load(tx, id);
-          await this.audit.fromContext(tx, ctx, tenantId, { action: 'product.updated', resourceType: 'product', resourceId: id, before, after });
-          return after;
-        }),
-      { barcode: 'CATALOG_BARCODE_TAKEN', sku: 'CATALOG_SKU_TAKEN' },
-    );
+    const row = await tx.product.findUnique({ where: { id }, include });
+    if (!row) throw notFound();
+    assertVersion(row.version, input.version);
+    const before = toDto(row);
+    const { version, archived, ...fields } = input;
+    const merged: ProductFields = {
+      ...before,
+      variants: before.variants.filter((v) => !v.archived),
+      menu: before.menu,
+      ...fields,
+    };
+    await this.validate(tx, id, row.type, merged);
+    const r = await tx.product.updateMany({
+      where: { id, version },
+      data: { ...this.scalarData(fields), ...archiveData(archived), updatedBy: actor, version: { increment: 1 } } as Prisma.ProductUncheckedUpdateManyInput,
+    });
+    if (r.count !== 1) throw conflict();
+    await this.syncChildren(tx, tenantId, id, fields, actor);
+    const after = await this.load(tx, id);
+    await this.audit.fromContext(tx, ctx, tenantId, { action: 'product.updated', resourceType: 'product', resourceId: id, before, after, ...(reason ? { reason } : {}) });
+    return after;
   }
 
   /** „Ausverkauft“ je Standort (CAT-012); letzter Schreiber gewinnt (OFFLINE_STRATEGY §5). */

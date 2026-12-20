@@ -103,10 +103,11 @@ describe('[ARC-019] Konfiguration', () => {
     expect(() => loadConfig({ APP_ENV: 'development' })).toThrow(ConfigError);
   });
 
-  it('[SEC-002] [OPS-001] Produktion verlangt sichere Cookies und HTTPS', () => {
+  it('[SEC-002] [OPS-001] [SEC-011] Produktion verlangt sichere Cookies, HTTPS und echte Virenprüfung', () => {
     expect(() => loadConfig({ ...validEnv, APP_ENV: 'production', COOKIE_SECURE: 'false' })).toThrow(/COOKIE_SECURE/);
     expect(() => loadConfig({ ...validEnv, APP_ENV: 'production', COOKIE_SECURE: 'true', ADMIN_WEB_ORIGIN: 'http://x.example.com' })).toThrow(/ADMIN_WEB_ORIGIN/);
-    expect(loadConfig({ ...validEnv, APP_ENV: 'production', COOKIE_SECURE: 'true', ADMIN_WEB_ORIGIN: 'https://x.example.com' }).APP_ENV).toBe('production');
+    expect(() => loadConfig({ ...validEnv, APP_ENV: 'production', COOKIE_SECURE: 'true', ADMIN_WEB_ORIGIN: 'https://x.example.com' })).toThrow(/FILE_SCANNER/);
+    expect(loadConfig({ ...validEnv, APP_ENV: 'production', COOKIE_SECURE: 'true', ADMIN_WEB_ORIGIN: 'https://x.example.com', FILE_SCANNER: 'clamav' }).APP_ENV).toBe('production');
   });
 
   it('[SEC-008] Fehlermeldungen enthalten keine Geheimnisse', () => {

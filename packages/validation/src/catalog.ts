@@ -212,6 +212,8 @@ const productFields = {
   defaultCourseId: uuidSchema.nullable(),
   /** Produktionsstation für Küchenbon/KDS (CAT-013); null = kein Bon */
   productionStationId: uuidSchema.nullable(),
+  /** Artikelbild: geprüfte Datei mit Zweck PRODUCT_IMAGE (SEC-011) */
+  imageFileId: uuidSchema.nullable(),
   allergenKeys: z.array(allergenKeySchema).max(14),
   labelKeys: z.array(catalogKeySchema).max(20),
   costPriceCents: centsSchema.nullable(),
@@ -229,6 +231,7 @@ export const createProductRequestSchema = z.strictObject({
   barcode: productFields.barcode.default(null),
   defaultCourseId: productFields.defaultCourseId.default(null),
   productionStationId: productFields.productionStationId.default(null),
+  imageFileId: productFields.imageFileId.default(null),
   allergenKeys: productFields.allergenKeys.default([]),
   labelKeys: productFields.labelKeys.default([]),
   costPriceCents: productFields.costPriceCents.default(null),
@@ -273,6 +276,7 @@ export const productDtoSchema = z.object({
   taxClassId: uuidSchema,
   defaultCourseId: uuidSchema.nullable(),
   productionStationId: uuidSchema.nullable(),
+  imageFileId: uuidSchema.nullable(),
   allergenKeys: z.array(allergenKeySchema),
   labelKeys: z.array(z.string()),
   costPriceCents: z.int().nullable(),
