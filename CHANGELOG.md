@@ -1,5 +1,20 @@
 # Änderungsprotokoll
 
+## 2026-12-20 – Phase 2 (in Arbeit)
+
+Arbeitsplan: `docs/plans/PHASE2_PLAN.md`. Entscheidungen DEC-052 (POS als PWA, Ordner `apps/pos-web`),
+DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
+
+**Modul 2.1 – Preis- und Steuerlogik** (abgeschlossen)
+- `packages/domain`: Preislistenwahl nach Bereich, Verkaufsart, Zeitfenster und Priorität; Variantenpreise;
+  Verfügbarkeit; Modifier-Prüfung; Rabatte mit Rollengrenze; Positionsbetrag; Menüpreis und
+  Steueraufteilung; Steuersatz aus Klasse, Verkaufsart und Datum; Brutto→Netto; Steuerzusammenfassung
+  (`PER_RATE`/`PER_LINE`); ganzzahlige Rundung und Verteilung nach größten Resten.
+- UUIDv7 über Web-Crypto statt `node:crypto`, damit `domain` auch im Browser (POS) läuft.
+- `packages/pricing-engine`, `packages/tax-engine`: Fassaden über `domain` (DEC-004).
+- Tests: 135 neue Fälle (TST-042), Abdeckung `domain` 100 % Zeilen / 97,5 % Zweige.
+- Dokumentation: `docs/architecture/pricing-and-tax.md`.
+
 ## 2026-12-19 – Phase 1: Fundament
 
 Nur Phase 1; keine Funktionen späterer Phasen. Alle Daten fiktiv (Testrestaurant „Bistro Démo“).

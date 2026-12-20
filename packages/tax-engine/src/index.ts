@@ -1,6 +1,18 @@
 /**
- * @boho/tax-engine – Platzhalter.
- * Zweck: Steuerermittlung (Fassade über @boho/domain), TAX-*
- * Umsetzung geplant in Phase 2 (siehe docs/ROADMAP.md). In Phase 1 bewusst ohne Funktion.
+ * @boho/tax-engine – Fassade der Steuerermittlung (TAX-001…003, TAX-005).
+ * Die Rechenregeln liegen einmalig in `@boho/domain` (ARC-009, DEC-004). Steuersätze stehen nie
+ * im Code, sondern kommen aus der Konfiguration (TAX-001).
  */
-export const PLANNED_PHASE = 2 as const;
+export { DomainError, findOverlappingTaxRules, resolveTaxRate, splitGross, splitMenuForTax, summarizeTaxes } from '@boho/domain';
+export type {
+  GrossSplit,
+  MenuTaxSplitMethod,
+  SaleContext,
+  SaleContextRule,
+  TaxClassShare,
+  TaxedAmount,
+  TaxQuery,
+  TaxRateRule,
+  TaxRoundingMode,
+  TaxSummaryRow,
+} from '@boho/domain';

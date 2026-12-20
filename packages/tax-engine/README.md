@@ -1,5 +1,4 @@
 # @boho/tax-engine
 
-Platzhalter. Zweck: Steuerermittlung (Fassade über @boho/domain), TAX-*
-
-Umsetzung in Phase 2 laut `docs/ROADMAP.md`. Phase 1 legt nur die Paketstruktur an.
+Fassade über `@boho/domain` (DEC-004). Die Rechenregeln und ihre Tests (TST-042) liegen in
+`packages/domain/src/tax.ts`. Umgesetzt in Phase 2, Modul 2.1.

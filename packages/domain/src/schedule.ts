@@ -81,9 +81,9 @@ export function isInSchedule(windows: readonly TimeWindow[] | null | undefined, 
 
 export function isInDateRange(range: DateRange, date: string): boolean {
   for (const v of [range.validFrom, range.validTo]) {
-    if (v != null && !ISO_DATE.test(v)) throw new RangeError(`invalid date: ${v}`);
+    if (v && !ISO_DATE.test(v)) throw new RangeError(`invalid date: ${v}`);
   }
-  if (range.validFrom != null && date < range.validFrom) return false;
-  if (range.validTo != null && date > range.validTo) return false;
+  if (range.validFrom && date < range.validFrom) return false;
+  if (range.validTo && date > range.validTo) return false;
   return true;
 }

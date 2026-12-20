@@ -216,7 +216,11 @@ importers:
 
   packages/permissions: {}
 
-  packages/pricing-engine: {}
+  packages/pricing-engine:
+    dependencies:
+      '@boho/domain':
+        specifier: workspace:*
+        version: link:../domain
 
   packages/printing: {}
 
@@ -224,7 +228,11 @@ importers:
 
   packages/shared-types: {}
 
-  packages/tax-engine: {}
+  packages/tax-engine:
+    dependencies:
+      '@boho/domain':
+        specifier: workspace:*
+        version: link:../domain
 
   packages/test-utils:
     dependencies:
