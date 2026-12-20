@@ -51,3 +51,16 @@ mit diesem Dokument. Die CI auf GitHub wiederholt dieselben Prüfungen bei jedem
 Siehe Ausnahmen in `docs/testing/traceability-exceptions.md` und den manuellen Abnahmeplan
 `docs/testing/PHASE1_ACCEPTANCE.md`. Der Secret-Scan (gitleaks) und der Image-Scan (Trivy) laufen nur in der CI,
 weil die Images in der Entwicklungsumgebung nicht geladen werden konnten.
+
+## CI-Lauf auf GitHub
+
+Lauf 50557183090 auf Commit b846bf4, Branch `claude/peaceful-goldberg-cjxxg1`:
+
+| Job | Ergebnis |
+|---|---|
+| Lint, Typen, Tests, Rückverfolgbarkeit | bestanden |
+| Secret-Scan (TST-017, gitleaks) | bestanden |
+| Container-Images (ARC-022, Trivy HIGH/CRITICAL) | bestanden |
+
+Der vorherige Lauf hatte im Image-Scan 35 Funde gemeldet. Alle lagen im npm/yarn des Node-Basis-Images,
+nicht in BOHO-OS-Abhängigkeiten. Die Laufzeit-Images enthalten seitdem keinen Paketmanager mehr.
