@@ -103,7 +103,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | PRV-016 | 1 | Test | 1 Test(s): apps/api/src/api.test.ts |
 | SEC-001 | 1 | Ausnahme (Dokument) | `docs/security/asvs-checklist.md` mit Stand Phase 1. |
 | SEC-002 | 1 | Test | 1 Test(s): apps/api/src/api.test.ts |
-| SEC-004 | 1/4 | Test | 2 Test(s): apps/api/src/auth.int.test.ts |
+| SEC-004 | 1/4 | Test | 3 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/auth.int.test.ts |
 | SEC-005 | 1 | Test | 4 Test(s): apps/admin-web/src/admin-web.test.ts, apps/api/src/auth.int.test.ts |
 | SEC-006 | 1 | Test | 7 Test(s): apps/api/src/api.test.ts, apps/api/src/auth.int.test.ts, apps/api/src/matrix.int.test.ts, packages/validation/src/validation.test.ts |
 | SEC-007 | 1 | Test | 1 Test(s): apps/api/src/api.test.ts |
