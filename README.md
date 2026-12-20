@@ -28,7 +28,7 @@ Bekannte Einschränkungen: [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)
 |---|---|
 | `apps/api` | Cloud-API (NestJS) und Worker (BullMQ) |
 | `apps/admin-web` | Backoffice (Next.js) |
-| `apps/pos-app`, `apps/reservation-web`, `apps/kitchen-display`, `apps/local-bridge` | Platzhalter späterer Phasen |
+| `apps/pos-web`, `apps/reservation-web`, `apps/kitchen-display`, `apps/local-bridge` | Platzhalter späterer Phasen |
 | `packages/database` | Prisma-Schema, Migrationen, RLS, Audit, Seed, Testdatenbanken |
 | `packages/auth`, `permissions`, `validation`, `translations`, `domain`, `integrations` | gemeinsame Bausteine |
 | `infrastructure/docker`, `infrastructure/backups` | Container und Backup-Skripte |

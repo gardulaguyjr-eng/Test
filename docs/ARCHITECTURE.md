@@ -81,7 +81,7 @@ apps/
   api/               NestJS: REST, WebSocket, Sync, Webhooks (+ Worker-Einstiegspunkt)
   admin-web/         Next.js Backoffice
   reservation-web/   Next.js Widget, Gutscheinshop, Self-Service-Links, Gruppenanfrage
-  pos-app/           POS (Name je nach DEC-002: pos-app = React Native, pos-web = PWA)
+  pos-web/           POS als installierbare Web-App (DEC-002 → DEC-052)
   kitchen-display/   React-Web-App für KDS
   local-bridge/      NestJS + SQLite, Druck-Spooler, LAN-Echtzeit, Sync
 
@@ -108,8 +108,8 @@ infrastructure/
   docker/  deployment/  backups/  monitoring/
 ```
 
-Abweichungen zur Vorgabe: `packages/domain` zusätzlich (DEC-004); `apps/pos-app` statt
-`apps/pos-web`, falls DEC-002 auf React Native fällt. Die Pakete `tax-engine` und
+Abweichungen zur Vorgabe: `packages/domain` zusätzlich (DEC-004). Die Kasse bleibt wie vorgegeben
+`apps/pos-web` (installierbare Web-App, DEC-052). Die Pakete `tax-engine` und
 `pricing-engine` bleiben als dünne Fassaden, damit die vorgegebene Struktur erhalten
 bleibt; die Rechenregeln liegen in `domain`.
 
@@ -146,7 +146,7 @@ bleibt; die Rechenregeln liegen in `domain`.
 | Datenbank Bridge | SQLite (WAL) | Zugriff über Prisma (SQLite-Provider) oder schlanke SQL-Schicht – Entscheidung DEC-005 in Phase 2 |
 | Queue/Cache | Redis + BullMQ | |
 | Web | Next.js, React, Tailwind, shadcn/ui | |
-| POS | React Native (Expo) oder PWA | DEC-002 |
+| POS | installierbare Web-App (PWA, React) | DEC-052 |
 | Validierung | Zod | |
 | Tests | Vitest, Playwright | TEST_STRATEGY.md |
 | Monitoring | Sentry oder vergleichbar + Metriken/Uptime | DEPLOYMENT.md |

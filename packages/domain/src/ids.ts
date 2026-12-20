@@ -1,5 +1,3 @@
-import { randomBytes } from 'node:crypto';
-
 /**
  * Erzeugt eine UUIDv7 (RFC 9562): 48 Bit Unix-Millisekunden, danach Zufall.
  * Zeitlich sortierbar und offline auf Geräten erzeugbar (DB-001).
@@ -8,7 +6,8 @@ export function uuidv7(now: number = Date.now()): string {
   if (!Number.isInteger(now) || now < 0 || now > 0xffff_ffff_ffff) {
     throw new RangeError('uuidv7: invalid timestamp');
   }
-  const bytes = randomBytes(16);
+  // Web-Crypto: identisch in Node 22, Browser (POS-Web) und Bridge (ARC-009).
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
   let ts = BigInt(now);
   for (let i = 5; i >= 0; i--) {
     bytes[i] = Number(ts & 0xffn);
@@ -16,7 +15,7 @@ export function uuidv7(now: number = Date.now()): string {
   }
   bytes[6] = 0x70 | (bytes[6]! & 0x0f); // Version 7
   bytes[8] = 0x80 | (bytes[8]! & 0x3f); // Variante RFC 9562
-  const hex = bytes.toString('hex');
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 

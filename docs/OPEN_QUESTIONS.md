@@ -30,7 +30,7 @@ Beantwortete Fragen werden mit Datum, Antwort und ggf. DEC-Verweis ergänzt, nie
 | Q-LEG-10 (F-LEG-10) | Gibt es einen Datenschutzberater, eine Datenschutzerklärung, ein Verarbeitungsverzeichnis? Rechtsgrundlage für Bewertungsanfragen und Gesundheitsdaten im Widget? | Bestehendes prüfen lassen | Phase 4 | offen |
 | Q-LEG-11 (F-LEG-11) | Firmenname, Rechtsform, Adresse, MwSt.-Nummer, RCS-Nummer für Belege. | – | Phase 3 | offen |
 | Q-LEG-12 (neu) | Beim Teilen nach frei gewähltem Betrag: Ist die anteilige Steueraufteilung je Satz zulässig? Ein Beleg pro Teilrechnung oder pro Zahlung? | anteilig; ein Beleg pro Teilrechnung | Phase 3 | offen |
-| Q-LEG-13 (neu) | Menüs mit Bestandteilen unterschiedlicher Steuersätze (z. B. Menü inkl. Wein): Aufteilungsverfahren? | anteilig nach Einzelpreisen | Phase 2 | offen |
+| Q-LEG-13 (neu) | Menüs mit Bestandteilen unterschiedlicher Steuersätze (z. B. Menü inkl. Wein): Aufteilungsverfahren? | anteilig nach Einzelpreisen | Phase 2 | vorläufig übernommen (DEC-054), Bestätigung Fiduciaire offen |
 
 ## B. Zahlungen
 
@@ -64,7 +64,7 @@ Beantwortete Fragen werden mit Datum, Antwort und ggf. DEC-Verweis ergänzt, nie
 | Q-OPS-04 (F-OPS-4) | Geht der Geschäftstag über Mitternacht? Tagesgrenze? | 05:00 | Phase 1 | offen |
 | Q-OPS-05 (F-OPS-5) | Gemeinsame Kassenlade oder Kellner-Portemonnaie? | aktuelle Praxis | Phase 3 | offen |
 | Q-OPS-06 (neu) | Bestätigung bzw. Anpassung der Rollen-/Permission-Matrix (SECURITY §2.1), inkl. Rabattgrenzen und Stornofrist für SERVICE. | Vorschlag übernehmen | Phase 1 | offen |
-| Q-OPS-07 (F-OPS-6) | Arbeiten Sie mit Gängen und Gangabruf? | ja | Phase 2 | offen |
+| Q-OPS-07 (F-OPS-6) | Arbeiten Sie mit Gängen und Gangabruf? | ja | Phase 2 | vorläufig ja (DEC-054) |
 | Q-OPS-08 (F-OPS-7) | Happy Hour, unterschiedliche Preise je Bereich, Mittagsmenüs? | – | Phase 2 | offen |
 | Q-OPS-09 (F-OPS-8) | Terrasse manuell schalten – bestätigt? | manuell | Phase 4 | offen |
 | Q-OPS-10 (F-OPS-9) | Online buchbare Experiences? | – | Phase 4 | offen |
@@ -84,19 +84,19 @@ Beantwortete Fragen werden mit Datum, Antwort und ggf. DEC-Verweis ergänzt, nie
 
 | ID | Frage | Vorschlag | Benötigt bis | Status |
 |---|---|---|---|---|
-| Q-TEC-01 (F-TEC-1) | POS als React-Native-App oder PWA? | React Native (DEC-002) | Phase 2 | offen |
+| Q-TEC-01 (F-TEC-1) | POS als React-Native-App oder PWA? | React Native (DEC-002) | Phase 2 | **beantwortet 2026-12-20: PWA (DEC-052)** |
 | Q-TEC-02 (F-TEC-2) | Hosting-Anbieter, Datenstandort, Budget. | EU-Anbieter, verwaltete DB, Backup bei zweitem Anbieter | Ende Phase 1 | offen |
 | Q-TEC-03 ⛔ (F-TEC-3) | Team: Wer entwickelt mit, wer macht Code-Reviews, wer betreibt das System (Updates, Bereitschaft)? | mindestens eine verantwortliche Person für Review und Betrieb | Phase 1 | offen |
 | Q-TEC-04 ⛔ (F-TEC-4) | Repository: dieses (`Test`) oder neues privates `boho-os`? | neues privates Repository | Phase 1 | offen |
 | Q-TEC-05 (F-TEC-5) | Verfügbare Domains/Subdomains. | `book.`, `admin.`, `api.` | Ende Phase 1 | offen |
 | Q-TEC-06 (F-TEC-6) | Alarmierungskanäle und Empfänger. | E-Mail + SMS an Owner und diensthabenden Manager | Phase 1 | offen |
-| Q-TEC-07 (F-TEC-7) | Darf der Lightspeed-K-Series-Connector lesend zur Analyse des Artikelstamms genutzt werden? (In den bisherigen Sitzungen war er nicht erreichbar.) | nur nach ausdrücklicher Freigabe | Phase 2 | offen |
+| Q-TEC-07 (F-TEC-7) | Darf der Lightspeed-K-Series-Connector lesend zur Analyse des Artikelstamms genutzt werden? (In den bisherigen Sitzungen war er nicht erreichbar.) | nur nach ausdrücklicher Freigabe | Phase 2 | **beantwortet 2026-12-20: nein, nur CSV/XLSX (DEC-053)** |
 
 ## G. Fachliche Details
 
 | ID | Frage | Benötigt bis | Status |
 |---|---|---|---|
-| Q-FUN-01 | Rabattarten und Grenzen je Rolle; „offert“-Regeln. | Phase 2 | offen |
+| Q-FUN-01 | Rabattarten und Grenzen je Rolle; „offert“-Regeln. | Phase 2 | vorläufig nach SECURITY §2.1 (DEC-054) |
 | Q-FUN-02 | Personalessen über die Kasse buchen (0 € oder Personalpreis)? | Phase 3 | offen |
 | Q-FUN-03 | Anzahlungsregeln: Personenzahl, Tage, Beträge, Stornofristen, No-show-Gebühr. | Phase 4 | offen |
 | Q-FUN-04 | Reservierungsparameter: Slot-Raster, Aufenthaltsdauer je Gruppengröße, max. Gruppengröße online, Vorlauf, Horizont, Taktung, Überbuchung. | Phase 4 | offen |
@@ -104,7 +104,7 @@ Beantwortete Fragen werden mit Datum, Antwort und ggf. DEC-Verweis ergänzt, nie
 | Q-FUN-06 | Vorlagen für Gruppenangebote, Menüvorschläge, Getränkepauschalen? | Phase 5 | offen |
 | Q-FUN-07 | Lieferanten, heutiger Bestellablauf, vorhandene Inventurlisten? | Phase 6 | offen |
 | Q-FUN-08 | Muss die Zeiterfassung gesetzlichen Anforderungen genügen, oder reicht eine einfache Erfassung? | Phase 5 | offen |
-| Q-FUN-09 | Zusätzliche Kennzeichnungen neben den 14 EU-Allergenen (vegan, vegetarisch, scharf …)? | Phase 2 | offen |
+| Q-FUN-09 | Zusätzliche Kennzeichnungen neben den 14 EU-Allergenen (vegan, vegetarisch, scharf …)? | Phase 2 | vorläufig vegan, vegetarisch, scharf (DEC-054) |
 
 ## H. Lager
 
