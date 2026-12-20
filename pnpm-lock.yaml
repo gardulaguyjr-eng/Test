@@ -97,6 +97,9 @@ importers:
       '@boho/permissions':
         specifier: workspace:*
         version: link:../../packages/permissions
+      '@boho/printing':
+        specifier: workspace:*
+        version: link:../../packages/printing
       '@boho/translations':
         specifier: workspace:*
         version: link:../../packages/translations
@@ -234,7 +237,11 @@ importers:
         specifier: workspace:*
         version: link:../domain
 
-  packages/printing: {}
+  packages/printing:
+    dependencies:
+      '@boho/translations':
+        specifier: workspace:*
+        version: link:../translations
 
   packages/receipt-engine: {}
 

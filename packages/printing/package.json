@@ -2,18 +2,29 @@
   "name": "@boho/printing",
   "version": "0.1.0",
   "private": true,
-  "description": "Platzhalter – Umsetzung in späterer Phase",
+  "description": "ESC/POS-Rendering, Bon-Layouts, Wiederholungslogik, TCP-Versand und Drucker-Simulator",
   "type": "module",
   "exports": {
     ".": {
       "source": "./src/index.ts",
       "types": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./node": {
+      "source": "./src/node/index.ts",
+      "types": "./src/node/index.ts",
+      "default": "./dist/node/index.js"
     }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "print:test-page": "tsx --conditions=source src/node/cli.ts"
+  },
+  "dependencies": {
+    "@boho/translations": "workspace:*"
   }
 }

@@ -87,7 +87,8 @@
       "fr": "Français",
       "de": "Deutsch",
       "en": "English"
-    }
+    },
+    "close": "Schließen"
   },
   "login": {
     "title": "Anmeldung",
@@ -420,7 +421,10 @@
       "SINGLE": "Einzelbon",
       "COLLECTIVE": "Sammelbon"
     },
-    "paperMm": "{mm} mm"
+    "paperMm": "{mm} mm",
+    "testPage": "Testseite",
+    "testPageTitle": "Testseite: {name}",
+    "testPageHelp": "Vorschau mit Zeichensatz und Papierbreite dieses Druckers. Gedruckt wird über den lokalen Dienst im Restaurant."
   },
   "catalogImport": {
     "title": "Katalog-Import und -Export",
@@ -493,6 +497,42 @@
       "csv_quotes": "Nicht geschlossene Anführungszeichen in der CSV",
       "empty": "Die Datei ist leer",
       "too_many_rows": "Zu viele Zeilen (max. 5000)"
+    }
+  },
+  "print": {
+    "flags": {
+      "EMERGENCY": "NOTFALL",
+      "RETRY": "WIEDERHOLUNG – ggf. doppelt",
+      "REPRINT": "NACHDRUCK",
+      "VOID": "STORNO",
+      "RESEND": "NACHSENDUNG"
+    },
+    "kitchen": {
+      "table": "Tisch {name}",
+      "tables": "Tische {names}",
+      "counter": "Theke",
+      "takeaway": "Zum Mitnehmen",
+      "guests": "{count} Gäste",
+      "staff": "Service: {name}",
+      "order": "Best. {number}",
+      "ticket": "Bon {number}",
+      "noCourse": "Ohne Gang",
+      "seat": "(Platz {seat})",
+      "allergyTitle": "ALLERGIEN",
+      "allergyItem": "ALLERGIE: {list}",
+      "note": "Hinweis: {text}"
+    },
+    "test": {
+      "title": "TESTSEITE",
+      "address": "Adresse: {host}:{port}",
+      "codePage": "Zeichensatz: {codePage}",
+      "paper": "Papier: {width} mm ({columns} Zeichen)",
+      "characters": "Sonderzeichen:",
+      "ruler": "Zeilenbreite:",
+      "styleBold": "Fetter Text",
+      "styleInverted": "Invertierter Text",
+      "styleLarge": "Großer Text",
+      "end": "Sind alle Zeichen lesbar und passt das Lineal auf eine Zeile, ist der Drucker richtig eingerichtet."
     }
   }
 }

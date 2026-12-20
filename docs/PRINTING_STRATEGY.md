@@ -72,7 +72,10 @@ Gang: HAUPTGANG
 ```
 
 Texte wie „KÜCHE“, „NACHSENDUNG“, „Gang“ kommen aus den Übersetzungsdateien; die
-Bonsprache ist je Station einstellbar.
+Bonsprache ist je Station einstellbar (geplant mit Modul 2.7, K-28).
+
+Umgesetzt in `packages/printing` (Modul 2.6); die geprüften Beispiele stehen als Snapshot-Dateien in
+`packages/printing/src/layouts/__snapshots__/`. Ablauf eines Auftrags und Codepages: `docs/operations/printers.md`.
 
 ## 4. Hardware-Annahmen (zu bestätigen)
 
@@ -80,4 +83,4 @@ Bonsprache ist je Station einstellbar.
 - Kassenschublade am Kassendrucker.
 - Feste IP-Adressen im Betriebs-VLAN.
 Konkrete Modelle werden nach Q-HW-02 getestet und in `docs/operations/printers.md`
-dokumentiert.
+dokumentiert (Einrichtung und Testverfahren dort bereits beschrieben).

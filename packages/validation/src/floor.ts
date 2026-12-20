@@ -207,4 +207,7 @@ export const updatePrinterRequestSchema = z.strictObject({
 });
 export const printerDtoSchema = z.object({ id: uuidSchema, locationId: uuidSchema, ...printerFields, archived: z.boolean(), version: z.int() });
 export const printerListSchema = listOf(printerDtoSchema);
+/** Vorschau der Testseite (PRT-012); gedruckt wird über die Bridge (Modul 2.8) */
+export const testPageQuerySchema = z.strictObject({ locale: z.enum(['fr', 'de', 'en']).optional() });
+export const testPagePreviewSchema = z.object({ printerId: uuidSchema, codePage: printerFields.codePage, paperWidthMm: printerFields.paperWidthMm, columns: z.int(), preview: z.string() });
 export const locationQuerySchema = z.strictObject({ locationId: uuidSchema.optional() });

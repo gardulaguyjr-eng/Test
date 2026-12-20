@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Tx } from '@boho/database';
+import { buildTestPage, columnsFor, formatPrinted, parseEscPos, renderEscPos, type CodePage, type PaperWidthMm } from '@boho/printing';
 import { ApiError, conflict, notFound } from '../../common/api-error.js';
 import type { RequestContext } from '../../common/context.js';
 import { AuditService } from '../../infra/audit.service.js';
@@ -10,7 +11,6 @@ type StationType = 'KITCHEN' | 'COLD' | 'BAR' | 'DESSERT' | 'PASS' | 'OTHER';
 type Output = 'PRINTER' | 'KDS' | 'BOTH';
 type TicketMode = 'SINGLE' | 'COLLECTIVE';
 interface StationFields { name: I18n; type: StationType; output: Output; ticketMode: TicketMode; sortOrder: number }
-type CodePage = 'CP858' | 'CP850' | 'CP437' | 'CP1252' | 'ISO-8859-15';
 interface PrinterFields { name: string; host: string; port: number; model: string | null; codePage: CodePage; paperWidthMm: 58 | 80; fallbackPrinterId: string | null; active: boolean }
 type PrinterRow = Omit<PrinterFields, 'paperWidthMm' | 'codePage'> & { id: string; locationId: string; paperWidthMm: number; codePage: string; archivedAt: Date | null; version: number };
 
@@ -143,6 +143,19 @@ export class StationsService {
       const after = printerDto(p);
       await this.audit.fromContext(tx, ctx, tenantId, { action: 'printer.created', resourceType: 'printer', resourceId: p.id, after });
       return after;
+    });
+  }
+
+  /** Testseite als Textvorschau, mit derselben Darstellung wie der Simulator (PRT-012, PRT-016) */
+  testPagePreview(tenantId: string, id: string, locale: 'fr' | 'de' | 'en') {
+    return this.db.tenant(tenantId, async (tx) => {
+      const p = await tx.printer.findFirst({ where: { id, archivedAt: null }, include: { location: { select: { timezone: true } } } });
+      if (!p) throw notFound();
+      const codePage = p.codePage as CodePage;
+      const paperWidthMm = p.paperWidthMm as PaperWidthMm;
+      const doc = buildTestPage({ printerName: p.name, host: p.host, port: p.port, codePage, paperWidthMm, printedAt: new Date() }, { locale, timeZone: p.location.timezone });
+      const columns = columnsFor(paperWidthMm);
+      return { printerId: p.id, codePage, paperWidthMm, columns, preview: formatPrinted(parseEscPos(renderEscPos(doc, { codePage, paperWidthMm })), columns) };
     });
   }
 

@@ -310,4 +310,16 @@ describe('[TST-044] [CAT-013] [CAT-009] [CAT-016] Verknüpfung mit dem Katalog',
     const res = await manager.get(`/history/table/${fl.tableIds['1']}`);
     expect(res.status).toBe(200);
   });
+
+  it('[TST-046] [PRT-012] [PRT-016] [PRT-017] Testseite als Vorschau in Codepage und Papierbreite des Druckers', async () => {
+    const res = await owner.get(`/printers/${fl.printerIds.KITCHEN}/test-page?locale=de`);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toMatchObject({ codePage: 'CP858', paperWidthMm: 80, columns: 48 });
+    expect(res.body.preview).toContain('TESTSEITE');
+    expect(res.body.preview).toContain('192.0.2.10:9100');
+    expect(res.body.preview).toContain('àâäæçéèêëîïôöoeùûüÿ'); // œ ist in CP858 nicht enthalten → oe
+    expect(res.body.preview).toContain('1234567890'.repeat(4) + '12345678');
+    expect((await owner.get(`/printers/${foreignPrinter}/test-page`)).status).toBe(404);
+    expect((await host.get(`/printers/${fl.printerIds.KITCHEN}/test-page`)).status).toBe(403);
+  });
 });

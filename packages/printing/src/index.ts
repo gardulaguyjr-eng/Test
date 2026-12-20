@@ -1,6 +1,12 @@
 /**
- * @boho/printing – Platzhalter.
- * Zweck: ESC/POS-Rendering und Druckaufträge, PRT-*
- * Umsetzung geplant in Phase 2 (siehe docs/ROADMAP.md). In Phase 1 bewusst ohne Funktion.
+ * @boho/printing – ESC/POS-Rendering, Bon-Layouts und Wiederholungslogik (PRT-*).
+ * Laufzeitunabhängig; TCP-Versand und Simulator liegen unter `@boho/printing/node`.
  */
-export const PLANNED_PHASE = 2 as const;
+export * from './codepage.js';
+export * from './escpos.js';
+export * from './document.js';
+export * from './parser.js';
+export * from './retry.js';
+export * from './layouts/format.js';
+export * from './layouts/kitchen-ticket.js';
+export * from './layouts/test-page.js';

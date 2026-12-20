@@ -87,7 +87,8 @@
       "fr": "Français",
       "de": "Deutsch",
       "en": "English"
-    }
+    },
+    "close": "Close"
   },
   "login": {
     "title": "Sign in",
@@ -420,7 +421,10 @@
       "SINGLE": "Single ticket",
       "COLLECTIVE": "Collective ticket"
     },
-    "paperMm": "{mm} mm"
+    "paperMm": "{mm} mm",
+    "testPage": "Test page",
+    "testPageTitle": "Test page: {name}",
+    "testPageHelp": "Preview using this printer’s character set and paper width. Actual printing goes through the restaurant’s local service."
   },
   "catalogImport": {
     "title": "Catalogue import and export",
@@ -493,6 +497,42 @@
       "csv_quotes": "Unclosed quotes in the CSV",
       "empty": "The file is empty",
       "too_many_rows": "Too many rows (max. 5000)"
+    }
+  },
+  "print": {
+    "flags": {
+      "EMERGENCY": "EMERGENCY",
+      "RETRY": "RETRY – possible duplicate",
+      "REPRINT": "REPRINT",
+      "VOID": "VOID",
+      "RESEND": "FOLLOW-UP"
+    },
+    "kitchen": {
+      "table": "Table {name}",
+      "tables": "Tables {names}",
+      "counter": "Counter",
+      "takeaway": "Take-away",
+      "guests": "{count} guests",
+      "staff": "Server: {name}",
+      "order": "Order {number}",
+      "ticket": "Ticket {number}",
+      "noCourse": "No course",
+      "seat": "(seat {seat})",
+      "allergyTitle": "ALLERGIES",
+      "allergyItem": "ALLERGY: {list}",
+      "note": "Note: {text}"
+    },
+    "test": {
+      "title": "TEST PAGE",
+      "address": "Address: {host}:{port}",
+      "codePage": "Character set: {codePage}",
+      "paper": "Paper: {width} mm ({columns} characters)",
+      "characters": "Special characters:",
+      "ruler": "Line width:",
+      "styleBold": "Bold text",
+      "styleInverted": "Inverted text",
+      "styleLarge": "Large text",
+      "end": "If all characters are readable and the ruler fits on one line, the printer is set up correctly."
     }
   }
 }

@@ -50,6 +50,7 @@ Stand: 2026-12-19 · Status: **Entwurf**
 | TST-043 | MUST | Katalog-API und Backoffice: Integrationstests je Endpunkt (Anlage, Version, Archiv, Eindeutigkeit, Menü-, Steuer- und Preisregeln, Verlauf) und ein E2E-Ablauf (CAT-*, TAX-001/002, GEN-007). | 2 |
 | TST-044 | MUST | Tischplan, Stationen und Drucker: Integrationstests (Eindeutigkeit, Standortregeln, Kombinationen, Editor-Speicherung mit Versionen, Routen, Ersatzdrucker, Archivsperren, Verknüpfung mit Katalog) und ein E2E-Ablauf (TBL-001…004, PRT-001/005/006/007/016/017/019/021, CAT-013). | 2 |
 | TST-045 | MUST | Uploads und Katalog-Import/-Export: Inhaltserkennung, Größenlimit, Virenfund (EICAR), Scanner-Ausfall, sichere Auslieferung, Artikelbild; Import-Vorschau ohne Änderung, Übernahme alles oder nichts, veraltete Vorschau, Fehlerprotokoll, Idempotenz, Export → Import unverändert, CSV und XLSX, Formel-Injektion; RLS/CHECKs der neuen Tabellen; E2E-Ablauf (SEC-011, GEN-008, CAT-019, MIG-007, MIG-008). | 2 |
+| TST-046 | MUST | Testseiten-Vorschau über die API und im Backoffice (Codepage, Papierbreite, Mandantentrennung, Berechtigung) (PRT-012, PRT-016, PRT-017). | 2 |
 | TST-050 | MUST | Abnahmetests je Phase als ausführbare Suite (`pnpm test:acceptance --phase N`). | 1–9 |
 
 ## 3. Testpyramide und Werkzeuge

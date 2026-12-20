@@ -42561,6 +42561,477 @@
         }
       }
     },
+    "/api/v1/printers/{id}/test-page": {
+      "get": {
+        "summary": "Vorschau der Testseite (Sonderzeichen, Lineal, Stile) in Codepage und Papierbreite des Druckers",
+        "description": "Anforderungen: PRT-012, PRT-016, PRT-017, PRT-024\n\nPrinzipal: user\n\nPermission: settings.edit",
+        "tags": [
+          "stations"
+        ],
+        "security": [
+          {
+            "cookieSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fr",
+                "de",
+                "en"
+              ]
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "printerId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "codePage": {
+                      "type": "string",
+                      "enum": [
+                        "CP858",
+                        "CP850",
+                        "CP437",
+                        "CP1252",
+                        "ISO-8859-15"
+                      ]
+                    },
+                    "paperWidthMm": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "enum": [
+                            80
+                          ]
+                        },
+                        {
+                          "type": "number",
+                          "enum": [
+                            58
+                          ]
+                        }
+                      ]
+                    },
+                    "columns": {
+                      "type": "integer"
+                    },
+                    "preview": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "printerId",
+                    "codePage",
+                    "paperWidthMm",
+                    "columns",
+                    "preview"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/printers/{id}": {
       "patch": {
         "summary": "Drucker ändern oder archivieren (nicht, solange Routen ihn nutzen)",

@@ -1,0 +1,18 @@
+BIWH|          VOID
+BW  |        Cuisine
+BWH |Take-away          19:42
+B   |Martin
+    |                                 Server: Alex D.
+    |Order 1042                             Ticket 17
+    |                                      20.12.2026
+BIW |       ALLERGIES
+BI  |Celery
+    |================================================
+B   |                  -- Entrée --
+BH  |1 x SOUPE
+BI  |! ALLERGY: Celery
+    |================================================
+    |
+    |
+    |
+✂✂✂✂✂✂✂✂

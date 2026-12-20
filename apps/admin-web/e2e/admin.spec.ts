@@ -23,7 +23,7 @@ test('[AUTH-002] [I18N-003] falsches Passwort zeigt eine übersetzte Fehlermeldu
   await expect(page.getByRole('main').getByRole('alert')).not.toContainText('AUTH_');
 });
 
-test('[AUTH-007] [AUTH-006] [AUD-004] [TST-044] [TBL-002] [PRT-006] [TST-045] [SEC-011] [GEN-008] [CAT-019] Owner richtet 2FA ein, prüft Audit-Log, Tischplan, Drucker, Artikelbild und Import', async ({ page }, info) => {
+test('[AUTH-007] [AUTH-006] [AUD-004] [TST-044] [TBL-002] [PRT-006] [TST-045] [TST-046] [PRT-012] [SEC-011] [GEN-008] [CAT-019] Owner richtet 2FA ein, prüft Audit-Log, Tischplan, Drucker, Artikelbild und Import', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Einrichtung nur einmal je Datenbank möglich');
   await credentials(page, OWNER);
   const secret = (await page.getByTestId('mfa-secret').textContent())!.trim();
@@ -84,6 +84,12 @@ test('[AUTH-007] [AUTH-006] [AUD-004] [TST-044] [TBL-002] [PRT-006] [TST-045] [S
   await rf.getByLabel('Imprimante').last().selectOption({ label: 'Desserts terrasse (fictif)' });
   await rf.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('cell', { name: /Terrasse → Desserts terrasse \(fictif\)/ })).toBeVisible();
+
+  // Testseite als Vorschau (PRT-012, PRT-016)
+  await page.getByRole('row', { name: /Desserts terrasse \(fictif\)/ }).getByRole('button', { name: 'Page de test' }).click();
+  await expect(page.getByTestId('test-page-preview')).toContainText('PAGE DE TEST');
+  await expect(page.getByTestId('test-page-preview')).toContainText('192.0.2.40:9100');
+  await page.getByRole('button', { name: 'Fermer' }).click();
 
   // Artikelbild hochladen (SEC-011): Inhalt wird serverseitig geprüft, Vorschau über die Datei-API
   await page.getByRole('link', { name: 'Articles' }).click();

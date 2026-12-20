@@ -158,6 +158,7 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       'PATCH /stations/:id': { version: 1 },
       'PUT /stations/:id/routes': { version: 1, routes: [] },
       'PATCH /printers/:id': { version: 1 },
+      'GET /printers/:id/test-page': undefined,
       'GET /files/:id': undefined,
       'GET /files/:id/content': undefined,
       'PATCH /files/:id': { version: 1, archived: true },

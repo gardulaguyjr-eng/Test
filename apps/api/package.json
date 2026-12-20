@@ -24,6 +24,7 @@
     "@boho/domain": "workspace:*",
     "@boho/integrations": "workspace:*",
     "@boho/permissions": "workspace:*",
+    "@boho/printing": "workspace:*",
     "@boho/translations": "workspace:*",
     "@boho/validation": "workspace:*",
     "@nestjs/common": "^12.7.3",

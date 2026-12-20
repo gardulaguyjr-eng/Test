@@ -87,7 +87,8 @@
       "fr": "Français",
       "de": "Deutsch",
       "en": "English"
-    }
+    },
+    "close": "Fermer"
   },
   "login": {
     "title": "Connexion",
@@ -420,7 +421,10 @@
       "SINGLE": "Bon individuel",
       "COLLECTIVE": "Bon groupé"
     },
-    "paperMm": "{mm} mm"
+    "paperMm": "{mm} mm",
+    "testPage": "Page de test",
+    "testPageTitle": "Page de test : {name}",
+    "testPageHelp": "Aperçu avec le jeu de caractères et la largeur de cette imprimante. L’impression réelle se fait via le service local du restaurant."
   },
   "catalogImport": {
     "title": "Import et export du catalogue",
@@ -493,6 +497,42 @@
       "csv_quotes": "Guillemets non fermés dans le CSV",
       "empty": "Le fichier est vide",
       "too_many_rows": "Trop de lignes (max. 5000)"
+    }
+  },
+  "print": {
+    "flags": {
+      "EMERGENCY": "SECOURS",
+      "RETRY": "RÉPÉTITION – doublon possible",
+      "REPRINT": "RÉIMPRESSION",
+      "VOID": "ANNULATION",
+      "RESEND": "SUITE"
+    },
+    "kitchen": {
+      "table": "Table {name}",
+      "tables": "Tables {names}",
+      "counter": "Comptoir",
+      "takeaway": "À emporter",
+      "guests": "{count} couverts",
+      "staff": "Serveur : {name}",
+      "order": "Cde {number}",
+      "ticket": "Bon {number}",
+      "noCourse": "Sans service",
+      "seat": "(place {seat})",
+      "allergyTitle": "ALLERGIES",
+      "allergyItem": "ALLERGIE : {list}",
+      "note": "Note : {text}"
+    },
+    "test": {
+      "title": "PAGE DE TEST",
+      "address": "Adresse : {host}:{port}",
+      "codePage": "Jeu de caractères : {codePage}",
+      "paper": "Papier : {width} mm ({columns} caractères)",
+      "characters": "Caractères spéciaux :",
+      "ruler": "Largeur de ligne :",
+      "styleBold": "Texte gras",
+      "styleInverted": "Texte inversé",
+      "styleLarge": "Grand texte",
+      "end": "Si tous les caractères sont lisibles et la règle tient sur une ligne, l’imprimante est bien configurée."
     }
   }
 }

@@ -50,8 +50,18 @@ export default function StationsPage() {
 
 type PrinterDraft = { id: string | null; version: number; locationId: string; name: string; host: string; port: string; model: string; codePage: string; paperWidthMm: string; fallbackPrinterId: string; active: boolean };
 function PrintersCard({ printers, locations, onSaved, onError }: { printers: Printer[]; locations: { id: string; name: string }[]; onSaved: () => void; onError: (k: string | null) => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [form, setForm] = useState<PrinterDraft | null>(null);
+  const [testPage, setTestPage] = useState<{ name: string; preview: string } | null>(null);
+  async function showTestPage(p: Printer) {
+    onError(null);
+    try {
+      const res = await api<{ preview: string }>('GET', `/printers/${p.id}/test-page?locale=${locale}`);
+      setTestPage({ name: p.name, preview: res.preview });
+    } catch (e) {
+      onError(errorKey(e));
+    }
+  }
   async function save() {
     if (!form) return;
     onError(null);
@@ -111,11 +121,22 @@ function PrintersCard({ printers, locations, onSaved, onError }: { printers: Pri
             <td className="px-3 py-2">{t(p.archived ? 'catalog.archived' : p.active ? 'catalog.active' : 'catalog.inactive')}</td>
             <td className="flex flex-wrap gap-2 px-3 py-2">
               {!p.archived && <Button variant="secondary" onClick={() => setForm({ id: p.id, version: p.version, locationId: p.locationId, name: p.name, host: p.host, port: String(p.port), model: p.model ?? '', codePage: p.codePage, paperWidthMm: String(p.paperWidthMm), fallbackPrinterId: p.fallbackPrinterId ?? '', active: p.active })}>{t('catalog.edit')}</Button>}
+              {!p.archived && <Button variant="secondary" onClick={() => void showTestPage(p)}>{t('stations.testPage')}</Button>}
               <Button variant="secondary" onClick={() => void toggleArchive(p)}>{t(p.archived ? 'catalog.restore' : 'catalog.archive')}</Button>
             </td>
           </tr>
         ))}
       </Table>
+      {testPage && (
+        <section aria-label={t('stations.testPageTitle', { name: testPage.name })} className="flex flex-col gap-2 rounded-md border border-slate-300 p-3">
+          <div className="flex items-center gap-3">
+            <h3 className="font-semibold">{t('stations.testPageTitle', { name: testPage.name })}</h3>
+            <Button variant="secondary" className="ml-auto" onClick={() => setTestPage(null)}>{t('common.close')}</Button>
+          </div>
+          <p className="text-sm text-slate-600">{t('stations.testPageHelp')}</p>
+          <pre className="overflow-x-auto rounded bg-slate-50 p-3 font-mono text-xs leading-5" data-testid="test-page-preview">{testPage.preview}</pre>
+        </section>
+      )}
     </Card>
   );
 }

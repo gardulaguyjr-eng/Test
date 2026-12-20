@@ -23,6 +23,8 @@ import {
   tableDtoSchema,
   tableListSchema,
   tableQuerySchema,
+  testPagePreviewSchema,
+  testPageQuerySchema,
   updateAreaRequestSchema,
   updateCombinationRequestSchema,
   updatePrinterRequestSchema,
@@ -134,5 +136,12 @@ export class StationsController {
   @Endpoint({ method: 'patch', path: '/printers/:id', auth: ['user'], permission: 'settings.edit', params: idParamsSchema, body: updatePrinterRequestSchema, response: printerDtoSchema, summary: 'Drucker ändern oder archivieren (nicht, solange Routen ihn nutzen)', tags: S, requirements: ['PRT-005', 'PRT-021', 'DB-008', 'DB-011', 'GEN-007'] })
   updatePrinter(@Ctx() ctx: RequestContext, @Params() p: Id, @Body() body: In<typeof updatePrinterRequestSchema>) {
     return this.stations.updatePrinter(ctx, tenantOf(ctx.principal), p.id, body);
+  }
+
+  @Endpoint({ method: 'get', path: '/printers/:id/test-page', auth: ['user'], permission: 'settings.edit', params: idParamsSchema, query: testPageQuerySchema, response: testPagePreviewSchema, summary: 'Vorschau der Testseite (Sonderzeichen, Lineal, Stile) in Codepage und Papierbreite des Druckers', tags: S, requirements: ['PRT-012', 'PRT-016', 'PRT-017', 'PRT-024'] })
+  testPage(@Ctx() ctx: RequestContext, @Params() p: Id, @Query() q: In<typeof testPageQuerySchema>) {
+    const own = ctx.principal?.type === 'user' ? ctx.principal.locale : undefined;
+    const locale = q.locale ?? (own === 'de' || own === 'en' ? own : 'fr');
+    return this.stations.testPagePreview(tenantOf(ctx.principal), p.id, locale);
   }
 }

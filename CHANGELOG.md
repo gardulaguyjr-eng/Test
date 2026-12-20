@@ -82,6 +82,24 @@ DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
   E2E-Ablauf (Bild hochladen, SVG abgelehnt, Export, fehlerhafter Import verworfen, Import übernommen).
 - Behoben: Die Matrix-Prüfung „ungültige Eingabe“ behandelte Rohdaten-Routen wie Lese-Routen.
 
+**Modul 2.6 – Druck-Paket mit Simulator** (abgeschlossen)
+- `packages/printing` (bisher Platzhalter): Codepages CP858, CP850, CP437, CP1252, ISO-8859-15 mit lesbarem
+  Ersatz fehlender Zeichen; Steuerzeichen aus Freitext werden entfernt; ESC/POS-Befehle; Druckdokument mit
+  Umbruch für 80/58 mm; deterministischer Renderer; Parser für Vorschau und Simulator.
+- Layouts: Küchenbon (Station, Tisch(e)/Theke/Mitnahme, Gäste, Service, Zeit in Europe/Luxembourg, Bestell- und
+  Bonnummer, Gänge, Positionen mit Modifiern, Hinweisen und Sitzplatz; Allergieblock invertiert oben und an der
+  Position; Kennzeichnungen NOTFALL, WIEDERHOLUNG, NACHDRUCK, STORNO, NACHSENDUNG); Einzel-/Sammelbon; Testseite.
+  Alle Texte aus den Übersetzungsdateien.
+- Wiederholungslogik: steigende Wartezeit, Ersatzdrucker nach 3 Fehlschlägen, Obergrenze, Kennzeichnung bei
+  unbekanntem Ausgang.
+- `@boho/printing/node`: TCP-Versand mit Statusabfrage und Abschluss-Probe; Drucker-Simulator (Erfolg,
+  Zeitüberschreitung, Abbruch, Papier leer, Deckel offen, gedruckt ohne Bestätigung); Kommandozeilenwerkzeug für
+  die Testseite an echter Hardware.
+- API `GET /printers/:id/test-page`: Vorschau der Testseite; Backoffice: Knopf „Testseite“ je Drucker.
+- Tests: 36 Unit-/Simulator-Tests mit Snapshot-Dateien (TST-013, TST-030), darunter Szenario 5
+  (Küchenbondrucker ausgeschaltet); 1 API-Integrationstest (TST-046), Matrix erweitert, E2E-Schritt.
+- Doku: `docs/operations/printers.md`.
+
 ## 2026-12-19 – Phase 1: Fundament
 
 Nur Phase 1; keine Funktionen späterer Phasen. Alle Daten fiktiv (Testrestaurant „Bistro Démo“).
