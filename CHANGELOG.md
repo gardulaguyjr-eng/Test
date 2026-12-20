@@ -100,6 +100,22 @@ DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
   (Küchenbondrucker ausgeschaltet); 1 API-Integrationstest (TST-046), Matrix erweitert, E2E-Schritt.
 - Doku: `docs/operations/printers.md`.
 
+**Modul 2.7 – Bestell-Domäne und Sync-Protokoll** (abgeschlossen)
+- `packages/domain/src/order`: Befehle und reiner Zustandsautomat für Bestellungen und Tische: öffnen (Tisch,
+  Theke, Mitnahme), Positionen mit Preis-Snapshot, Modifiern, Hinweisen, Sitzplatz, Gang und Menü-Bestandteilen;
+  halten, senden, Gang abrufen, Nachdruck; Storno und Retoure mit Grund; Rabatte; Allergiehinweise; Tisch
+  wechseln, trennen, zusammenlegen, Positionen verschieben, übergeben, stornieren; Tischstatus frei/belegt/zu
+  reinigen. Rechte mit Rollengrenzen und Manager-Freigabe; Küchenbon-Entwürfe je Station (NACHSENDUNG, STORNO,
+  NACHDRUCK); Audit-Hinweise.
+- `packages/validation`: Zod-Schemas für alle Befehle und den Umschlag; der Compiler prüft, dass Schema und
+  Domäne zusammenpassen.
+- `packages/offline-sync` (bisher Platzhalter): Eingangsprüfung mit Schemaversion, idempotentes Journal mit
+  `locationSeq` und Neuaufbau, Outbox der Geräte, Replikation Bridge → Cloud mit Lücken- und Abweichungserkennung.
+- Keine Datenbank-Migration und keine neue API: die Spiegeltabellen der Bestellungen kommen mit Modul 2.9.
+- Tests: 28 Domänentests, 5 Schematests, 16 Sync-Tests (TST-047, TST-010, TST-011), darunter Szenario 1
+  (Internet fällt aus) und Szenario 7 (zwei Geräte an einem Tisch).
+- Doku: `docs/architecture/orders-and-sync.md`.
+
 ## 2026-12-19 – Phase 1: Fundament
 
 Nur Phase 1; keine Funktionen späterer Phasen. Alle Daten fiktiv (Testrestaurant „Bistro Démo“).

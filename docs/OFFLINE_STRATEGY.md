@@ -94,6 +94,8 @@ sequenceDiagram
 
 ## 5. Konfliktregeln
 
+> Umsetzung der Konfliktregeln und des Befehlsprotokolls: `docs/architecture/orders-and-sync.md` (Modul 2.7).
+
 | Ressource | Konfliktfall | Regel |
 |---|---|---|
 | Bestellposition hinzufügen | zwei Geräte gleichzeitig | beide werden angenommen (additiv, kein Konflikt) |

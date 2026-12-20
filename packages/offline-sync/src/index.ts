@@ -1,6 +1,9 @@
 /**
- * @boho/offline-sync – Platzhalter.
- * Zweck: Outbox, Journal, Sync-Protokoll, OFF-*
- * Umsetzung geplant in Phase 2 (siehe docs/ROADMAP.md). In Phase 1 bewusst ohne Funktion.
+ * @boho/offline-sync: Befehls-Journal, Outbox der Geräte und Replikation Bridge → Cloud
+ * (OFF-003…OFF-008, OFF-021). Ohne Netzwerk- und Speicherzugriff; Transport und Persistenz
+ * stellen Bridge (Modul 2.8) und Cloud (Modul 2.9) bereit.
  */
-export const PLANNED_PHASE = 2 as const;
+export * from './envelope.js';
+export * from './journal.js';
+export * from './outbox.js';
+export * from './replication.js';

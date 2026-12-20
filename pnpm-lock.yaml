@@ -227,7 +227,18 @@ importers:
 
   packages/integrations: {}
 
-  packages/offline-sync: {}
+  packages/offline-sync:
+    dependencies:
+      '@boho/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@boho/validation':
+        specifier: workspace:*
+        version: link:../validation
+    devDependencies:
+      '@boho/permissions':
+        specifier: workspace:*
+        version: link:../permissions
 
   packages/permissions: {}
 

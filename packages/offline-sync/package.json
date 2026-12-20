@@ -2,7 +2,7 @@
   "name": "@boho/offline-sync",
   "version": "0.1.0",
   "private": true,
-  "description": "Platzhalter – Umsetzung in späterer Phase",
+  "description": "Befehls-Journal, Outbox und Sync-Protokoll (OFF-*)",
   "type": "module",
   "exports": {
     ".": {
@@ -14,6 +14,15 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test": "vitest run",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "@boho/domain": "workspace:*",
+    "@boho/validation": "workspace:*"
+  },
+  "devDependencies": {
+    "@boho/permissions": "workspace:*"
   }
 }
