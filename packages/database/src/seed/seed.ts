@@ -2,7 +2,9 @@ import { randomInt } from 'node:crypto';
 import { checkPinPolicy, hashSecret } from '@boho/auth';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { appendAudit } from '../audit.js';
+import { withTenant } from '../client.js';
 import { provisionTenant } from '../provisioning.js';
+import { seedCatalog, type CatalogSeedResult } from './catalog.js';
 
 /**
  * Synthetische Demo-Daten (OPS-011). Alle Namen, Orte und Adressen sind erfunden; E-Mail-Adressen
@@ -45,10 +47,15 @@ export interface SeedOptions {
   /** Feste PINs für Tests; sonst zufällig */
   pinFor?: (employeeName: string) => string;
   log?: (line: string) => void;
+  /**
+   * Client der Rolle boho_app. Wenn gesetzt, wird zusätzlich ein fiktiver Katalog angelegt – über
+   * Row-Level-Security im Mandantenkontext, denn boho_system hat keine Rechte auf Katalogtabellen.
+   */
+  app?: PrismaClient;
 }
 
 export interface SeedResult {
-  tenants: Record<string, { tenantId: string; locationId: string; roleIds: Record<string, string> }>;
+  tenants: Record<string, { tenantId: string; locationId: string; roleIds: Record<string, string>; catalog?: CatalogSeedResult }>;
   pins: Record<string, string>;
 }
 
@@ -121,6 +128,27 @@ export async function seedDemo(system: PrismaClient, opts: SeedOptions): Promise
       { timeout: 60_000 },
     );
     Object.assign(result.pins, pins);
+    let seeded = result.tenants[t.slug];
+    if (opts.app && !seeded) {
+      // Bestehender Demo-Mandant (z. B. aus Phase 1): Katalog nur ergänzen, wenn noch keiner existiert.
+      const tenant = await system.tenant.findUnique({ where: { slug: t.slug }, include: { locations: { take: 1, orderBy: { createdAt: 'asc' } } } });
+      const location = tenant?.locations[0];
+      if (tenant && location && (await withTenant(opts.app, tenant.id, (tx) => tx.taxClass.count())) === 0) {
+        seeded = { tenantId: tenant.id, locationId: location.id, roleIds: {} };
+        result.tenants[t.slug] = seeded;
+      }
+    }
+    if (opts.app && seeded) {
+      const catalog = await withTenant(opts.app, seeded.tenantId, (tx) => seedCatalog(tx, seeded.tenantId, seeded.locationId, { minimal: t.slug !== 'demo-bistro' }), { timeoutMs: 60_000 });
+      seeded.catalog = catalog;
+      await system.$transaction((tx) =>
+        appendAudit(tx, {
+          tenantId: seeded.tenantId, action: 'catalog.seeded', resourceType: 'tenant', resourceId: seeded.tenantId,
+          after: { products: Object.keys(catalog.productIds).length, priceLists: Object.keys(catalog.priceListIds).length, fictitious: true }, reason: 'seed', correlationId,
+        }),
+      );
+      log(`Fiktiver Katalog für ${t.slug} angelegt (${Object.keys(catalog.productIds).length} Artikel)`);
+    }
   }
   return result;
 }

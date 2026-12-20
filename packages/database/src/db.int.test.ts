@@ -6,7 +6,7 @@ import { isUuidV7 } from '@boho/domain';
 import { appendAudit, auditChainKey, verifyAuditChain } from './audit.js';
 import { withTenant } from './client.js';
 import { provisionTenant } from './provisioning.js';
-import { DEMO, seedDemo } from './seed/seed.js';
+import { DEMO, seedDemo, type SeedResult } from './seed/seed.js';
 import {
   DATABASE_PACKAGE_DIR,
   MigrationError,
@@ -18,12 +18,12 @@ import {
 } from './testing/test-db.js';
 
 let db: TestDatabase;
-let A: { tenantId: string; locationId: string; roleIds: Record<string, string> };
-let B: { tenantId: string; locationId: string; roleIds: Record<string, string> };
+let A: SeedResult['tenants'][string];
+let B: SeedResult['tenants'][string];
 
 beforeAll(async () => {
   db = await createTestDatabase('boho_test_database');
-  const seeded = await seedDemo(db.system, { password: 'Seed-Passwort-nur-Test-123', pinFor: () => '583920' });
+  const seeded = await seedDemo(db.system, { app: db.app, password: 'Seed-Passwort-nur-Test-123', pinFor: () => '583920' });
   A = seeded.tenants['demo-bistro']!;
   B = seeded.tenants['demo-isolation']!;
 });
@@ -260,10 +260,64 @@ describe('[TEN-003] [PERM-002] [OPS-011] Bereitstellung und Seed', () => {
     for (const t of tenants) expect(`${t.name} ${t.slug}`.toLowerCase()).not.toContain('boho');
   });
 
+  it('[OPS-011] erneuter Seed mit App-Rolle legt keinen zweiten Katalog an', async () => {
+    const before = await withTenant(db.app, A.tenantId, (tx) => tx.product.count());
+    const again = await seedDemo(db.system, { app: db.app, password: 'Seed-Passwort-nur-Test-123' });
+    expect(again.tenants['demo-bistro']).toBeUndefined();
+    expect(await withTenant(db.app, A.tenantId, (tx) => tx.product.count())).toBe(before);
+  });
+
   it('[OPS-011] Seed ist idempotent', async () => {
     const before = await db.system.user.count();
     await seedDemo(db.system, { password: 'Seed-Passwort-nur-Test-123' });
     expect(await db.system.user.count()).toBe(before);
+  });
+});
+
+describe('[CAT-009] [TAX-001] [SEC-014] [SEC-024] Katalog in der Datenbank', () => {
+  const cat = () => A.catalog!;
+  it('[OPS-011] Seed legt einen fiktiven Katalog an, der Isolationsmandant nur einen minimalen', async () => {
+    expect(Object.keys(cat().productIds).length).toBeGreaterThanOrEqual(8);
+    expect(Object.keys(B.catalog!.productIds)).toHaveLength(1);
+    const names = await withTenant(db.app, A.tenantId, (tx) => tx.taxClass.findMany({ select: { name: true } }));
+    for (const n of names) expect(JSON.stringify(n.name)).toMatch(/fiktiv/);
+  });
+
+  it('[SEC-024] Katalogdaten eines fremden Mandanten sind unsichtbar und nicht referenzierbar', async () => {
+    const foreignProduct = Object.values(B.catalog!.productIds)[0]!;
+    expect(await withTenant(db.app, A.tenantId, (tx) => tx.product.findUnique({ where: { id: foreignProduct } }))).toBeNull();
+    await expect(
+      withTenant(db.app, A.tenantId, (tx) => tx.priceListItem.create({ data: { tenantId: A.tenantId, priceListId: cat().priceListIds.STANDARD!, productId: foreignProduct, priceCents: 100 } })),
+    ).rejects.toThrow();
+  });
+
+  it('[TAX-001] [DB-007] Steuersätze sind unveränderlich, nur die Archivierung ist erlaubt', async () => {
+    await expect(withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(`UPDATE tax_rates SET "rateBp" = 1`))).rejects.toThrow(/permission denied/);
+    await expect(withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(`DELETE FROM tax_rates`))).rejects.toThrow(/permission denied/);
+    const n = await withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(`UPDATE tax_rates SET "archivedAt" = "archivedAt"`));
+    expect(n).toBeGreaterThan(0);
+  });
+
+  it('[CAT-009] [DB-011] Stammdaten sind nicht löschbar; Preise sind je Liste, Artikel und Variante eindeutig', async () => {
+    await expect(withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(`DELETE FROM products`))).rejects.toThrow(/permission denied/);
+    await expect(withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(`UPDATE price_list_items SET "priceCents" = 1`))).rejects.toThrow(/permission denied/);
+    await expect(
+      withTenant(db.app, A.tenantId, (tx) => tx.priceListItem.create({ data: { tenantId: A.tenantId, priceListId: cat().priceListIds.STANDARD!, productId: cat().productIds.SOUP!, priceCents: 1 } })),
+    ).rejects.toThrow();
+  });
+
+  it('[CAT-006] [TAX-003] CHECK-Regeln: keine negativen Preise, Menüregel nur bei Menüs', async () => {
+    await expect(
+      withTenant(db.app, A.tenantId, (tx) => tx.priceListItem.create({ data: { tenantId: A.tenantId, priceListId: cat().priceListIds.HAPPY_HOUR!, productId: cat().productIds.SOUP!, priceCents: -1 } })),
+    ).rejects.toThrow();
+    await expect(
+      withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(`UPDATE products SET "menuPriceRule" = NULL WHERE type = 'MENU'`)),
+    ).rejects.toThrow(/products_menu_rule/);
+  });
+
+  it('[SEC-014] Systemrolle hat keinen Zugriff auf Katalogtabellen, Berichtsrolle nur lesend', async () => {
+    await expect(db.system.product.count()).rejects.toThrow();
+    await expect(db.report.$executeRawUnsafe(`UPDATE products SET sku = sku`)).rejects.toThrow(/permission denied/);
   });
 });
 
@@ -314,7 +368,10 @@ export default defineConfig({ schema: ${JSON.stringify(join(DATABASE_PACKAGE_DIR
       const { rows: mig } = await c2.query(`SELECT count(*)::int AS n FROM _prisma_migrations WHERE finished_at IS NOT NULL`);
       await c2.end();
       expect(rows).toEqual([{ slug: 'alt-daten' }]);
-      expect(mig[0].n).toBe(2);
+      const { readdirSync } = await import('node:fs');
+      const total = readdirSync(join(DATABASE_PACKAGE_DIR, 'prisma/migrations')).filter((x) => /^\d{14}_/.test(x)).length;
+      expect(total).toBeGreaterThanOrEqual(3);
+      expect(mig[0].n).toBe(total);
     } finally {
       await dropDatabase(name);
     }

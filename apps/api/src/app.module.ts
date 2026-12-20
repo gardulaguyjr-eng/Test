@@ -13,6 +13,7 @@ import { RateLimitService } from './infra/rate-limit.service.js';
 import { RedisService } from './infra/redis.service.js';
 import { SecurityService } from './infra/security.service.js';
 import { AdminControllers, AdminServices } from './modules/admin/index.js';
+import { CatalogControllers, CatalogServices } from './modules/catalog/index.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { SessionService } from './modules/auth/session.service.js';
@@ -34,7 +35,7 @@ export class AppModule {
     const withConfig = <T>(cls: new (c: AppConfig) => T): Provider => ({ provide: cls, useFactory: (c: AppConfig) => new cls(c), inject: [APP_CONFIG] });
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, DevicesController, ...AdminControllers],
+      controllers: [HealthController, AuthController, DevicesController, ...AdminControllers, ...CatalogControllers],
       providers: [
         configProvider,
         withConfig(DatabaseService),
@@ -48,6 +49,7 @@ export class AppModule {
         AuthService,
         DevicesService,
         ...AdminServices,
+        ...CatalogServices,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },

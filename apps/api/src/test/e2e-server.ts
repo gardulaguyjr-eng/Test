@@ -15,7 +15,7 @@ const name = process.env.E2E_DB_NAME ?? 'boho_test_e2e';
 const port = Number(process.env.E2E_API_PORT ?? 4100);
 
 const db = await createTestDatabase(name);
-await seedDemo(db.system, { password: PASSWORD, pinFor: () => PIN });
+await seedDemo(db.system, { app: db.app, password: PASSWORD, pinFor: () => PIN });
 
 const config = loadConfig({
   ...process.env,

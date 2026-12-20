@@ -38,13 +38,14 @@ export class LocationsService {
 export class AuditQueryService {
   constructor(@Inject(DatabaseService) private readonly db: DatabaseService) {}
 
-  async list(tenantId: string, q: { action?: string; resourceType?: string; actorUserId?: string; from?: string; to?: string; limit: number; beforeSeq?: number }) {
+  async list(tenantId: string, q: { action?: string; resourceType?: string; resourceId?: string; actorUserId?: string; from?: string; to?: string; limit: number; beforeSeq?: number }) {
     const rows = await this.db.tenant(tenantId, (tx) =>
       tx.auditLog.findMany({
         where: {
           chain: auditChainKey(tenantId),
           ...(q.action ? { action: q.action } : {}),
           ...(q.resourceType ? { resourceType: q.resourceType } : {}),
+          ...(q.resourceId ? { resourceId: q.resourceId } : {}),
           ...(q.actorUserId ? { actorUserId: q.actorUserId } : {}),
           ...(q.from || q.to ? { occurredAt: { ...(q.from ? { gte: new Date(q.from) } : {}), ...(q.to ? { lte: new Date(q.to) } : {}) } } : {}),
           ...(q.beforeSeq ? { seq: { lt: BigInt(q.beforeSeq) } } : {}),

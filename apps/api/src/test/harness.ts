@@ -89,7 +89,7 @@ export async function freshTotp(secret: string): Promise<string> {
 
 export async function createHarness(name: string): Promise<Harness> {
   const db = await createTestDatabase(name);
-  const seed = await seedDemo(db.system, { password: PASSWORD, pinFor: () => PIN });
+  const seed = await seedDemo(db.system, { app: db.app, password: PASSWORD, pinFor: () => PIN });
   const config = loadConfig({
     ...process.env,
     APP_ENV: 'test',

@@ -14,8 +14,9 @@ if (!password || password.length < 12) {
 }
 
 const system = createPrismaClient(buildDatabaseUrl('system'), { max: 2 });
+const app = createPrismaClient(buildDatabaseUrl('app'), { max: 2 });
 try {
-  const res = await seedDemo(system, { password, log: (l) => console.log(l) });
+  const res = await seedDemo(system, { app, password, log: (l) => console.log(l) });
   const pins = Object.entries(res.pins);
   if (pins.length > 0) {
     console.log('\nPOS-PINs der Demo-Mitarbeiter (nur jetzt sichtbar, gespeichert ist nur der Hash):');
@@ -24,4 +25,5 @@ try {
   console.log('\nPasswort aller Demo-Konten: Wert von SEED_DEFAULT_PASSWORD in .env');
 } finally {
   await system.$disconnect();
+  await app.$disconnect();
 }

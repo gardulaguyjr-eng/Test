@@ -7,8 +7,13 @@ import { useI18n } from '../../../lib/i18n';
 import { SessionCtx } from '../../../lib/session';
 import { Button, LanguageSwitcher } from '../../../lib/ui';
 
-const NAV: { href: string; key: string; permission?: string }[] = [
+const NAV: { href: string; key: string; permission?: string | string[] }[] = [
   { href: 'overview', key: 'nav.overview' },
+  { href: 'catalog/products', key: 'nav.products', permission: ['product.edit', 'price.edit'] },
+  { href: 'catalog/masterdata', key: 'nav.masterdata', permission: 'product.edit' },
+  { href: 'catalog/modifiers', key: 'nav.modifiers', permission: 'product.edit' },
+  { href: 'catalog/prices', key: 'nav.prices', permission: ['product.edit', 'price.edit'] },
+  { href: 'catalog/tax', key: 'nav.tax', permission: ['settings.edit', 'product.edit', 'price.edit'] },
   { href: 'users', key: 'nav.users', permission: 'user.manage' },
   { href: 'roles', key: 'nav.roles', permission: 'role.manage' },
   { href: 'audit', key: 'nav.audit', permission: 'audit.view' },
@@ -36,7 +41,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }
 
   if (!session) return <p className="p-8" role="status">{t('common.loading')}</p>;
-  const can = (p?: string) => !p || session.permissions.includes(p);
+  const can = (p?: string | string[]) => !p || (Array.isArray(p) ? p : [p]).some((x) => session.permissions.includes(x));
 
   return (
     <SessionCtx.Provider value={session}>

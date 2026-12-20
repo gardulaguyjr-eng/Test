@@ -19,6 +19,8 @@ DECISION_LOG.md, OPEN_QUESTIONS.md und der Code-Stand von Commit 27cf6c2.
 
 Jedes Modul wird mit Tests, Migration (falls nötig), Dokumentation und eigenem Commit abgeschlossen.
 
+**Stand:** Modul 2.1 abgeschlossen (Commit d961366), Modul 2.2 abgeschlossen; nächstes Modul 2.3.
+
 | # | Modul | Anforderungen | Ergebnis |
 |---|---|---|---|
 | 2.1 | Domänenlogik Preise und Steuern (`packages/domain`, Fassaden `pricing-engine`, `tax-engine`) | CAT-006, 009, 010, TAX-001…003, 005, POS-012, POS-015, TST-042 | reine Funktionen: Preislistenwahl (Bereich, Verkaufsart, Zeitplan, Priorität), Modifier-Prüfung, Menüpreis, Rabatte, Steueraufteilung brutto→netto; ≥ 50 Tabellenfälle |

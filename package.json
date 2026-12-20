@@ -20,7 +20,7 @@
     "traceability": "node scripts/traceability.mjs --phase 1",
     "db:migrate": "pnpm --filter @boho/database migrate:deploy",
     "db:seed": "pnpm --filter @boho/database seed",
-    "openapi": "pnpm --filter @boho/api openapi:export",
+    "openapi": "pnpm --filter @boho/api openapi",
     "setup:env": "node scripts/setup-env.mjs",
     "dev:up": "docker compose up -d postgres redis",
     "test:acceptance": "node scripts/acceptance.mjs",

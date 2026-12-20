@@ -266,3 +266,32 @@ Abweichungen vom Entwurf in §3.2 (begründet im DECISION_LOG):
 - **Session.familyId** entfällt; die Sitzung selbst ist die Familie (Refresh-Token `<sessionId>.<Zähler>.<Zufall>`), Wiederverwendung widerruft die Sitzung.
 - **NumberSequence/NumberAllocation, Area** und alle fachlichen Tabellen folgen mit ihren Phasen (Phase 2/3); Phase 1 legt keine leeren Tabellen auf Vorrat an.
 - `users` und `tenants` haben bewusst keine `tenantId` (global bzw. selbst der Mandant) – Ausnahme zu DB-002, Schutz über RLS-Policies.
+
+## 7. Umsetzungsstand Phase 2 – Modul 2.2 Katalog
+
+Migration `20261220000000_catalog` (additiv, keine Änderung bestehender Tabellen). Alle Tabellen haben
+`tenantId`, RLS (`tenant_isolation`) und zusammengesetzte Fremdschlüssel `(tenantId, id)`.
+
+| Tabelle | Zweck | Schutz / Regeln |
+|---|---|---|
+| `tax_classes`, `tax_rates` | Steuerklasse, Satz in Basispunkten je Verkaufsart mit `validFrom`/`validTo` (Datum) | Sätze unveränderlich: `boho_app` darf nur `archivedAt`/`archivedBy` ändern; Überschneidung aktiver Sätze gleicher Verkaufsart wird in der API abgelehnt; CHECK 0–10 000 bp |
+| `categories` | Kategoriebaum | Zyklen in der API abgelehnt; CHECK kein Selbstbezug |
+| `courses`, `product_labels` | Gänge, Kennzeichnungen (vegan …) | `product_labels.key` je Mandant eindeutig |
+| `modifier_groups`, `modifier_options` | Auswahlgruppen mit min/max, Optionen mit Aufpreis, Allergenen, optionalem Artikel | CHECK min ≤ max; entfernte Optionen werden archiviert |
+| `products`, `product_variants` | Artikel (SIMPLE/OPEN_ITEM/MENU), Varianten | SKU und Barcode je Mandant eindeutig (SKU auch über Varianten, API); CHECK Menüregel genau bei MENU |
+| `product_modifier_groups`, `menu_slots`, `menu_slot_options` | Zuordnungen, Menü-Slots mit Aufpreisen | Konfiguration wird beim Speichern ersetzt (Slots archiviert) |
+| `price_lists`, `price_list_items` | Preislisten mit Bereichen, Verkaufsart, Zeitfenstern, Zeitraum, Priorität; Bruttopreise | Preise nicht änderbar, nur ersetzen (Audit `price.changed` mit Differenz); Teilindizes: ein Preis je Liste/Artikel/Variante; CHECK Preis ≥ 0 |
+| `product_availability` | „ausverkauft“ je Artikel und Standort | eindeutig je Artikel/Standort |
+| `pos_layouts` | Tastenlayout je Mandant, Standort oder Gerät (Seiten mit Kacheln als JSON) | Gerät muss aktive Kasse sein (API) |
+
+Abweichungen vom Entwurf in §3.3:
+
+- `TaxClass.isTaxable` entfällt; steuerfrei ist ein Satz von 0 bp.
+- `Product.type` kennt in Phase 2 nur `SIMPLE`, `OPEN_ITEM`, `MENU`; `GIFT_VOUCHER`/`DEPOSIT` folgen mit Phase 3/4.
+- `Product.productionStationId` (CAT-013) folgt mit den Stationen in Modul 2.3.
+- `PriceList.saleArea` heißt `areaIds[]` (mehrere Bereiche, leer = alle); `schedule` heißt `windows`.
+  Bereiche selbst entstehen in Modul 2.3; bis dahin gibt es keine Bereichspreise im Seed.
+- `ModifierGroup.required` entfällt; Pflicht bedeutet `minSelect ≥ 1`.
+- `MenuSlot.allowedProductIds[]`/`priceRule` sind normalisiert: `menu_slot_options` (mit Aufpreis), Preisregel am Menüartikel (`menuPriceRule`, `menuTaxSplit`).
+- `ProductAvailability.schedule` liegt am Artikel (`availabilityWindows`, `availableFrom`/`availableTo`).
+- `Allergen (global)` ist keine Tabelle, sondern der Code-Katalog der 14 EU-Hauptallergene (`ALLERGEN_KEYS`) mit Übersetzungen.

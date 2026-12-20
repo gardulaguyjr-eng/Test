@@ -38,6 +38,17 @@ beforeAll(async () => {
   foreignIds.device = devB.id;
   // Sitzung einer anderen Person (Sitzungen gehören dem Benutzer, nicht dem Mandanten)
   foreignIds.session = (await h.db.system.session.findFirstOrThrow({ where: { user: { email: 'host@demo-bistro.example.com' } } })).id;
+  // Katalog-IDs des fremden Mandanten (minimaler Seed-Katalog)
+  const cb = B.catalog!;
+  const first = (o: Record<string, string>) => Object.values(o)[0]!;
+  Object.assign(foreignIds, {
+    taxClass: first(cb.taxClassIds), category: first(cb.categoryIds), course: first(cb.courseIds), label: first(cb.labelIds),
+    modifierGroup: first(cb.modifierGroupIds), product: first(cb.productIds), priceList: first(cb.priceListIds), posLayout: cb.posLayoutId,
+  });
+  foreignIds.taxRate = (await h.db.app.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.tenant_id', ${B.tenantId}, true)`;
+    return tx.taxRate.findFirstOrThrow({ where: { taxClassId: foreignIds.taxClass } });
+  })).id;
 }, 120_000);
 
 afterAll(async () => {
@@ -47,7 +58,7 @@ afterAll(async () => {
 const protectedRoutes = () => ROUTES.filter((r) => r.auth !== 'public');
 
 function concretePath(r: RouteDef, id = '0190a0a0-0000-7000-8000-000000000001') {
-  return r.path.replace(':id', id).replace(':key', 'auth.posInactivitySeconds');
+  return r.path.replace(':id', id).replace(':key', 'auth.posInactivitySeconds').replace(':resourceType', 'product');
 }
 
 function authorized(r: RouteDef): Client {
@@ -103,6 +114,7 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
   });
 
   it('[TST-006] [SEC-024] Ressource eines fremden Mandanten: 404', async () => {
+    const A = h.seed.tenants['demo-bistro']!;
     const bodies: Record<string, unknown> = {
       'PATCH /users/:id': { version: 1, locale: 'de' },
       'PUT /users/:id/roles': { roleAssignments: [] },
@@ -113,16 +125,45 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       'PATCH /roles/:id': { version: 1, requiresMfa: false },
       'POST /devices/:id/revoke': undefined,
       'DELETE /auth/sessions/:id': undefined,
+      'PATCH /tax/classes/:id': { version: 1 },
+      'POST /tax/classes/:id/rates': { saleContext: 'ANY', rateBp: 100, validFrom: '2030-01-01' },
+      'POST /tax/rates/:id/archive': undefined,
+      'PATCH /catalog/categories/:id': { version: 1 },
+      'PATCH /catalog/courses/:id': { version: 1 },
+      'PATCH /catalog/labels/:id': { version: 1 },
+      'PATCH /catalog/modifier-groups/:id': { version: 1 },
+      'GET /catalog/products/:id': undefined,
+      'PATCH /catalog/products/:id': { version: 1 },
+      'PUT /catalog/products/:id/sold-out': { locationId: A.locationId, soldOut: true },
+      'PATCH /catalog/price-lists/:id': { version: 1 },
+      'GET /catalog/price-lists/:id/items': undefined,
+      'PUT /catalog/price-lists/:id/items': { version: 1, items: [] },
+      'PATCH /catalog/pos-layouts/:id': { version: 1 },
+      'GET /history/:resourceType/:id': undefined,
     };
-    const idFor: Record<string, string> = {
-      users: foreignIds.user!, employees: foreignIds.employee!, roles: foreignIds.role!, devices: foreignIds.device!, auth: foreignIds.session!,
+    const idFor = (r: RouteDef): string => {
+      const p = r.path;
+      if (p.startsWith('/users')) return foreignIds.user!;
+      if (p.startsWith('/employees')) return foreignIds.employee!;
+      if (p.startsWith('/roles')) return foreignIds.role!;
+      if (p.startsWith('/devices')) return foreignIds.device!;
+      if (p.startsWith('/auth')) return foreignIds.session!;
+      if (p.startsWith('/tax/classes')) return foreignIds.taxClass!;
+      if (p.startsWith('/tax/rates')) return foreignIds.taxRate!;
+      if (p.startsWith('/catalog/categories')) return foreignIds.category!;
+      if (p.startsWith('/catalog/courses')) return foreignIds.course!;
+      if (p.startsWith('/catalog/labels')) return foreignIds.label!;
+      if (p.startsWith('/catalog/modifier-groups')) return foreignIds.modifierGroup!;
+      if (p.startsWith('/catalog/products') || p.startsWith('/history')) return foreignIds.product!;
+      if (p.startsWith('/catalog/price-lists')) return foreignIds.priceList!;
+      if (p.startsWith('/catalog/pos-layouts')) return foreignIds.posLayout!;
+      throw new Error(`keine fremde ID für ${routeKey(r)}`);
     };
     const idRoutes = protectedRoutes().filter((r) => r.path.includes(':id'));
     expect(idRoutes.map(routeKey).sort()).toEqual(Object.keys(bodies).sort());
     for (const r of idRoutes) {
-      const segment = r.path.split('/')[1]!;
       const c = authorized(r);
-      const res = await call(c, r, concretePath(r, idFor[segment]), bodies[routeKey(r)]);
+      const res = await call(c, r, concretePath(r, idFor(r)), bodies[routeKey(r)]);
       expect(res.status, `${routeKey(r)} ${JSON.stringify(res.body)}`).toBe(404);
     }
   });

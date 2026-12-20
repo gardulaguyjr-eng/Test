@@ -21,6 +21,16 @@ verfälscht. Die Einträge sind Einschränkungen, offene Abhängigkeiten oder be
 | K-12 | Übersetzungen (I18N-002) | `lb.json` enthält nur wenige Platzhaltertexte; luxemburgische Texte liefert laut Anforderung der Betreiber. | Backoffice verwendet LB nicht (nur FR/DE/EN). | Texte vom Betreiber vor Phase 4. |
 | K-13 | Offene Entscheidungen | Die Entscheidungen DEC-001…DEC-040 haben weiterhin den Status PROPOSED. Phase 1 hängt von keiner davon ab. | Keine für Phase 1. | Bestätigung durch den Betreiber vor Phase 2 (insbesondere DEC-002 Kassen-Technologie, DEC-023 Reihenfolge). |
 
+## Einschränkungen in Phase 2 (laufend)
+
+| ID | Bereich | Einschränkung | Auswirkung | Geplante Lösung |
+|---|---|---|---|---|
+| K-14 | Backoffice (CAT-006, CAT-016) | Menü-Slots und POS-Tastenlayouts werden über die API gepflegt; das Backoffice zeigt Menüs nur an und hat noch keine Layout-Seite. | Menüs und Layouts erfordern API-Aufrufe. | Layout-Editor mit der Kassenoberfläche (Modul 2.10), Menü-Editor im Backoffice spätestens dort. |
+| K-15 | Katalog (CAT-013, CAT-016) | Produktionsstation je Artikel und Bereichspreise/-layouts fehlen, weil Stationen und Bereiche erst in Modul 2.3 entstehen. | Keine Bereichspreise (z. B. Terrasse) im Seed. | Modul 2.3. |
+| K-16 | Katalog (CAT-014, CAT-015) | „Offene Artikel nur mit `order.price.override`“ und „Preisänderungen gelten nur für neue Positionen“ greifen erst mit der Bestell-Domäne. | Noch keine Bestellungen. | Modul 2.7 (Preis wird bei Erfassung in die Position kopiert). |
+| K-17 | Backoffice (ARC-013) | Weiterhin eigene, zugängliche Tailwind-Komponenten statt shadcn/ui (DEC-055). | Keine funktionale Auswirkung. | Neubewertung mit der Kassenoberfläche (Modul 2.10). |
+| K-18 | API-Dokumentation | `docs/api/openapi.json` wiederholt das Fehlerschema in jeder Antwort (≈ 560 KB). | Größere Datei, kein funktionaler Nachteil. | Fehlerschema als wiederverwendete Komponente, Modul 2.12. |
+
 ## Behobene Fehler während Phase 1 (Auszug)
 
 | Fehler | Ursache | Behebung |

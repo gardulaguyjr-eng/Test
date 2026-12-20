@@ -1,4 +1,4 @@
-// BOHO OS – Datenmodell Phase 1 (Fundament). Siehe docs/DATABASE_MODEL.md.
+// BOHO OS – Datenmodell (Phase 1 Fundament, ab Phase 2 Katalog). Siehe docs/DATABASE_MODEL.md.
 // Konventionen: UUIDv7-Schlüssel (DB-001), timestamptz in UTC (DB-003), Geld als Int/BigInt
 // in Cent (DB-004), version für optimistische Sperren (DB-008), Standardfelder (DB-009),
 // archivedAt statt Löschen (DB-011), tenantId + Row-Level-Security (DB-002, DB-015).
@@ -62,6 +62,15 @@ model Tenant {
   employees   Employee[]
   roles       Role[]
 
+  taxClasses     TaxClass[]
+  categories     Category[]
+  courses        Course[]
+  productLabels  ProductLabel[]
+  modifierGroups ModifierGroup[]
+  products       Product[]
+  priceLists     PriceList[]
+  posLayouts     PosLayout[]
+
   @@map("tenants")
 }
 
@@ -83,6 +92,8 @@ model Location {
   devices         Device[]
   pairingCodes    DevicePairingCode[]
   roleAssignments RoleAssignment[]
+  productStates   ProductAvailability[]
+  posLayouts      PosLayout[]
 
   @@unique([tenantId, id])
   @@index([tenantId, name])
@@ -288,8 +299,9 @@ model Device {
   updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
   version      Int          @default(1)
 
-  location Location  @relation(fields: [tenantId, locationId], references: [tenantId, id])
-  sessions Session[]
+  location   Location    @relation(fields: [tenantId, locationId], references: [tenantId, id])
+  sessions   Session[]
+  posLayouts PosLayout[]
 
   @@unique([tenantId, id])
   @@index([tenantId, locationId])
@@ -393,4 +405,415 @@ model Setting {
 
   @@index([tenantId, key, validFrom])
   @@map("settings")
+}
+
+// =============================================================================================
+// Phase 2, Modul 2.2 – Katalog, Preise, Steuern (CAT-*, TAX-001/002, I18N-004).
+// Fremdschlüssel innerhalb des Katalogs sind zusammengesetzt (tenantId, id), damit Verweise nie
+// über Mandantengrenzen gehen. Stammdaten werden archiviert, nicht gelöscht (DB-011).
+// =============================================================================================
+
+enum SaleContextRule {
+  DINE_IN
+  TAKEAWAY
+  ANY
+}
+
+enum ProductType {
+  SIMPLE
+  MENU
+  OPEN_ITEM
+}
+
+enum MenuTaxSplit {
+  PROPORTIONAL_REFERENCE_PRICE
+  MENU_TAX_CLASS
+}
+
+/// Steuerklasse (TAX-001); der Satz steht nur in TaxRate.
+model TaxClass {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @db.Uuid
+  key        String
+  name       Json
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy  String?   @db.Uuid
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy  String?   @db.Uuid
+  version    Int       @default(1)
+  archivedAt DateTime? @db.Timestamptz(3)
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  rates    TaxRate[]
+  products Product[]
+
+  @@unique([tenantId, key])
+  @@unique([tenantId, id])
+  @@map("tax_classes")
+}
+
+/// Steuersatz mit Gültigkeit (TAX-001, TAX-002). Unveränderlich; ein falscher Satz wird archiviert
+/// und durch einen neuen ersetzt (nur archivedAt/archivedBy sind änderbar).
+model TaxRate {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  tenantId    String          @db.Uuid
+  taxClassId  String          @db.Uuid
+  saleContext SaleContextRule
+  /// Basispunkte, 1 % = 100 (DB-005)
+  rateBp      Int
+  validFrom   DateTime        @db.Date
+  validTo     DateTime?       @db.Date
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  createdBy   String?         @db.Uuid
+  archivedAt  DateTime?       @db.Timestamptz(3)
+  archivedBy  String?         @db.Uuid
+
+  taxClass TaxClass @relation(fields: [tenantId, taxClassId], references: [tenantId, id])
+
+  @@index([tenantId, taxClassId])
+  @@map("tax_rates")
+}
+
+/// Kategorie mit optionaler Oberkategorie (CAT-001).
+model Category {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @db.Uuid
+  parentId   String?   @db.Uuid
+  name       Json
+  sortOrder  Int       @default(0)
+  color      String?
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy  String?   @db.Uuid
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy  String?   @db.Uuid
+  version    Int       @default(1)
+  archivedAt DateTime? @db.Timestamptz(3)
+
+  tenant   Tenant     @relation(fields: [tenantId], references: [id])
+  parent   Category?  @relation("CategoryTree", fields: [tenantId, parentId], references: [tenantId, id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, parentId, sortOrder])
+  @@map("categories")
+}
+
+/// Gang (POS-009), z. B. Vorspeise, Hauptgang, Dessert.
+model Course {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @db.Uuid
+  name       Json
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy  String?   @db.Uuid
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy  String?   @db.Uuid
+  version    Int       @default(1)
+  archivedAt DateTime? @db.Timestamptz(3)
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id])
+  products  Product[]
+  menuSlots MenuSlot[]
+
+  @@unique([tenantId, id])
+  @@map("courses")
+}
+
+/// Eigene Kennzeichnung neben den Allergenen, z. B. vegan, vegetarisch, scharf (CAT-007, DEC-054).
+model ProductLabel {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @db.Uuid
+  key        String
+  name       Json
+  color      String?
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy  String?   @db.Uuid
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy  String?   @db.Uuid
+  version    Int       @default(1)
+  archivedAt DateTime? @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, key])
+  @@map("product_labels")
+}
+
+/// Modifiergruppe mit Mindest-/Höchstauswahl (CAT-004).
+model ModifierGroup {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @db.Uuid
+  name       Json
+  minSelect  Int       @default(0)
+  maxSelect  Int       @default(1)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy  String?   @db.Uuid
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy  String?   @db.Uuid
+  version    Int       @default(1)
+  archivedAt DateTime? @db.Timestamptz(3)
+
+  tenant   Tenant                 @relation(fields: [tenantId], references: [id])
+  options  ModifierOption[]
+  products ProductModifierGroup[]
+
+  @@unique([tenantId, id])
+  @@map("modifier_groups")
+}
+
+/// Modifier-Option mit Aufpreis; optional Verweis auf einen Artikel (CAT-005).
+model ModifierOption {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  tenantId        String    @db.Uuid
+  groupId         String    @db.Uuid
+  name            Json
+  kitchenName     String?
+  priceDeltaCents Int       @default(0)
+  maxQuantity     Int       @default(1)
+  productId       String?   @db.Uuid
+  allergenKeys    String[]  @default([])
+  sortOrder       Int       @default(0)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy       String?   @db.Uuid
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy       String?   @db.Uuid
+  version         Int       @default(1)
+  archivedAt      DateTime? @db.Timestamptz(3)
+
+  group   ModifierGroup @relation(fields: [tenantId, groupId], references: [tenantId, id])
+  product Product?      @relation("OptionProduct", fields: [tenantId, productId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@index([tenantId, groupId, sortOrder])
+  @@map("modifier_options")
+}
+
+/// Artikel (CAT-002, CAT-006…008, CAT-011, CAT-013, CAT-018). Preise stehen in Preislisten.
+model Product {
+  id                  String        @id @default(uuid(7)) @db.Uuid
+  tenantId            String        @db.Uuid
+  categoryId          String        @db.Uuid
+  type                ProductType   @default(SIMPLE)
+  name                Json
+  description         Json?
+  kitchenName         String
+  sku                 String
+  barcode             String?
+  taxClassId          String        @db.Uuid
+  defaultCourseId     String?       @db.Uuid
+  allergenKeys        String[]      @default([])
+  labelKeys           String[]      @default([])
+  costPriceCents      Int?
+  /// Zeitfenster der Verfügbarkeit (CAT-011), JSON nach timeWindowSchema
+  availabilityWindows Json          @default("[]")
+  availableFrom       DateTime?     @db.Date
+  availableTo         DateTime?     @db.Date
+  active              Boolean       @default(true)
+  sortOrder           Int           @default(0)
+  /// nur Menüs (CAT-006): Preisregel nach menuPriceRuleSchema
+  menuPriceRule       Json?
+  menuTaxSplit        MenuTaxSplit?
+  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
+  createdBy           String?       @db.Uuid
+  updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
+  updatedBy           String?       @db.Uuid
+  version             Int           @default(1)
+  archivedAt          DateTime?     @db.Timestamptz(3)
+
+  tenant          Tenant                 @relation(fields: [tenantId], references: [id])
+  category        Category               @relation(fields: [tenantId, categoryId], references: [tenantId, id])
+  taxClass        TaxClass               @relation(fields: [tenantId, taxClassId], references: [tenantId, id])
+  defaultCourse   Course?                @relation(fields: [tenantId, defaultCourseId], references: [tenantId, id])
+  variants        ProductVariant[]
+  modifierGroups  ProductModifierGroup[]
+  menuSlots       MenuSlot[]             @relation("MenuSlots")
+  slotOptions     MenuSlotOption[]       @relation("SlotOptionProduct")
+  modifierOptions ModifierOption[]       @relation("OptionProduct")
+  priceItems      PriceListItem[]
+  states          ProductAvailability[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, sku])
+  @@unique([tenantId, barcode])
+  @@index([tenantId, categoryId, sortOrder])
+  @@map("products")
+}
+
+/// Variante eines Artikels mit eigener SKU (CAT-003); der Preis steht in Preislisten.
+model ProductVariant {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @db.Uuid
+  productId  String    @db.Uuid
+  name       Json
+  sku        String
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy  String?   @db.Uuid
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy  String?   @db.Uuid
+  version    Int       @default(1)
+  archivedAt DateTime? @db.Timestamptz(3)
+
+  product    Product         @relation(fields: [tenantId, productId], references: [tenantId, id])
+  priceItems PriceListItem[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, sku])
+  @@index([tenantId, productId])
+  @@map("product_variants")
+}
+
+/// Zuordnung Artikel ↔ Modifiergruppe (Konfiguration, wird bei Änderung ersetzt).
+model ProductModifierGroup {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @db.Uuid
+  productId String   @db.Uuid
+  groupId   String   @db.Uuid
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  createdBy String?  @db.Uuid
+
+  product Product       @relation(fields: [tenantId, productId], references: [tenantId, id])
+  group   ModifierGroup @relation(fields: [tenantId, groupId], references: [tenantId, id])
+
+  @@unique([productId, groupId])
+  @@index([tenantId, groupId])
+  @@map("product_modifier_groups")
+}
+
+/// Wahl-Slot eines Menüs (CAT-006, POS-013).
+model MenuSlot {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  tenantId      String    @db.Uuid
+  menuProductId String    @db.Uuid
+  name          Json
+  courseId      String?   @db.Uuid
+  minSelect     Int       @default(1)
+  maxSelect     Int       @default(1)
+  sortOrder     Int       @default(0)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy     String?   @db.Uuid
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy     String?   @db.Uuid
+  version       Int       @default(1)
+  archivedAt    DateTime? @db.Timestamptz(3)
+
+  menuProduct Product          @relation("MenuSlots", fields: [tenantId, menuProductId], references: [tenantId, id])
+  course      Course?          @relation(fields: [tenantId, courseId], references: [tenantId, id])
+  options     MenuSlotOption[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, menuProductId])
+  @@map("menu_slots")
+}
+
+/// Wählbarer Artikel in einem Menü-Slot mit Aufpreis (Konfiguration, wird bei Änderung ersetzt).
+model MenuSlotOption {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  tenantId       String   @db.Uuid
+  slotId         String   @db.Uuid
+  productId      String   @db.Uuid
+  surchargeCents Int      @default(0)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  createdBy      String?  @db.Uuid
+
+  slot    MenuSlot @relation(fields: [tenantId, slotId], references: [tenantId, id])
+  product Product  @relation("SlotOptionProduct", fields: [tenantId, productId], references: [tenantId, id])
+
+  @@unique([slotId, productId])
+  @@index([tenantId, productId])
+  @@map("menu_slot_options")
+}
+
+/// Preisliste je Verkaufsbereich/Verkaufsart/Zeitfenster (CAT-009, CAT-010).
+/// areaIds verweist auf Bereiche (Modul 2.3); leer = alle Bereiche.
+model PriceList {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  tenantId    String          @db.Uuid
+  name        String
+  areaIds     String[]        @default([]) @db.Uuid
+  saleContext SaleContextRule @default(ANY)
+  windows     Json            @default("[]")
+  validFrom   DateTime?       @db.Date
+  validTo     DateTime?       @db.Date
+  priority    Int             @default(0)
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  createdBy   String?         @db.Uuid
+  updatedAt   DateTime        @updatedAt @db.Timestamptz(3)
+  updatedBy   String?         @db.Uuid
+  version     Int             @default(1)
+  archivedAt  DateTime?       @db.Timestamptz(3)
+
+  tenant Tenant          @relation(fields: [tenantId], references: [id])
+  items  PriceListItem[]
+
+  @@unique([tenantId, id])
+  @@map("price_lists")
+}
+
+/// Bruttopreis eines Artikels bzw. einer Variante in einer Preisliste (TAX-003). Eindeutigkeit je
+/// (Liste, Artikel, Variante) über Teilindizes in der Migration (variantId kann NULL sein).
+model PriceListItem {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @db.Uuid
+  priceListId String   @db.Uuid
+  productId   String   @db.Uuid
+  variantId   String?  @db.Uuid
+  priceCents  Int
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  createdBy   String?  @db.Uuid
+
+  priceList PriceList       @relation(fields: [tenantId, priceListId], references: [tenantId, id])
+  product   Product         @relation(fields: [tenantId, productId], references: [tenantId, id])
+  variant   ProductVariant? @relation(fields: [tenantId, variantId], references: [tenantId, id])
+
+  @@index([tenantId, priceListId])
+  @@index([tenantId, productId])
+  @@map("price_list_items")
+}
+
+/// „Ausverkauft“ je Artikel und Standort (CAT-012). Im laufenden Betrieb führt die Bridge (Modul 2.8).
+model ProductAvailability {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @db.Uuid
+  productId  String    @db.Uuid
+  locationId String    @db.Uuid
+  soldOut    Boolean   @default(false)
+  soldOutAt  DateTime? @db.Timestamptz(3)
+  soldOutBy  String?   @db.Uuid
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy  String?   @db.Uuid
+  version    Int       @default(1)
+
+  product  Product  @relation(fields: [tenantId, productId], references: [tenantId, id])
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([productId, locationId])
+  @@index([tenantId, locationId])
+  @@map("product_availability")
+}
+
+/// POS-Tastenlayout je Mandant, Standort oder Gerät (CAT-016).
+model PosLayout {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @db.Uuid
+  name       String
+  locationId String?   @db.Uuid
+  deviceId   String?   @db.Uuid
+  pages      Json
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy  String?   @db.Uuid
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy  String?   @db.Uuid
+  version    Int       @default(1)
+  archivedAt DateTime? @db.Timestamptz(3)
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  location Location? @relation(fields: [tenantId, locationId], references: [tenantId, id])
+  device   Device?   @relation(fields: [tenantId, deviceId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("pos_layouts")
 }

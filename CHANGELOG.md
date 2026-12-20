@@ -15,6 +15,28 @@ DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
 - Tests: 135 neue Fälle (TST-042), Abdeckung `domain` 100 % Zeilen / 97,5 % Zweige.
 - Dokumentation: `docs/architecture/pricing-and-tax.md`.
 
+**Modul 2.2 – Katalog in der Cloud** (abgeschlossen)
+- Migration `20261220000000_catalog` (additiv, 16 neue Tabellen): Steuerklassen und unveränderliche
+  Steuersätze mit Gültigkeit, Kategorien (Baum), Gänge, Kennzeichnungen, Modifiergruppen/-optionen,
+  Artikel (einfach, offen, Menü), Varianten, Menü-Slots, Preislisten mit Bereich/Verkaufsart/Zeitfenster/
+  Priorität, Preise, „ausverkauft“ je Standort, POS-Tastenlayouts. RLS, zusammengesetzte Fremdschlüssel,
+  CHECK-Regeln, Teilindizes für eindeutige Preise; `boho_app` darf Stammdaten nicht löschen und
+  Steuersätze nur archivieren; `boho_system` hat keinen Zugriff.
+- API: 33 Endpunkte unter `/tax/*`, `/catalog/*`, `/history/:resourceType/:id` mit optimistischer
+  Sperre (Version), Archivieren statt Löschen, Audit in derselben Transaktion (Preisänderungen mit
+  hinzugefügt/geändert/entfernt), Preis- und Steuervorschau zu einem Zeitpunkt.
+- Backoffice: Seiten Artikel (inkl. Varianten, Allergene, Kennzeichnungen, Modifier, ausverkauft),
+  Kategorien/Gänge/Kennzeichnungen, Modifier, Preislisten mit Preisprüfung, Steuerklassen; Änderungsverlauf.
+  Beträge werden ohne Fließkomma erfasst (`lib/money.ts`).
+- Seed: fiktiver Katalog für „Bistro Démo“ (fiktive Steuersätze, 8 Artikel, Menü, Happy Hour,
+  Take-away), über die App-Rolle mit Mandantenkontext; minimaler Katalog im Isolationsmandanten.
+  `pnpm db:seed` ergänzt den Katalog auch in bestehenden Demo-Mandanten (nur wenn noch keiner existiert).
+- Tests: 23 API-Integrationstests (TST-043), 7 Datenbanktests, Endpunkt-Matrix um alle Katalog-Routen
+  erweitert (401/403/400/fremder Mandant 404), 4 Unit-Tests Betragseingabe, 1 E2E-Ablauf.
+- Behoben: `pnpm openapi` rief ein nicht vorhandenes Skript auf und endete trotzdem mit Exit-Code 0;
+  der CI-Schritt „OpenAPI aktuell“ war dadurch wirkungslos (die Aktualität prüfte weiterhin der Unit-Test ARC-005). `docs/api/openapi.json` neu erzeugt.
+- Behoben: Der Migrationstest erwartete fest zwei Migrationen; er zählt jetzt die vorhandenen Ordner.
+
 ## 2026-12-19 – Phase 1: Fundament
 
 Nur Phase 1; keine Funktionen späterer Phasen. Alle Daten fiktiv (Testrestaurant „Bistro Démo“).
