@@ -288,10 +288,32 @@ Abweichungen vom Entwurf in §3.3:
 
 - `TaxClass.isTaxable` entfällt; steuerfrei ist ein Satz von 0 bp.
 - `Product.type` kennt in Phase 2 nur `SIMPLE`, `OPEN_ITEM`, `MENU`; `GIFT_VOUCHER`/`DEPOSIT` folgen mit Phase 3/4.
-- `Product.productionStationId` (CAT-013) folgt mit den Stationen in Modul 2.3.
+- `Product.productionStationId` (CAT-013) ist mit Modul 2.3 umgesetzt (§8).
 - `PriceList.saleArea` heißt `areaIds[]` (mehrere Bereiche, leer = alle); `schedule` heißt `windows`.
-  Bereiche selbst entstehen in Modul 2.3; bis dahin gibt es keine Bereichspreise im Seed.
+  Bereiche sind mit Modul 2.3 umgesetzt; die API prüft, dass die Bereiche aktiv sind und zum Mandanten gehören.
 - `ModifierGroup.required` entfällt; Pflicht bedeutet `minSelect ≥ 1`.
 - `MenuSlot.allowedProductIds[]`/`priceRule` sind normalisiert: `menu_slot_options` (mit Aufpreis), Preisregel am Menüartikel (`menuPriceRule`, `menuTaxSplit`).
 - `ProductAvailability.schedule` liegt am Artikel (`availabilityWindows`, `availableFrom`/`availableTo`).
 - `Allergen (global)` ist keine Tabelle, sondern der Code-Katalog der 14 EU-Hauptallergene (`ALLERGEN_KEYS`) mit Übersetzungen.
+
+## 8. Umsetzungsstand Phase 2 – Modul 2.3 Tischplan und Stationen
+
+Migration `20261221000000_floor_stations` (additiv; neue Tabellen und zwei optionale Spalten
+`products.productionStationId`, `pos_layouts.areaId`). Alle Tabellen haben `tenantId` und RLS.
+
+| Tabelle | Zweck | Schutz / Regeln |
+|---|---|---|
+| `areas` | Bereich je Standort: Typ, Kapazität, wetterabhängig, Plangröße | CHECK Kapazität und Plangröße; Archivieren nur ohne aktive Tische (API) |
+| `tables` | Tisch: Plätze min/max, Form, Position, Größe, Drehung, barrierefrei, Kinderwagen, Priorität, online buchbar, aktiv | FK `(tenantId, areaId, locationId)` → Tisch und Bereich am selben Standort; Teilindex: Name je Standort eindeutig (ohne Groß-/Kleinschreibung, nur aktive); CHECK Plätze und Geometrie |
+| `table_combinations`, `table_combination_tables` | Feste Kombination mit eigener Platzspanne | Tische aktiv, gleicher Standort, ohne Doppelte (API); Teilindex Name je Standort; Zuordnungen werden beim Speichern ersetzt |
+| `production_stations` | Station: Typ, Ausgabe (Drucker/KDS/beides), Einzel- oder Sammelbon | `key` je Mandant eindeutig |
+| `printers` | Netzwerkdrucker: Host, Port, Codepage, Papierbreite, Ersatzdrucker | CHECK Port, Papierbreite 58/80, nicht eigener Ersatz; Ersatz nur gleicher Standort und ohne Kreis (API); Archivieren nur ohne Routen/Ersatzbezug |
+| `station_routes` | Station → Drucker, optional je Bereich | je Standort höchstens eine Standardroute und eine je Bereich (API); Drucker und Bereich am selben Standort |
+
+Abweichungen vom Entwurf in §3.4:
+
+- `ProductionStation` ist mandantenweit statt je Standort: Artikel sind mandantenweit, die Zuordnung
+  Artikel → Station bleibt dadurch eindeutig; der Standort ergibt sich aus dem Drucker der Route.
+- `StationRoute` hat kein eigenes `locationId`; es folgt aus dem Drucker (Redundanz vermieden).
+- Der Live-Status der Tische (TBL-005) ist kein Feld am Tisch, sondern entsteht mit den Bestellungen
+  (Modul 2.7/2.10).

@@ -17,6 +17,11 @@ const EXISTS: Record<HistoryType, (tx: Tx, id: string) => Promise<unknown>> = {
   product: (tx, id) => tx.product.findUnique({ where: { id }, select: { id: true } }),
   price_list: (tx, id) => tx.priceList.findUnique({ where: { id }, select: { id: true } }),
   pos_layout: (tx, id) => tx.posLayout.findUnique({ where: { id }, select: { id: true } }),
+  area: (tx, id) => tx.area.findUnique({ where: { id }, select: { id: true } }),
+  table: (tx, id) => tx.diningTable.findUnique({ where: { id }, select: { id: true } }),
+  table_combination: (tx, id) => tx.tableCombination.findUnique({ where: { id }, select: { id: true } }),
+  production_station: (tx, id) => tx.productionStation.findUnique({ where: { id }, select: { id: true } }),
+  printer: (tx, id) => tx.printer.findUnique({ where: { id }, select: { id: true } }),
 };
 
 @Injectable()

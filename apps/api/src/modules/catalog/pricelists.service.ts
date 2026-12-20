@@ -46,9 +46,16 @@ export class PriceListsService {
     });
   }
 
+  /** Bereiche einer Preisliste müssen im Mandanten existieren und aktiv sein (CAT-010, TBL-001). */
+  private assertAreas(tx: Tx, areaIds: string[]) {
+    if (new Set(areaIds).size !== areaIds.length) throw new ApiError(400, 'CATALOG_REFERENCE_INVALID');
+    return assertActive(areaIds, (ids) => tx.area.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }));
+  }
+
   create(ctx: RequestContext, tenantId: string, input: ListFields) {
     const actor = actorId(ctx);
     return this.db.tenant(tenantId, async (tx) => {
+      await this.assertAreas(tx, input.areaIds);
       const l = await tx.priceList.create({
         data: { tenantId, ...input, windows: input.windows as unknown as Prisma.InputJsonValue, validFrom: toDbDate(input.validFrom), validTo: toDbDate(input.validTo), createdBy: actor, updatedBy: actor },
       });
@@ -68,6 +75,7 @@ export class PriceListsService {
       const from = validFrom !== undefined ? validFrom : before.validFrom;
       const to = validTo !== undefined ? validTo : before.validTo;
       if (from && to && from > to) throw new ApiError(400, 'VALIDATION_FAILED', [{ path: 'validTo', code: 'invalid_range' }]);
+      if (fields.areaIds) await this.assertAreas(tx, fields.areaIds);
       const r = await tx.priceList.updateMany({
         where: { id, version },
         data: { ...fields, windows: fields.windows as unknown as Prisma.InputJsonValue | undefined, validFrom: toDbDate(validFrom), validTo: toDbDate(validTo), ...archiveData(archived), updatedBy: actorId(ctx), version: { increment: 1 } },

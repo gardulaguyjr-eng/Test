@@ -21,7 +21,7 @@ test('[AUTH-002] [I18N-003] falsches Passwort zeigt eine übersetzte Fehlermeldu
   await expect(page.getByRole('main').getByRole('alert')).not.toContainText('AUTH_');
 });
 
-test('[AUTH-007] [AUTH-006] [AUD-004] Owner richtet 2FA ein, sieht Benutzer und prüft das Audit-Log', async ({ page }, info) => {
+test('[AUTH-007] [AUTH-006] [AUD-004] [TST-044] [TBL-002] [PRT-006] Owner richtet 2FA ein, prüft Audit-Log, Tischplan und Drucker', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Einrichtung nur einmal je Datenbank möglich');
   await credentials(page, OWNER);
   const secret = (await page.getByTestId('mfa-secret').textContent())!.trim();
@@ -41,6 +41,47 @@ test('[AUTH-007] [AUTH-006] [AUD-004] Owner richtet 2FA ein, sieht Benutzer und 
   await expect(page.getByRole('cell', { name: 'auth.mfa.enabled' }).first()).toBeVisible();
   await page.getByRole('button', { name: /vérifier/i }).click();
   await expect(page.getByRole('status').filter({ hasText: /intacte/i })).toBeVisible();
+
+  // Tischplan-Editor (TBL-002): Tisch 1 per Tastatur verschieben und gesammelt speichern
+  await page.getByRole('link', { name: 'Plan de salle' }).click();
+  const table1 = page.locator('[data-table="1"]');
+  await expect(table1).toBeVisible();
+  await expect(table1).toHaveAttribute('aria-label', /position 60\/60/);
+  await table1.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('status').filter({ hasText: /non enregistrée/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Enregistrer le plan' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Plan enregistré.' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('[data-table="1"]')).toHaveAttribute('aria-label', /position 80\/70/);
+
+  // Neuer Tisch über das Formular; doppelter Name wird übersetzt abgelehnt
+  await page.getByRole('button', { name: 'Nouvelle table' }).click();
+  const tableForm = page.getByRole('form', { name: 'Table' });
+  await tableForm.getByLabel('Nom de la table').fill('2');
+  await tableForm.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await tableForm.getByLabel('Nom de la table').fill('E2E');
+  await tableForm.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.locator('[data-table="E2E"]')).toBeVisible();
+
+  // Drucker anlegen und als Route der Dessert-Station für die Terrasse setzen (PRT-006, PRT-021)
+  await page.getByRole('link', { name: 'Stations et imprimantes' }).click();
+  await page.getByRole('button', { name: 'Nouvelle imprimante' }).click();
+  const pf = page.getByRole('form', { name: 'Imprimante' });
+  await pf.getByLabel('Nom', { exact: true }).fill('Desserts terrasse (fictif)');
+  await pf.getByLabel('Adresse IP ou nom d’hôte').fill('192.0.2.40');
+  await pf.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('cell', { name: 'Desserts terrasse (fictif)' })).toBeVisible();
+  await page.getByRole('row', { name: /dessert/ }).getByRole('button', { name: 'Routage' }).click();
+  const rf = page.getByRole('form', { name: /Routage : Desserts/ });
+  await rf.getByRole('button', { name: 'Ajouter une route' }).click();
+  await rf.getByLabel('Zone').last().selectOption({ label: 'Terrasse' });
+  await rf.getByLabel('Imprimante').last().selectOption({ label: 'Desserts terrasse (fictif)' });
+  await rf.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('cell', { name: /Terrasse → Desserts terrasse \(fictif\)/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();

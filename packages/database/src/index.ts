@@ -5,6 +5,7 @@ export * from './provisioning.js';
 export { seedDemo, DEMO } from './seed/seed.js';
 export type { SeedResult } from './seed/seed.js';
 export type { CatalogSeedResult } from './seed/catalog.js';
+export type { FloorSeedResult } from './seed/floor.js';
 export { Prisma } from './generated/prisma/client.js';
 export * from './generated/prisma/enums.js';
 export type * from './generated/prisma/models.js';

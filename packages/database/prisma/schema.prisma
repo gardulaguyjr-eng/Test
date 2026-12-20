@@ -70,6 +70,11 @@ model Tenant {
   products       Product[]
   priceLists     PriceList[]
   posLayouts     PosLayout[]
+  areas          Area[]
+  diningTables   DiningTable[]
+  tableCombos    TableCombination[]
+  stations       ProductionStation[]
+  printers       Printer[]
 
   @@map("tenants")
 }
@@ -88,12 +93,16 @@ model Location {
   version           Int       @default(1)
   archivedAt        DateTime? @db.Timestamptz(3)
 
-  tenant          Tenant              @relation(fields: [tenantId], references: [id])
+  tenant          Tenant                @relation(fields: [tenantId], references: [id])
   devices         Device[]
   pairingCodes    DevicePairingCode[]
   roleAssignments RoleAssignment[]
   productStates   ProductAvailability[]
   posLayouts      PosLayout[]
+  areas           Area[]
+  diningTables    DiningTable[]
+  tableCombos     TableCombination[]
+  printers        Printer[]
 
   @@unique([tenantId, id])
   @@index([tenantId, name])
@@ -602,6 +611,8 @@ model Product {
   barcode             String?
   taxClassId          String        @db.Uuid
   defaultCourseId     String?       @db.Uuid
+  /// Produktionsstation (CAT-013, PRT-006); null = kein Küchenbon
+  productionStationId String?       @db.Uuid
   allergenKeys        String[]      @default([])
   labelKeys           String[]      @default([])
   costPriceCents      Int?
@@ -625,6 +636,7 @@ model Product {
   category        Category               @relation(fields: [tenantId, categoryId], references: [tenantId, id])
   taxClass        TaxClass               @relation(fields: [tenantId, taxClassId], references: [tenantId, id])
   defaultCourse   Course?                @relation(fields: [tenantId, defaultCourseId], references: [tenantId, id])
+  station         ProductionStation?     @relation(fields: [tenantId, productionStationId], references: [tenantId, id])
   variants        ProductVariant[]
   modifierGroups  ProductModifierGroup[]
   menuSlots       MenuSlot[]             @relation("MenuSlots")
@@ -802,6 +814,8 @@ model PosLayout {
   name       String
   locationId String?   @db.Uuid
   deviceId   String?   @db.Uuid
+  /// Layout je Bereich (CAT-016); Vorrang: Gerät > Bereich > Standort > Mandant
+  areaId     String?   @db.Uuid
   pages      Json
   createdAt  DateTime  @default(now()) @db.Timestamptz(3)
   createdBy  String?   @db.Uuid
@@ -813,7 +827,237 @@ model PosLayout {
   tenant   Tenant    @relation(fields: [tenantId], references: [id])
   location Location? @relation(fields: [tenantId, locationId], references: [tenantId, id])
   device   Device?   @relation(fields: [tenantId, deviceId], references: [tenantId, id])
+  area     Area?     @relation(fields: [tenantId, areaId], references: [tenantId, id])
 
   @@unique([tenantId, id])
   @@map("pos_layouts")
+}
+
+// ============================================================================================
+// Phase 2, Modul 2.3: Tischplan und Produktionsstationen (TBL-001…004, PRT-006/007/019/021)
+// ============================================================================================
+
+enum AreaType {
+  INDOOR
+  VERANDA
+  TERRACE
+  GARDEN
+  OTHER
+}
+
+enum TableShape {
+  ROUND
+  SQUARE
+  RECTANGLE
+}
+
+enum StationType {
+  KITCHEN
+  COLD
+  BAR
+  DESSERT
+  PASS
+  OTHER
+}
+
+enum StationOutput {
+  PRINTER
+  KDS
+  BOTH
+}
+
+enum TicketMode {
+  SINGLE
+  COLLECTIVE
+}
+
+/// Bereich/Raum je Standort (TBL-001). Koordinaten des Plans sind abstrakte Einheiten (0…2000).
+model Area {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  tenantId         String    @db.Uuid
+  locationId       String    @db.Uuid
+  name             Json
+  type             AreaType
+  /// geplante Sitzplätze des Bereichs (Kapazität für Reservierungen, Phase 4)
+  capacity         Int
+  weatherDependent Boolean   @default(false)
+  planWidth        Int       @default(1000)
+  planHeight       Int       @default(700)
+  sortOrder        Int       @default(0)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy        String?   @db.Uuid
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy        String?   @db.Uuid
+  version          Int       @default(1)
+  archivedAt       DateTime? @db.Timestamptz(3)
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  location      Location       @relation(fields: [tenantId, locationId], references: [tenantId, id])
+  tables        DiningTable[]
+  posLayouts    PosLayout[]
+  stationRoutes StationRoute[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, id, locationId])
+  @@index([tenantId, locationId, sortOrder])
+  @@map("areas")
+}
+
+/// Tisch (TBL-002, TBL-003). Name je Standort eindeutig unter den nicht archivierten Tischen (Teilindex).
+model DiningTable {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  tenantId       String     @db.Uuid
+  locationId     String     @db.Uuid
+  areaId         String     @db.Uuid
+  name           String
+  seatsMin       Int
+  seatsMax       Int
+  shape          TableShape
+  x              Int
+  y              Int
+  width          Int
+  height         Int
+  rotation       Int        @default(0)
+  accessible     Boolean    @default(false)
+  strollerOk     Boolean    @default(false)
+  /// höhere Priorität wird bei der automatischen Zuweisung bevorzugt (RES-060, Phase 4)
+  priority       Int        @default(0)
+  onlineBookable Boolean    @default(true)
+  active         Boolean    @default(true)
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  createdBy      String?    @db.Uuid
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
+  updatedBy      String?    @db.Uuid
+  version        Int        @default(1)
+  archivedAt     DateTime?  @db.Timestamptz(3)
+
+  tenant       Tenant                  @relation(fields: [tenantId], references: [id])
+  location     Location                @relation(fields: [tenantId, locationId], references: [tenantId, id])
+  /// zusammengesetzter Schlüssel: der Tisch liegt im Standort seines Bereichs
+  area         Area                    @relation(fields: [tenantId, areaId, locationId], references: [tenantId, id, locationId])
+  combinations TableCombinationTable[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, areaId])
+  @@map("tables")
+}
+
+/// Feste Tischkombination mit eigener Platzspanne (TBL-004).
+model TableCombination {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @db.Uuid
+  locationId     String    @db.Uuid
+  name           String
+  seatsMin       Int
+  seatsMax       Int
+  onlineBookable Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy      String?   @db.Uuid
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy      String?   @db.Uuid
+  version        Int       @default(1)
+  archivedAt     DateTime? @db.Timestamptz(3)
+
+  tenant   Tenant                  @relation(fields: [tenantId], references: [id])
+  location Location                @relation(fields: [tenantId, locationId], references: [tenantId, id])
+  tables   TableCombinationTable[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, locationId])
+  @@map("table_combinations")
+}
+
+/// Zuordnung Kombination ↔ Tisch (Konfiguration, wird bei Änderung ersetzt).
+model TableCombinationTable {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  tenantId      String   @db.Uuid
+  combinationId String   @db.Uuid
+  tableId       String   @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  createdBy     String?  @db.Uuid
+
+  combination TableCombination @relation(fields: [tenantId, combinationId], references: [tenantId, id])
+  table       DiningTable      @relation(fields: [tenantId, tableId], references: [tenantId, id])
+
+  @@unique([combinationId, tableId])
+  @@index([tenantId, tableId])
+  @@map("table_combination_tables")
+}
+
+/// Produktionsstation (PRT-006, PRT-007, PRT-019). Mandantenweit wie die Artikel; die Drucker je
+/// Standort ordnen die Routen zu.
+model ProductionStation {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  tenantId   String        @db.Uuid
+  key        String
+  name       Json
+  type       StationType
+  output     StationOutput @default(PRINTER)
+  ticketMode TicketMode    @default(COLLECTIVE)
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+  createdBy  String?       @db.Uuid
+  updatedAt  DateTime      @updatedAt @db.Timestamptz(3)
+  updatedBy  String?       @db.Uuid
+  version    Int           @default(1)
+  archivedAt DateTime?     @db.Timestamptz(3)
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id])
+  products Product[]
+  routes   StationRoute[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, key])
+  @@map("production_stations")
+}
+
+/// Netzwerkdrucker je Standort, manuell per IP/Hostname konfiguriert (PRT-001, PRT-016, PRT-017, PRT-021).
+model Printer {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  tenantId          String    @db.Uuid
+  locationId        String    @db.Uuid
+  name              String
+  host              String
+  port              Int       @default(9100)
+  model             String?
+  codePage          String    @default("CP858")
+  paperWidthMm      Int       @default(80)
+  /// Ersatzdrucker nach wiederholtem Fehlschlag (PRT-005)
+  fallbackPrinterId String?   @db.Uuid
+  active            Boolean   @default(true)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy         String?   @db.Uuid
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy         String?   @db.Uuid
+  version           Int       @default(1)
+  archivedAt        DateTime? @db.Timestamptz(3)
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id])
+  location  Location       @relation(fields: [tenantId, locationId], references: [tenantId, id])
+  fallback  Printer?       @relation("PrinterFallback", fields: [tenantId, fallbackPrinterId], references: [tenantId, id])
+  fallbacks Printer[]      @relation("PrinterFallback")
+  routes    StationRoute[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, locationId])
+  @@map("printers")
+}
+
+/// Route Station → Drucker, optional als Ausnahme für einen Bereich (PRT-006). Konfiguration der Station,
+/// wird beim Speichern ersetzt. Je Station, Standort des Druckers und Bereich höchstens eine Route (API).
+model StationRoute {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @db.Uuid
+  stationId String   @db.Uuid
+  printerId String   @db.Uuid
+  areaId    String?  @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  createdBy String?  @db.Uuid
+
+  station ProductionStation @relation(fields: [tenantId, stationId], references: [tenantId, id])
+  printer Printer           @relation(fields: [tenantId, printerId], references: [tenantId, id])
+  area    Area?             @relation(fields: [tenantId, areaId], references: [tenantId, id])
+
+  @@index([tenantId, stationId])
+  @@map("station_routes")
 }

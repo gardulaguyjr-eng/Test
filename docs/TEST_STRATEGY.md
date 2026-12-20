@@ -48,6 +48,7 @@ Stand: 2026-12-19 · Status: **Entwurf**
 | TST-041 | MUST | Steuer-Testkatalog, vom Fiduciaire freigegeben (TAX-011). | 3 |
 | TST-042 | MUST | Testkatalog Preisermittlung (≥ 50 Fälle, CAT-006/009/010). | 2 |
 | TST-043 | MUST | Katalog-API und Backoffice: Integrationstests je Endpunkt (Anlage, Version, Archiv, Eindeutigkeit, Menü-, Steuer- und Preisregeln, Verlauf) und ein E2E-Ablauf (CAT-*, TAX-001/002, GEN-007). | 2 |
+| TST-044 | MUST | Tischplan, Stationen und Drucker: Integrationstests (Eindeutigkeit, Standortregeln, Kombinationen, Editor-Speicherung mit Versionen, Routen, Ersatzdrucker, Archivsperren, Verknüpfung mit Katalog) und ein E2E-Ablauf (TBL-001…004, PRT-001/005/006/007/016/017/019/021, CAT-013). | 2 |
 | TST-050 | MUST | Abnahmetests je Phase als ausführbare Suite (`pnpm test:acceptance --phase N`). | 1–9 |
 
 ## 3. Testpyramide und Werkzeuge

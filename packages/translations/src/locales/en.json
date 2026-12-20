@@ -46,7 +46,13 @@
     "CATALOG_MENU_INVALID": "The menu composition is not valid.",
     "CATALOG_MODIFIER_GROUP_INVALID": "The modifier group is not valid (minimum, maximum or options).",
     "TAX_RATE_OVERLAP": "This rate overlaps an existing rate for the same class and sale type.",
-    "PRICE_LIST_DUPLICATE_ITEM": "An item appears more than once in the price list."
+    "PRICE_LIST_DUPLICATE_ITEM": "An item appears more than once in the price list.",
+    "TABLE_NAME_TAKEN": "This table or combination name already exists at this location.",
+    "TABLE_COMBINATION_INVALID": "Invalid combination: at least two active tables without duplicates (or the table is still used in a combination).",
+    "FLOOR_LOCATION_MISMATCH": "The items must belong to the same location.",
+    "STATION_ROUTE_INVALID": "Invalid print route (printer, area or duplicate) or printer still in use.",
+    "PRINTER_FALLBACK_INVALID": "Invalid fallback printer (same location, active, no loop).",
+    "AREA_NOT_EMPTY": "The area still contains active tables."
   },
   "roles": {
     "title": "Roles",
@@ -110,7 +116,9 @@
     "masterdata": "Categories",
     "modifiers": "Modifiers",
     "prices": "Prices",
-    "tax": "Tax"
+    "tax": "Tax",
+    "floor": "Floor plan",
+    "stations": "Stations and printers"
   },
   "overview": {
     "title": "Overview",
@@ -297,6 +305,109 @@
       "5": "Fri",
       "6": "Sat",
       "7": "Sun"
+    },
+    "station": "Production station"
+  },
+  "floor": {
+    "title": "Floor plan",
+    "location": "Location",
+    "area": "Area",
+    "areas": "Areas",
+    "addArea": "New area",
+    "areaForm": "Area",
+    "areaType": "Type",
+    "capacity": "Capacity",
+    "capacityCheck": "{seats} table seats / capacity {capacity}",
+    "weatherDependent": "Weather-dependent",
+    "planWidth": "Plan width",
+    "planHeight": "Plan height",
+    "editor": "Graphical editor",
+    "editorHelp": "Move tables with the mouse or a finger. Keyboard: Tab selects a table, arrow keys move it (Shift for fine steps), R rotates by 15°.",
+    "planLabel": "Area plan",
+    "tableLabel": "Table {name}, {min} to {max} seats, position {x}/{y}",
+    "saveLayout": "Save plan",
+    "discard": "Discard moves",
+    "unsaved": "{count} table(s) moved, not yet saved.",
+    "layoutSaved": "Plan saved.",
+    "saveLayoutFirst": "Please save or discard the moves first.",
+    "tables": "Tables",
+    "addTable": "New table",
+    "tableForm": "Table",
+    "tableName": "Table name",
+    "seats": "Seats",
+    "seatsMin": "Min. seats",
+    "seatsMax": "Max. seats",
+    "shape": "Shape",
+    "width": "Width",
+    "height": "Height",
+    "rotation": "Rotation (°)",
+    "priority": "Priority",
+    "attributes": "Attributes",
+    "accessible": "Accessible",
+    "strollerOk": "Stroller-friendly",
+    "onlineBookable": "Bookable online",
+    "notOnline": "Not bookable online",
+    "active": "Active",
+    "combinations": "Table combinations",
+    "addCombination": "New combination",
+    "combinationForm": "Table combination",
+    "areaTypes": {
+      "INDOOR": "Indoor",
+      "VERANDA": "Veranda",
+      "TERRACE": "Terrace",
+      "GARDEN": "Garden",
+      "OTHER": "Other"
+    },
+    "shapes": {
+      "ROUND": "Round",
+      "SQUARE": "Square",
+      "RECTANGLE": "Rectangular"
     }
+  },
+  "stations": {
+    "title": "Production stations and printers",
+    "printers": "Printers",
+    "addPrinter": "New printer",
+    "printerForm": "Printer",
+    "printerHelp": "ESC/POS network printers with a fixed IP address (or DHCP reservation). No automatic discovery.",
+    "host": "IP address or host name",
+    "port": "Port",
+    "model": "Model",
+    "codePage": "Code page",
+    "paperWidth": "Paper width",
+    "fallback": "Fallback printer",
+    "address": "Address",
+    "printer": "Printer",
+    "stations": "Production stations",
+    "addStation": "New station",
+    "stationForm": "Production station",
+    "type": "Type",
+    "output": "Output",
+    "ticketMode": "Ticket mode",
+    "routes": "Routing",
+    "noRoutes": "No printer",
+    "editRoutes": "Edit routing",
+    "routesFor": "Routing: {name}",
+    "routesHelp": "One default route per location and, if needed, one exception per area (e.g. terrace bar).",
+    "addRoute": "Add route",
+    "allAreas": "All areas",
+    "types": {
+      "KITCHEN": "Kitchen",
+      "COLD": "Cold kitchen",
+      "BAR": "Bar",
+      "DESSERT": "Desserts",
+      "PASS": "Pass",
+      "OTHER": "Other"
+    },
+    "outputs": {
+      "PRINTER": "Printer",
+      "KDS": "Kitchen display",
+      "BOTH": "Printer and display"
+    },
+    "modes": {
+      "SINGLE": "Single ticket",
+      "COLLECTIVE": "Collective ticket"
+    },
+    "paperMm": "{mm} mm"
   }
 }

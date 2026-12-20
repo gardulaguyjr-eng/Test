@@ -263,13 +263,18 @@ const HISTORY_PERMISSION: Record<In<typeof historyParamsSchema>['resourceType'],
   product: 'product.edit',
   price_list: 'price.edit',
   pos_layout: 'product.edit',
+  area: 'table.layout.edit',
+  table: 'table.layout.edit',
+  table_combination: 'table.layout.edit',
+  production_station: 'settings.edit',
+  printer: 'settings.edit',
 };
 
 @Controller()
 export class HistoryController {
   constructor(@Inject(HistoryService) private readonly historyService: HistoryService) {}
 
-  @Endpoint({ method: 'get', path: '/history/:resourceType/:id', auth: ['user'], permission: ['audit.view', 'product.edit', 'price.edit', 'settings.edit'], params: historyParamsSchema, response: historyListSchema, summary: 'Änderungsverlauf eines Stammdatensatzes (wer, wann, vorher, nachher)', tags: ['history'], requirements: ['GEN-007', 'AUD-004'] })
+  @Endpoint({ method: 'get', path: '/history/:resourceType/:id', auth: ['user'], permission: ['audit.view', 'product.edit', 'price.edit', 'settings.edit', 'table.layout.edit'], params: historyParamsSchema, response: historyListSchema, summary: 'Änderungsverlauf eines Stammdatensatzes (wer, wann, vorher, nachher)', tags: ['history'], requirements: ['GEN-007', 'AUD-004'] })
   history(@Ctx() ctx: RequestContext, @Params() p: In<typeof historyParamsSchema>) {
     if (!ctx.permissions?.has('audit.view') && !ctx.permissions?.has(HISTORY_PERMISSION[p.resourceType])) throw forbidden();
     return this.historyService.list(tenantOf(ctx.principal), p.resourceType, p.id);

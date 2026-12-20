@@ -26,7 +26,7 @@ verfälscht. Die Einträge sind Einschränkungen, offene Abhängigkeiten oder be
 | ID | Bereich | Einschränkung | Auswirkung | Geplante Lösung |
 |---|---|---|---|---|
 | K-14 | Backoffice (CAT-006, CAT-016) | Menü-Slots und POS-Tastenlayouts werden über die API gepflegt; das Backoffice zeigt Menüs nur an und hat noch keine Layout-Seite. | Menüs und Layouts erfordern API-Aufrufe. | Layout-Editor mit der Kassenoberfläche (Modul 2.10), Menü-Editor im Backoffice spätestens dort. |
-| K-15 | Katalog (CAT-013, CAT-016) | Produktionsstation je Artikel und Bereichspreise/-layouts fehlen, weil Stationen und Bereiche erst in Modul 2.3 entstehen. | Keine Bereichspreise (z. B. Terrasse) im Seed. | Modul 2.3. |
+| K-15 | Katalog (CAT-013, CAT-016) | ~~Produktionsstation je Artikel und Bereichspreise/-layouts fehlen.~~ **Behoben mit Modul 2.3.** | – | – |
 | K-16 | Katalog (CAT-014, CAT-015) | „Offene Artikel nur mit `order.price.override`“ und „Preisänderungen gelten nur für neue Positionen“ greifen erst mit der Bestell-Domäne. | Noch keine Bestellungen. | Modul 2.7 (Preis wird bei Erfassung in die Position kopiert). |
 | K-17 | Backoffice (ARC-013) | Weiterhin eigene, zugängliche Tailwind-Komponenten statt shadcn/ui (DEC-055). | Keine funktionale Auswirkung. | Neubewertung mit der Kassenoberfläche (Modul 2.10). |
 | K-18 | API-Dokumentation | `docs/api/openapi.json` wiederholt das Fehlerschema in jeder Antwort (≈ 560 KB). | Größere Datei, kein funktionaler Nachteil. | Fehlerschema als wiederverwendete Komponente, Modul 2.12. |
@@ -41,3 +41,6 @@ verfälscht. Die Einträge sind Einschränkungen, offene Abhängigkeiten oder be
 | Backoffice-CSP mit `unsafe-inline` für Skripte | statische Header | Nonce-CSP je Anfrage + E2E-Test (SEC-004) |
 | Request-Logs ohne Statuscode | Serializer von pino-http | eigener `res`-Serializer (nur Statuscode, keine Header) |
 | Schwachstellen in transitiven Paketen (`effect`, `semver`) | Upstream nicht aktualisiert | Overrides innerhalb der Hauptversion (DEC-051) |
+| K-19 | Druck (PRT-012, PRT-018) | Drucker sind konfigurierbar, aber Testseite und Druckstatus fehlen noch; es wird noch nichts gedruckt. | Kein Druck in Modul 2.3. | Druck-Paket mit Simulator (Modul 2.6) und Bridge (Modul 2.8). |
+| K-20 | Tischplan-Editor (TBL-002) | Größe und Drehung werden im Formular geändert, nicht durch Ziehen an Griffen; kein Rückgängig außer „Verschiebungen verwerfen“. | Etwas mehr Klicks beim Einrichten. | Bei Bedarf nach Rückmeldung aus der Abnahme. |
+| K-21 | Tischplan (TBL-005) | Der Plan zeigt nur die Einrichtung, noch keinen Live-Status (frei/belegt/reserviert). | Kein Betriebsstatus im Backoffice. | Mit Bestellungen und Kassenoberfläche (Module 2.7, 2.10). |

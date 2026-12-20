@@ -46,7 +46,13 @@
     "CATALOG_MENU_INVALID": "La composition du menu n'est pas valide.",
     "CATALOG_MODIFIER_GROUP_INVALID": "Le groupe d'options n'est pas valide (minimum, maximum ou options).",
     "TAX_RATE_OVERLAP": "Ce taux chevauche un taux existant pour la même catégorie et le même mode de vente.",
-    "PRICE_LIST_DUPLICATE_ITEM": "Un article figure plusieurs fois dans la liste de prix."
+    "PRICE_LIST_DUPLICATE_ITEM": "Un article figure plusieurs fois dans la liste de prix.",
+    "TABLE_NAME_TAKEN": "Ce nom de table ou de combinaison existe déjà sur ce site.",
+    "TABLE_COMBINATION_INVALID": "Combinaison invalide : au moins deux tables actives, sans doublon (ou table encore utilisée dans une combinaison).",
+    "FLOOR_LOCATION_MISMATCH": "Les éléments doivent appartenir au même site.",
+    "STATION_ROUTE_INVALID": "Routage d’impression invalide (imprimante, zone ou doublon) ou imprimante encore utilisée.",
+    "PRINTER_FALLBACK_INVALID": "Imprimante de secours invalide (même site, active, sans boucle).",
+    "AREA_NOT_EMPTY": "La zone contient encore des tables actives."
   },
   "roles": {
     "title": "Rôles",
@@ -110,7 +116,9 @@
     "masterdata": "Catégories",
     "modifiers": "Options",
     "prices": "Prix",
-    "tax": "TVA"
+    "tax": "TVA",
+    "floor": "Plan de salle",
+    "stations": "Stations et imprimantes"
   },
   "overview": {
     "title": "Aperçu",
@@ -297,6 +305,109 @@
       "5": "Ve",
       "6": "Sa",
       "7": "Di"
+    },
+    "station": "Station de production"
+  },
+  "floor": {
+    "title": "Plan de salle",
+    "location": "Site",
+    "area": "Zone",
+    "areas": "Zones",
+    "addArea": "Nouvelle zone",
+    "areaForm": "Zone",
+    "areaType": "Type",
+    "capacity": "Capacité",
+    "capacityCheck": "{seats} places aux tables / capacité {capacity}",
+    "weatherDependent": "Dépend de la météo",
+    "planWidth": "Largeur du plan",
+    "planHeight": "Hauteur du plan",
+    "editor": "Éditeur graphique",
+    "editorHelp": "Déplacez les tables avec la souris ou le doigt. Clavier : Tab pour choisir une table, flèches pour la déplacer (Maj : pas fin), R pour pivoter de 15°.",
+    "planLabel": "Plan de la zone",
+    "tableLabel": "Table {name}, {min} à {max} places, position {x}/{y}",
+    "saveLayout": "Enregistrer le plan",
+    "discard": "Annuler les déplacements",
+    "unsaved": "{count} table(s) déplacée(s), non enregistrée(s).",
+    "layoutSaved": "Plan enregistré.",
+    "saveLayoutFirst": "Enregistrez ou annulez d’abord les déplacements.",
+    "tables": "Tables",
+    "addTable": "Nouvelle table",
+    "tableForm": "Table",
+    "tableName": "Nom de la table",
+    "seats": "Places",
+    "seatsMin": "Places min.",
+    "seatsMax": "Places max.",
+    "shape": "Forme",
+    "width": "Largeur",
+    "height": "Hauteur",
+    "rotation": "Rotation (°)",
+    "priority": "Priorité",
+    "attributes": "Caractéristiques",
+    "accessible": "Accessible PMR",
+    "strollerOk": "Poussette possible",
+    "onlineBookable": "Réservable en ligne",
+    "notOnline": "Non réservable en ligne",
+    "active": "Active",
+    "combinations": "Combinaisons de tables",
+    "addCombination": "Nouvelle combinaison",
+    "combinationForm": "Combinaison de tables",
+    "areaTypes": {
+      "INDOOR": "Intérieur",
+      "VERANDA": "Véranda",
+      "TERRACE": "Terrasse",
+      "GARDEN": "Jardin",
+      "OTHER": "Autre"
+    },
+    "shapes": {
+      "ROUND": "Ronde",
+      "SQUARE": "Carrée",
+      "RECTANGLE": "Rectangulaire"
     }
+  },
+  "stations": {
+    "title": "Stations de production et imprimantes",
+    "printers": "Imprimantes",
+    "addPrinter": "Nouvelle imprimante",
+    "printerForm": "Imprimante",
+    "printerHelp": "Imprimantes réseau ESC/POS avec adresse IP fixe (ou réservation DHCP). Pas de recherche automatique.",
+    "host": "Adresse IP ou nom d’hôte",
+    "port": "Port",
+    "model": "Modèle",
+    "codePage": "Jeu de caractères",
+    "paperWidth": "Largeur du papier",
+    "fallback": "Imprimante de secours",
+    "address": "Adresse",
+    "printer": "Imprimante",
+    "stations": "Stations de production",
+    "addStation": "Nouvelle station",
+    "stationForm": "Station de production",
+    "type": "Type",
+    "output": "Sortie",
+    "ticketMode": "Type de bon",
+    "routes": "Routage",
+    "noRoutes": "Aucune imprimante",
+    "editRoutes": "Routage",
+    "routesFor": "Routage : {name}",
+    "routesHelp": "Une route standard par site et, au besoin, une exception par zone (ex. bar de la terrasse).",
+    "addRoute": "Ajouter une route",
+    "allAreas": "Toutes les zones",
+    "types": {
+      "KITCHEN": "Cuisine",
+      "COLD": "Cuisine froide",
+      "BAR": "Bar",
+      "DESSERT": "Desserts",
+      "PASS": "Passe",
+      "OTHER": "Autre"
+    },
+    "outputs": {
+      "PRINTER": "Imprimante",
+      "KDS": "Écran cuisine",
+      "BOTH": "Imprimante et écran"
+    },
+    "modes": {
+      "SINGLE": "Bon individuel",
+      "COLLECTIVE": "Bon groupé"
+    },
+    "paperMm": "{mm} mm"
   }
 }

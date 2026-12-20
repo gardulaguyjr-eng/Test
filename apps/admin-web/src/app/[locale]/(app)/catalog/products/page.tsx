@@ -11,17 +11,17 @@ import { Button, ErrorBox, Field, Table } from '../../../../../lib/ui';
 interface Variant { id?: string; name: I18nText; sku: string; archived?: boolean }
 interface Product {
   id: string; type: 'SIMPLE' | 'MENU' | 'OPEN_ITEM'; categoryId: string; name: I18nText; kitchenName: string; sku: string; barcode: string | null;
-  taxClassId: string; defaultCourseId: string | null; allergenKeys: string[]; labelKeys: string[]; costPriceCents: number | null;
+  taxClassId: string; defaultCourseId: string | null; productionStationId: string | null; allergenKeys: string[]; labelKeys: string[]; costPriceCents: number | null;
   active: boolean; modifierGroupIds: string[]; variants: Variant[]; menu: { slots: { id: string; name: I18nText; options: { productId: string }[] }[] } | null;
   missingTranslations: string[]; archived: boolean; version: number;
 }
 interface Ref { id: string; name: I18nText; key?: string; archived: boolean }
-interface Refs { categories: Ref[]; taxClasses: Ref[]; courses: Ref[]; labels: Ref[]; groups: Ref[]; allergens: string[]; locations: { id: string; name: string }[] }
+interface Refs { categories: Ref[]; taxClasses: Ref[]; courses: Ref[]; labels: Ref[]; groups: Ref[]; stations: Ref[]; allergens: string[]; locations: { id: string; name: string }[] }
 
 type Draft = Omit<Product, 'id' | 'missingTranslations' | 'archived' | 'version' | 'menu' | 'costPriceCents'> & { cost: string };
 const blank = (refs: Refs): Draft => ({
   type: 'SIMPLE', categoryId: refs.categories[0]?.id ?? '', name: emptyText(), kitchenName: '', sku: '', barcode: null,
-  taxClassId: refs.taxClasses[0]?.id ?? '', defaultCourseId: null, allergenKeys: [], labelKeys: [], cost: '', active: true, modifierGroupIds: [], variants: [],
+  taxClassId: refs.taxClasses[0]?.id ?? '', defaultCourseId: null, productionStationId: null, allergenKeys: [], labelKeys: [], cost: '', active: true, modifierGroupIds: [], variants: [],
 });
 
 export default function ProductsPage() {
@@ -46,8 +46,10 @@ export default function ProductsPage() {
       api<{ items: Ref[] }>('GET', '/catalog/categories'), api<{ items: Ref[] }>('GET', '/tax/classes'), api<{ items: Ref[] }>('GET', '/catalog/courses'),
       api<{ items: Ref[] }>('GET', '/catalog/labels'), api<{ items: Ref[] }>('GET', '/catalog/modifier-groups'), api<{ allergenKeys: string[] }>('GET', '/catalog/meta'),
       api<{ items: { id: string; name: string }[] }>('GET', '/locations'),
+      // Stationen sieht nur, wer Artikel oder Einstellungen bearbeiten darf (CAT-013)
+      api<{ items: Ref[] }>('GET', '/stations').catch(() => ({ items: [] as Ref[] })),
     ])
-      .then(([c, tc, co, l, g, m, loc]) => setRefs({ categories: active(c), taxClasses: active(tc), courses: active(co), labels: active(l), groups: active(g), allergens: m.allergenKeys, locations: loc.items }))
+      .then(([c, tc, co, l, g, m, loc, st]) => setRefs({ categories: active(c), taxClasses: active(tc), courses: active(co), labels: active(l), groups: active(g), stations: active(st), allergens: m.allergenKeys, locations: loc.items }))
       .catch((e: unknown) => setError(errorKey(e)));
   }, []);
 
@@ -71,7 +73,7 @@ export default function ProductsPage() {
     const { cost, type, variants, ...d } = editing.draft;
     const costPriceCents = cost.trim() ? parseCents(cost) : null;
     if (cost.trim() && costPriceCents === null) return setError('catalog.invalidAmount');
-    const body = { ...d, barcode: d.barcode || null, defaultCourseId: d.defaultCourseId || null, costPriceCents, variants: variants.map(({ archived: _x, ...v }) => v) };
+    const body = { ...d, barcode: d.barcode || null, defaultCourseId: d.defaultCourseId || null, productionStationId: d.productionStationId || null, costPriceCents, variants: variants.map(({ archived: _x, ...v }) => v) };
     try {
       const res = editing.id
         ? await api<Product>('PATCH', `/catalog/products/${editing.id}`, { version: editing.version, ...body })
@@ -137,6 +139,7 @@ export default function ProductsPage() {
             <Select label={t('catalog.category')} value={d.categoryId} onChange={(categoryId) => set({ categoryId })} options={opts(refs.categories)} />
             <Select label={t('catalog.taxClass')} value={d.taxClassId} onChange={(taxClassId) => set({ taxClassId })} options={opts(refs.taxClasses)} />
             <Select label={t('catalog.course')} value={d.defaultCourseId ?? ''} onChange={(v) => set({ defaultCourseId: v || null })} options={opts(refs.courses)} allowEmpty={t('catalog.none')} />
+            <Select label={t('catalog.station')} value={d.productionStationId ?? ''} onChange={(v) => set({ productionStationId: v || null })} options={opts(refs.stations)} allowEmpty={t('catalog.none')} />
             <Field label={t('catalog.products.costPrice')} value={d.cost} onChange={(cost) => set({ cost })} inputMode="numeric" />
           </div>
           <CheckboxGroup legend={t('catalog.allergens')} selected={d.allergenKeys} onChange={(allergenKeys) => set({ allergenKeys })}

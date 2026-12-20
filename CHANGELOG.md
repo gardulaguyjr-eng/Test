@@ -37,6 +37,25 @@ DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
   der CI-Schritt „OpenAPI aktuell“ war dadurch wirkungslos (die Aktualität prüfte weiterhin der Unit-Test ARC-005). `docs/api/openapi.json` neu erzeugt.
 - Behoben: Der Migrationstest erwartete fest zwei Migrationen; er zählt jetzt die vorhandenen Ordner.
 
+**Modul 2.3 – Tischplan, Produktionsstationen, Drucker** (abgeschlossen)
+- Migration `20261221000000_floor_stations` (additiv; 7 neue Tabellen, 2 neue optionale Spalten):
+  Bereiche, Tische, Tischkombinationen, Produktionsstationen, Drucker, Druckrouten;
+  `products.productionStationId`, `pos_layouts.areaId`. RLS, zusammengesetzte Fremdschlüssel (Tisch und
+  Bereich am selben Standort), Teilindizes für eindeutige Tisch- und Kombinationsnamen je Standort,
+  CHECK-Regeln für Plätze, Geometrie, Port, Papierbreite und Ersatzdrucker; kein Löschen.
+- API: 17 Endpunkte unter `/floor/*`, `/stations/*`, `/printers/*`; Tischplan wird in einer Transaktion mit
+  Version je Tisch gespeichert (alles oder nichts); Routen je Standort mit Ausnahme je Bereich;
+  Ersatzdrucker ohne Kreis; Archivsperren (Bereich mit Tischen, Tisch in Kombination, genutzter Drucker).
+- Katalog: Artikel → Produktionsstation (CAT-013), Preislisten und Tastenlayouts mit geprüften Bereichen.
+- Backoffice: grafischer Tischplan-Editor (SVG; Ziehen mit Maus/Finger, Pfeiltasten, Drehen mit R),
+  Bereiche, Tische, Kombinationen; Seite Stationen und Drucker mit Routen; Station im Artikelformular.
+- Seed: fiktiver Plan (Salle, Véranda, Terrasse mit 13 Tischen und 2 Kombinationen), Stationen
+  Küche/Bar/Dessert, drei Drucker im Dokumentationsnetz 192.0.2.0/24, Terrassen-Preisliste.
+- Tests: 26 API-Integrationstests (TST-044), 5 Datenbanktests, Matrix um 7 Routen mit `:id` erweitert,
+  E2E-Ablauf (Tisch per Tastatur verschieben und speichern, Tisch anlegen, Drucker und Route anlegen).
+- Behoben (vor Auslieferung, durch die Tests gefunden): Ein neuer Drucker mit Ersatzdrucker wurde
+  fälschlich als Kreis abgelehnt.
+
 ## 2026-12-19 – Phase 1: Fundament
 
 Nur Phase 1; keine Funktionen späterer Phasen. Alle Daten fiktiv (Testrestaurant „Bistro Démo“).

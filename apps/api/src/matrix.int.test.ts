@@ -45,6 +45,10 @@ beforeAll(async () => {
     taxClass: first(cb.taxClassIds), category: first(cb.categoryIds), course: first(cb.courseIds), label: first(cb.labelIds),
     modifierGroup: first(cb.modifierGroupIds), product: first(cb.productIds), priceList: first(cb.priceListIds), posLayout: cb.posLayoutId,
   });
+  const fb = B.floor!;
+  Object.assign(foreignIds, {
+    area: first(fb.areaIds), table: first(fb.tableIds), combination: first(fb.combinationIds), station: first(fb.stationIds), printer: first(fb.printerIds),
+  });
   foreignIds.taxRate = (await h.db.app.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.tenant_id', ${B.tenantId}, true)`;
     return tx.taxRate.findFirstOrThrow({ where: { taxClassId: foreignIds.taxClass } });
@@ -139,6 +143,13 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       'GET /catalog/price-lists/:id/items': undefined,
       'PUT /catalog/price-lists/:id/items': { version: 1, items: [] },
       'PATCH /catalog/pos-layouts/:id': { version: 1 },
+      'PATCH /floor/areas/:id': { version: 1 },
+      'PUT /floor/areas/:id/layout': { tables: [{ id: '00000000-0000-4000-8000-000000000000', version: 1, x: 0, y: 0, width: 80, height: 80, rotation: 0 }] },
+      'PATCH /floor/tables/:id': { version: 1 },
+      'PATCH /floor/combinations/:id': { version: 1 },
+      'PATCH /stations/:id': { version: 1 },
+      'PUT /stations/:id/routes': { version: 1, routes: [] },
+      'PATCH /printers/:id': { version: 1 },
       'GET /history/:resourceType/:id': undefined,
     };
     const idFor = (r: RouteDef): string => {
@@ -157,6 +168,11 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       if (p.startsWith('/catalog/products') || p.startsWith('/history')) return foreignIds.product!;
       if (p.startsWith('/catalog/price-lists')) return foreignIds.priceList!;
       if (p.startsWith('/catalog/pos-layouts')) return foreignIds.posLayout!;
+      if (p.startsWith('/floor/areas')) return foreignIds.area!;
+      if (p.startsWith('/floor/tables')) return foreignIds.table!;
+      if (p.startsWith('/floor/combinations')) return foreignIds.combination!;
+      if (p.startsWith('/stations')) return foreignIds.station!;
+      if (p.startsWith('/printers')) return foreignIds.printer!;
       throw new Error(`keine fremde ID für ${routeKey(r)}`);
     };
     const idRoutes = protectedRoutes().filter((r) => r.path.includes(':id'));

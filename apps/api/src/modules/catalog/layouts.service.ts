@@ -12,14 +12,15 @@ interface LayoutFields {
   name: string;
   locationId: string | null;
   deviceId: string | null;
+  areaId: string | null;
   pages: Page[];
 }
 
-const dto = (l: { id: string; name: string; locationId: string | null; deviceId: string | null; pages: unknown; archivedAt: Date | null; version: number }) => ({
-  id: l.id, name: l.name, locationId: l.locationId, deviceId: l.deviceId, pages: l.pages as Page[], archived: l.archivedAt !== null, version: l.version,
+const dto = (l: { id: string; name: string; locationId: string | null; deviceId: string | null; areaId: string | null; pages: unknown; archivedAt: Date | null; version: number }) => ({
+  id: l.id, name: l.name, locationId: l.locationId, deviceId: l.deviceId, areaId: l.areaId, pages: l.pages as Page[], archived: l.archivedAt !== null, version: l.version,
 });
 
-/** POS-Tastenlayout je Mandant, Standort oder Gerät (CAT-016). */
+/** POS-Tastenlayout je Mandant, Standort, Bereich oder Gerät (CAT-016). */
 @Injectable()
 export class PosLayoutsService {
   constructor(
@@ -34,6 +35,9 @@ export class PosLayoutsService {
     if (f.deviceId) {
       const d = await tx.device.findUnique({ where: { id: f.deviceId }, select: { type: true, status: true } });
       if (!d || d.type !== 'POS' || d.status !== 'ACTIVE') throw new ApiError(400, 'CATALOG_REFERENCE_INVALID');
+    }
+    if (f.areaId) {
+      await assertActive([f.areaId], (ids) => tx.area.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }));
     }
     for (const page of f.pages ?? []) {
       const cells = page.tiles.map((t) => `${t.row}:${t.col}`);

@@ -14,6 +14,8 @@ const NAV: { href: string; key: string; permission?: string | string[] }[] = [
   { href: 'catalog/modifiers', key: 'nav.modifiers', permission: 'product.edit' },
   { href: 'catalog/prices', key: 'nav.prices', permission: ['product.edit', 'price.edit'] },
   { href: 'catalog/tax', key: 'nav.tax', permission: ['settings.edit', 'product.edit', 'price.edit'] },
+  { href: 'floor/plan', key: 'nav.floor', permission: 'table.layout.edit' },
+  { href: 'floor/stations', key: 'nav.stations', permission: 'settings.edit' },
   { href: 'users', key: 'nav.users', permission: 'user.manage' },
   { href: 'roles', key: 'nav.roles', permission: 'role.manage' },
   { href: 'audit', key: 'nav.audit', permission: 'audit.view' },

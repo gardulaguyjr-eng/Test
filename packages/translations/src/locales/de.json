@@ -46,7 +46,13 @@
     "CATALOG_MENU_INVALID": "Die Zusammenstellung des Menüs ist ungültig.",
     "CATALOG_MODIFIER_GROUP_INVALID": "Die Modifiergruppe ist ungültig (Minimum, Maximum oder Optionen).",
     "TAX_RATE_OVERLAP": "Dieser Satz überschneidet sich mit einem bestehenden Satz derselben Klasse und Verkaufsart.",
-    "PRICE_LIST_DUPLICATE_ITEM": "Ein Artikel steht mehrfach in der Preisliste."
+    "PRICE_LIST_DUPLICATE_ITEM": "Ein Artikel steht mehrfach in der Preisliste.",
+    "TABLE_NAME_TAKEN": "Dieser Tisch- oder Kombinationsname ist an diesem Standort bereits vergeben.",
+    "TABLE_COMBINATION_INVALID": "Ungültige Kombination: mindestens zwei aktive Tische ohne Doppelung (oder Tisch wird noch in einer Kombination verwendet).",
+    "FLOOR_LOCATION_MISMATCH": "Die Elemente müssen zum selben Standort gehören.",
+    "STATION_ROUTE_INVALID": "Ungültige Druckroute (Drucker, Bereich oder doppelt) oder Drucker wird noch verwendet.",
+    "PRINTER_FALLBACK_INVALID": "Ungültiger Ersatzdrucker (gleicher Standort, aktiv, ohne Kreis).",
+    "AREA_NOT_EMPTY": "Der Bereich enthält noch aktive Tische."
   },
   "roles": {
     "title": "Rollen",
@@ -110,7 +116,9 @@
     "masterdata": "Kategorien",
     "modifiers": "Modifier",
     "prices": "Preise",
-    "tax": "Steuern"
+    "tax": "Steuern",
+    "floor": "Tischplan",
+    "stations": "Stationen und Drucker"
   },
   "overview": {
     "title": "Übersicht",
@@ -297,6 +305,109 @@
       "5": "Fr",
       "6": "Sa",
       "7": "So"
+    },
+    "station": "Produktionsstation"
+  },
+  "floor": {
+    "title": "Tischplan",
+    "location": "Standort",
+    "area": "Bereich",
+    "areas": "Bereiche",
+    "addArea": "Neuer Bereich",
+    "areaForm": "Bereich",
+    "areaType": "Typ",
+    "capacity": "Kapazität",
+    "capacityCheck": "{seats} Tischplätze / Kapazität {capacity}",
+    "weatherDependent": "Wetterabhängig",
+    "planWidth": "Planbreite",
+    "planHeight": "Planhöhe",
+    "editor": "Grafischer Editor",
+    "editorHelp": "Tische mit Maus oder Finger verschieben. Tastatur: Tab wählt einen Tisch, Pfeiltasten verschieben ihn (mit Umschalt fein), R dreht um 15°.",
+    "planLabel": "Plan des Bereichs",
+    "tableLabel": "Tisch {name}, {min} bis {max} Plätze, Position {x}/{y}",
+    "saveLayout": "Plan speichern",
+    "discard": "Verschiebungen verwerfen",
+    "unsaved": "{count} Tisch(e) verschoben, noch nicht gespeichert.",
+    "layoutSaved": "Plan gespeichert.",
+    "saveLayoutFirst": "Bitte zuerst die Verschiebungen speichern oder verwerfen.",
+    "tables": "Tische",
+    "addTable": "Neuer Tisch",
+    "tableForm": "Tisch",
+    "tableName": "Tischname",
+    "seats": "Plätze",
+    "seatsMin": "Mindestplätze",
+    "seatsMax": "Höchstplätze",
+    "shape": "Form",
+    "width": "Breite",
+    "height": "Höhe",
+    "rotation": "Drehung (°)",
+    "priority": "Priorität",
+    "attributes": "Merkmale",
+    "accessible": "Barrierefrei",
+    "strollerOk": "Kinderwagen möglich",
+    "onlineBookable": "Online buchbar",
+    "notOnline": "Nicht online buchbar",
+    "active": "Aktiv",
+    "combinations": "Tischkombinationen",
+    "addCombination": "Neue Kombination",
+    "combinationForm": "Tischkombination",
+    "areaTypes": {
+      "INDOOR": "Innen",
+      "VERANDA": "Veranda",
+      "TERRACE": "Terrasse",
+      "GARDEN": "Garten",
+      "OTHER": "Sonstiges"
+    },
+    "shapes": {
+      "ROUND": "Rund",
+      "SQUARE": "Quadratisch",
+      "RECTANGLE": "Rechteckig"
     }
+  },
+  "stations": {
+    "title": "Produktionsstationen und Drucker",
+    "printers": "Drucker",
+    "addPrinter": "Neuer Drucker",
+    "printerForm": "Drucker",
+    "printerHelp": "ESC/POS-Netzwerkdrucker mit fester IP-Adresse (oder DHCP-Reservierung). Keine automatische Suche.",
+    "host": "IP-Adresse oder Hostname",
+    "port": "Port",
+    "model": "Modell",
+    "codePage": "Zeichensatz",
+    "paperWidth": "Papierbreite",
+    "fallback": "Ersatzdrucker",
+    "address": "Adresse",
+    "printer": "Drucker",
+    "stations": "Produktionsstationen",
+    "addStation": "Neue Station",
+    "stationForm": "Produktionsstation",
+    "type": "Typ",
+    "output": "Ausgabe",
+    "ticketMode": "Bonart",
+    "routes": "Druckrouten",
+    "noRoutes": "Kein Drucker",
+    "editRoutes": "Routen bearbeiten",
+    "routesFor": "Druckrouten: {name}",
+    "routesHelp": "Eine Standardroute je Standort und bei Bedarf eine Ausnahme je Bereich (z. B. Terrassenbar).",
+    "addRoute": "Route hinzufügen",
+    "allAreas": "Alle Bereiche",
+    "types": {
+      "KITCHEN": "Küche",
+      "COLD": "Kalte Küche",
+      "BAR": "Bar",
+      "DESSERT": "Dessert",
+      "PASS": "Pass",
+      "OTHER": "Sonstige"
+    },
+    "outputs": {
+      "PRINTER": "Drucker",
+      "KDS": "Küchenmonitor",
+      "BOTH": "Drucker und Monitor"
+    },
+    "modes": {
+      "SINGLE": "Einzelbon",
+      "COLLECTIVE": "Sammelbon"
+    },
+    "paperMm": "{mm} mm"
   }
 }

@@ -210,6 +210,8 @@ const productFields = {
   barcode: barcodeSchema.nullable(),
   taxClassId: uuidSchema,
   defaultCourseId: uuidSchema.nullable(),
+  /** Produktionsstation für Küchenbon/KDS (CAT-013); null = kein Bon */
+  productionStationId: uuidSchema.nullable(),
   allergenKeys: z.array(allergenKeySchema).max(14),
   labelKeys: z.array(catalogKeySchema).max(20),
   costPriceCents: centsSchema.nullable(),
@@ -226,6 +228,7 @@ export const createProductRequestSchema = z.strictObject({
   description: productFields.description.default(null),
   barcode: productFields.barcode.default(null),
   defaultCourseId: productFields.defaultCourseId.default(null),
+  productionStationId: productFields.productionStationId.default(null),
   allergenKeys: productFields.allergenKeys.default([]),
   labelKeys: productFields.labelKeys.default([]),
   costPriceCents: productFields.costPriceCents.default(null),
@@ -269,6 +272,7 @@ export const productDtoSchema = z.object({
   barcode: z.string().nullable(),
   taxClassId: uuidSchema,
   defaultCourseId: uuidSchema.nullable(),
+  productionStationId: uuidSchema.nullable(),
   allergenKeys: z.array(allergenKeySchema),
   labelKeys: z.array(z.string()),
   costPriceCents: z.int().nullable(),
@@ -379,6 +383,7 @@ export const createPosLayoutRequestSchema = z.strictObject({
   name: z.string().trim().min(1).max(80),
   locationId: uuidSchema.nullable().default(null),
   deviceId: uuidSchema.nullable().default(null),
+  areaId: uuidSchema.nullable().default(null),
   pages: z.array(posPageSchema).min(1).max(20),
 });
 export const updatePosLayoutRequestSchema = z.strictObject({
@@ -386,6 +391,7 @@ export const updatePosLayoutRequestSchema = z.strictObject({
   name: z.string().trim().min(1).max(80).optional(),
   locationId: uuidSchema.nullable().optional(),
   deviceId: uuidSchema.nullable().optional(),
+  areaId: uuidSchema.nullable().optional(),
   pages: z.array(posPageSchema).min(1).max(20).optional(),
   archived,
 });
@@ -394,6 +400,7 @@ export const posLayoutDtoSchema = z.object({
   name: z.string(),
   locationId: uuidSchema.nullable(),
   deviceId: uuidSchema.nullable(),
+  areaId: uuidSchema.nullable(),
   pages: z.array(posPageSchema),
   archived: z.boolean(),
   version: z.int(),
@@ -412,6 +419,11 @@ export const HISTORY_RESOURCE_TYPES = [
   'product',
   'price_list',
   'pos_layout',
+  'area',
+  'table',
+  'table_combination',
+  'production_station',
+  'printer',
 ] as const;
 export const historyParamsSchema = z.strictObject({ resourceType: z.enum(HISTORY_RESOURCE_TYPES), id: uuidSchema });
 export const historyListSchema = z.object({ items: z.array(auditEntryDtoSchema) });

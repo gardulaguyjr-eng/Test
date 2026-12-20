@@ -37,6 +37,7 @@ export interface ProductFields {
   barcode: string | null;
   taxClassId: string;
   defaultCourseId: string | null;
+  productionStationId: string | null;
   allergenKeys: string[];
   labelKeys: string[];
   costPriceCents: number | null;
@@ -67,6 +68,7 @@ function toDto(p: ProductRow) {
     barcode: p.barcode,
     taxClassId: p.taxClassId,
     defaultCourseId: p.defaultCourseId,
+    productionStationId: p.productionStationId,
     allergenKeys: p.allergenKeys as never,
     labelKeys: p.labelKeys,
     costPriceCents: p.costPriceCents,
@@ -145,6 +147,7 @@ export class ProductsService {
     await active((ids) => tx.category.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }))([f.categoryId]);
     await active((ids) => tx.taxClass.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }))([f.taxClassId]);
     await active((ids) => tx.course.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }))([f.defaultCourseId, ...(f.menu?.slots.map((s) => s.courseId) ?? [])]);
+    await active((ids) => tx.productionStation.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }))([f.productionStationId]);
     await active((ids) => tx.modifierGroup.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } }))(f.modifierGroupIds);
     if (new Set(f.modifierGroupIds).size !== f.modifierGroupIds.length) throw new ApiError(400, 'CATALOG_REFERENCE_INVALID');
     if (f.labelKeys.length > 0) {
@@ -184,6 +187,7 @@ export class ProductsService {
       ...(f.barcode !== undefined ? { barcode: f.barcode } : {}),
       ...(f.taxClassId !== undefined ? { taxClassId: f.taxClassId } : {}),
       ...(f.defaultCourseId !== undefined ? { defaultCourseId: f.defaultCourseId } : {}),
+      ...(f.productionStationId !== undefined ? { productionStationId: f.productionStationId } : {}),
       ...(f.allergenKeys !== undefined ? { allergenKeys: f.allergenKeys } : {}),
       ...(f.labelKeys !== undefined ? { labelKeys: f.labelKeys } : {}),
       ...(f.costPriceCents !== undefined ? { costPriceCents: f.costPriceCents } : {}),

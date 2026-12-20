@@ -321,6 +321,48 @@ describe('[CAT-009] [TAX-001] [SEC-014] [SEC-024] Katalog in der Datenbank', () 
   });
 });
 
+describe('[TBL-001] [TBL-002] [PRT-006] [SEC-024] Tischplan und Stationen in der Datenbank', () => {
+  const fl = () => A.floor!;
+  it('[OPS-011] Seed legt fiktive Bereiche, Tische, Stationen und Drucker im Dokumentationsnetz an', async () => {
+    expect(Object.keys(fl().areaIds)).toEqual(['HALL', 'VERANDA', 'TERRACE']);
+    expect(Object.keys(B.floor!.areaIds)).toHaveLength(1);
+    const hosts = await withTenant(db.app, A.tenantId, (tx) => tx.printer.findMany({ select: { host: true } }));
+    for (const p of hosts) expect(p.host).toMatch(/^192\.0\.2\./);
+  });
+
+  it('[SEC-024] Tische eines fremden Mandanten sind unsichtbar und nicht kombinierbar', async () => {
+    const foreignTable = Object.values(B.floor!.tableIds)[0]!;
+    expect(await withTenant(db.app, A.tenantId, (tx) => tx.diningTable.findUnique({ where: { id: foreignTable } }))).toBeNull();
+    await expect(
+      withTenant(db.app, A.tenantId, (tx) => tx.tableCombinationTable.create({ data: { tenantId: A.tenantId, combinationId: fl().combinationIds['4+5']!, tableId: foreignTable } })),
+    ).rejects.toThrow();
+  });
+
+  it('[TBL-002] Fremdschlüssel: Tisch und Bereich müssen am selben Standort liegen', async () => {
+    const other = await db.system.location.create({ data: { tenantId: A.tenantId, name: 'Zweitstandort (fiktiv)', timezone: 'Europe/Luxembourg' } });
+    await expect(
+      withTenant(db.app, A.tenantId, (tx) =>
+        tx.diningTable.create({ data: { tenantId: A.tenantId, locationId: other.id, areaId: fl().areaIds.HALL!, name: 'X1', seatsMin: 1, seatsMax: 2, shape: 'ROUND', x: 0, y: 0, width: 80, height: 80 } }),
+      ),
+    ).rejects.toThrow();
+  });
+
+  it('[TBL-002] [PRT-005] CHECK-Regeln: Platzspanne, Geometrie, Papierbreite, eigener Ersatzdrucker', async () => {
+    const q = (sql: string) => withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(sql));
+    await expect(q(`UPDATE tables SET "seatsMin" = 5, "seatsMax" = 2`)).rejects.toThrow(/tables_seats/);
+    await expect(q(`UPDATE tables SET "rotation" = 360`)).rejects.toThrow(/tables_geometry/);
+    await expect(q(`UPDATE printers SET "paperWidthMm" = 70`)).rejects.toThrow(/printers_paper_width/);
+    await expect(q(`UPDATE printers SET "fallbackPrinterId" = id`)).rejects.toThrow(/printers_not_own_fallback/);
+  });
+
+  it('[DB-011] [SEC-014] Stammdaten nicht löschbar; Systemrolle ohne Zugriff, Berichtsrolle nur lesend', async () => {
+    await expect(withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(`DELETE FROM tables`))).rejects.toThrow(/permission denied/);
+    await expect(withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(`DELETE FROM printers`))).rejects.toThrow(/permission denied/);
+    await expect(db.system.diningTable.count()).rejects.toThrow();
+    await expect(db.report.$executeRawUnsafe(`UPDATE areas SET capacity = capacity`)).rejects.toThrow(/permission denied/);
+  });
+});
+
 describe('[TST-008] [DB-010] Migrationen', () => {
   function tempConfig(migrations: string[], extra?: { name: string; sql: string }): string {
     const dir = mkdtempSync(join(tmpdir(), 'boho-mig-'));
