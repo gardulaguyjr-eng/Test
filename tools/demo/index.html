@@ -204,7 +204,7 @@ const MODULES = [
   ['3.2', 'Zahlungs- und Kassenlogik', 'done', 'Rückgeld, Trinkgeld, Kassenbestand'],
   ['3.3', 'Belege und Bargeld auf der Bridge', 'done', 'Beleg, Gutschrift, Kassenabschluss'],
   ['3.4', 'Finanzdaten in der Cloud, Lückencheck', 'done', ''],
-  ['3.5', 'Kartenzahlung (Simulator)', 'next', ''],
+  ['3.5', 'Kartenzahlung (Simulator)', 'done', 'Karte am Terminal: bezahlt, abgelehnt, Antwort verloren'],
   ['3.6', 'Gutscheine', 'next', ''],
   ['3.7', 'Anzahlungen', 'next', ''],
   ['3.8', 'Firmenrechnungen, PDF, E-Mail', 'next', ''],
@@ -213,7 +213,7 @@ const MODULES = [
   ['3.11', 'Oberflächen für Kasse und Backoffice', 'next', ''],
   ['3.12', 'Fiskal-Schnittstelle, Abnahme', 'next', ''],
 ];
-const TESTS = { total: '726', ci: 'grün' };
+const TESTS = { total: '838', ci: 'grün' };
 
 // ------------------------------------------------------------------ Fiktive Stammdaten
 const B = window.Boho;
@@ -266,12 +266,13 @@ const LABEL = {
   'order.open': 'Tisch geöffnet', 'order.addLine': 'Artikel', 'order.removeLine': 'Artikel entfernt', 'order.send': 'An Küche/Bar gesendet', 'order.voidLine': 'Storno',
   'bill.open': 'Rechnung begonnen', 'bill.cancel': 'Rechnung verworfen', 'bill.provisional': 'Zwischenrechnung', 'payment.add': 'Zahlung', 'bill.issue': 'Beleg ausgestellt',
   'order.close': 'Tisch geschlossen', 'invoice.credit': 'Gutschrift', 'invoice.duplicate': 'Duplikat', 'cash.open': 'Kasse geöffnet', 'cash.movement': 'Kassenbewegung',
-  'cash.close': 'Kasse abgeschlossen', 'table.setStatus': 'Tischstatus',
+  'cash.close': 'Kasse abgeschlossen', 'table.setStatus': 'Tischstatus', 'payment.card.start': 'Kartenzahlung gestartet', 'payment.card.status': 'Kartenstatus (Bridge)',
 };
 const ERR = {
   FORBIDDEN: 'Keine Berechtigung für diese Aktion', CASH_SESSION_REQUIRED: 'Keine offene Kassensitzung', CASH_INSUFFICIENT: 'Nicht genug Bargeld in der Kasse',
   BILL_NOT_COVERED: 'Rechnung ist noch nicht bezahlt', ORDER_NOT_SETTLED: 'Es ist noch ein Betrag offen', ORDER_IN_BILLING: 'Position ist in einer offenen Rechnung',
   VALIDATION: 'Ungültige Eingabe', TABLE_OCCUPIED: 'Tisch ist belegt', CASH_SESSION_OPEN: 'Kasse ist bereits geöffnet', REASON_REQUIRED: 'Begründung fehlt',
+  PAYMENT_IN_PROGRESS: 'Eine Kartenzahlung läuft bereits', PAYMENT_STATUS_STALE: 'Veralteter Kartenstatus ignoriert', PAYMENT_NOT_ALLOWED: 'Zahlung hier nicht möglich',
   ORDER_HAS_SENT_LINES: 'Bereits gesendete Positionen: bitte stornieren', BILL_EXISTS: 'Rechnung besteht schon', LINE_NOT_SENT: 'Position ist noch nicht gesendet',
 };
 function run(command, o = {}) {
@@ -280,8 +281,9 @@ function run(command, o = {}) {
   try { r = B.applyCommand(st, env, { actor: AUTH[ui.role] }); }
   catch (e) { r = { ok: false, error: { code: 'VALIDATION', details: { message: String(e.message || e) } } }; }
   if (!r.ok) {
-    journal.unshift({ seq: '–', label: LABEL[command.type] || command.type, bad: r.error.code });
-    toast(`Abgelehnt: ${ERR[r.error.code] || r.error.code}`, true);
+    journal.unshift({ seq: '–', label: LABEL[command.type] || command.type, bad: r.error.details?.domainCode || r.error.code });
+    const code = r.error.details?.domainCode || r.error.code;
+    toast(`Abgelehnt: ${ERR[code] || code}`, true);
     render();
     return null;
   }
@@ -377,10 +379,13 @@ function renderOrder() {
   let pay = '';
   if (bill) {
     const cov = B.billCoverage(bill);
+    const card = bill.payments.find((p) => p.method === 'CARD' && ['CREATED', 'PENDING', 'UNKNOWN'].includes(p.status));
+    const failedCard = !card ? bill.payments.filter((p) => p.method === 'CARD').at(-1) : null;
     pay = `<div class="bill"><b>Rechnung ${bill.splitPart ? `${bill.splitPart.index} von ${bill.splitPart.of}` : ''}: zu zahlen ${money(cov.payableCents)}</b>
       <div class="two" style="margin-top:8px"><div><label for="given">Gegeben in €</label><input id="given" inputmode="decimal" value="${esc(ui.given)}" placeholder="${esc((cov.payableCents / 100).toFixed(2).replace('.', ','))}"></div>
       <div><label for="tip">Trinkgeld in €</label><input id="tip" inputmode="decimal" value="${esc(ui.tip)}" placeholder="0"></div></div>
-      <div class="actions" style="margin-top:8px"><button class="primary" id="pay-cash">Bar kassieren</button><button id="pay-card">Karte (separates Terminal)</button><button id="bill-cancel">Verwerfen</button></div></div>`;
+      ${card ? terminalBox(card) : `<div class="actions" style="margin-top:8px"><button class="primary" id="pay-cash">Bar kassieren</button><button class="primary" id="pay-terminal">Karte am Terminal</button><button id="pay-card">Karte (separates Terminal)</button><button id="bill-cancel">Verwerfen</button></div>`}
+      ${failedCard ? `<p class="note">Letzter Kartenversuch: ${esc(CARD_LABEL[failedCard.status])}. Neu versuchen oder anders zahlen.</p>` : ''}</div>`;
   } else if (o.lines.length && !bs.fullyBilled) {
     pay = `<h3>Bezahlen</h3><div class="seg" role="group" aria-label="Teilen"><button data-split="ALL" aria-pressed="${ui.split === 'ALL'}">Alles</button><button data-split="EQUAL" aria-pressed="${ui.split === 'EQUAL'}">Gleichmäßig</button></div>
       ${ui.split === 'EQUAL' ? `<div style="margin-top:8px;max-width:200px"><label for="parts">Personen</label><input id="parts" type="number" min="2" max="12" value="${ui.parts}"></div>` : ''}
@@ -393,6 +398,12 @@ function renderOrder() {
     ${issued ? `<p class="note">Bezahlt: ${issued} Beleg(e). Offen: ${money(bs.openCents)}</p>` : ''}
     <div class="actions"><button class="dark" id="send" ${unsent ? '' : 'disabled'}>An Küche/Bar senden${unsent ? ` (${unsent})` : ''}</button>
     ${bs.fullyBilled && o.lines.length ? '<button class="primary" id="order-close">Tisch schließen</button>' : ''}</div>${pay}`;
+}
+const CARD_LABEL = { CREATED: 'wird an das Terminal gesendet', PENDING: 'wartet – Gast hält die Karte vor', UNKNOWN: 'Ausgang unklar – wird nachgefragt', SUCCEEDED: 'bezahlt', FAILED: 'abgelehnt', CANCELLED: 'abgebrochen' };
+function terminalBox(p) {
+  return `<div class="bill" role="status" aria-live="polite" style="margin-top:8px"><b>Terminal SIM-TERM-1: ${money(p.amountCents)}</b><p class="note">${esc(CARD_LABEL[p.status])}</p>
+    <p class="note">Simulator: Hier spielen Sie, was am Terminal passiert. Im Restaurant meldet das der Zahlungsanbieter über die Bridge.</p>
+    <div class="actions"><button class="primary" data-card="SUCCEEDED">Karte bezahlt</button><button data-card="FAILED">Abgelehnt</button>${p.status !== 'UNKNOWN' ? '<button data-card="UNKNOWN">Antwort geht verloren</button>' : ''}<button data-card="CANCELLED">Abbrechen</button></div></div>`;
 }
 function renderProducts() {
   $('cats').innerHTML = CATS.map(([id, name]) => `<button data-cat="${id}" aria-pressed="${ui.cat === id}">${name}</button>`).join('');
@@ -446,6 +457,18 @@ document.addEventListener('click', (ev) => {
     return;
   }
   if (el.dataset.remove) { run({ type: 'order.removeLine', orderId: o.orderId, lineId: el.dataset.remove }); return; }
+  if (el.dataset.card) {
+    const bill = openBillOf(o.orderId);
+    const p = bill && bill.payments.find((x) => x.method === 'CARD' && ['CREATED', 'PENDING', 'UNKNOWN'].includes(x.status));
+    if (!p) return;
+    const next = el.dataset.card;
+    const source = p.status === 'UNKNOWN' ? 'POLL' : next === 'CANCELLED' ? 'BRIDGE' : 'WEBHOOK';
+    const fact = { status: next, source, providerPaymentId: 'sim_' + p.paymentId.slice(0, 6), tipCents: null, reference: next === 'SUCCEEDED' ? 'SIM-' + p.paymentId.slice(0, 6).toUpperCase() : null, failureCode: next === 'FAILED' ? 'DECLINED' : next === 'CANCELLED' ? 'CANCELLED' : next === 'UNKNOWN' ? 'NO_RESPONSE' : null };
+    if (!run({ type: 'payment.card.status', paymentId: p.paymentId }, { stamp: { cardStatus: fact }, info: CARD_LABEL[next] })) return;
+    if (next === 'UNKNOWN') toast('Antwort verloren: Die Bridge fragt nach. Keine zweite Belastung.');
+    if (next === 'SUCCEEDED') run({ type: 'bill.issue', billId: bill.billId, invoiceId: uid(), customer: null });
+    return;
+  }
   if (el.dataset.void) { run({ type: 'order.voidLine', orderId: o.orderId, lineId: el.dataset.void, quantity: 1, reason: 'Demo: Gast hat abbestellt' }); return; }
   switch (el.id) {
     case 'order-open': run({ type: 'order.open', orderId: uid(), serviceType: 'TABLE', tableIds: [ui.table], guestCount: Math.max(1, Number($('guests').value) || 2), customerName: null, pickupAt: null }); break;
@@ -475,6 +498,18 @@ document.addEventListener('click', (ev) => {
       if (p.changeCents > 0) toast(`Rückgeld: ${money(p.changeCents)}`);
       ui.given = ''; ui.tip = '';
       run({ type: 'bill.issue', billId: bill.billId, invoiceId: uid(), customer: null });
+      break;
+    }
+    case 'pay-terminal': {
+      const bill = openBillOf(o.orderId); const payable = B.billCoverage(bill).payableCents;
+      const tip = euroToCents($('tip').value || '0');
+      if (tip === null) { toast('Bitte Beträge wie 2,50 eingeben', true); return; }
+      if (ui.training) { toast('Im Schulungsmodus wird keine Karte belastet', true); return; }
+      const paymentId = uid();
+      if (!run({ type: 'payment.card.start', billId: bill.billId, paymentId, amountCents: payable, tipCents: tip }, { stamp: { card: { terminalId: 'SIM-TERM-1' } }, info: 'Terminal' })) return;
+      ui.tip = '';
+      // die Bridge gibt die Zahlung an die Cloud, der Anbieter meldet „wartet“
+      run({ type: 'payment.card.status', paymentId }, { stamp: { cardStatus: { status: 'PENDING', source: 'BRIDGE', providerPaymentId: 'sim_' + paymentId.slice(0, 6), tipCents: null, reference: null, failureCode: null } }, info: 'wartet' });
       break;
     }
     case 'order-close': run({ type: 'order.close', orderId: o.orderId }); break;
