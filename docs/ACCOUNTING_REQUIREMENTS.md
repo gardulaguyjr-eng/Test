@@ -45,8 +45,8 @@ werden vom Betreiber und seinem Fiduciaire bestätigt. Dieses Dokument enthält
 | TAX-001 | MUST | Steuerklassen und Steuersätze mit Gültigkeitszeitraum nur über Konfiguration; kein Steuersatz im Code. | 2 |
 | TAX-002 | MUST | Ermittlung des Satzes aus Steuerklasse des Artikels, Verkaufsart (vor Ort / Take-away) und Leistungsdatum. | 2 |
 | TAX-003 | MUST | Bruttopreise sind führend; Netto und Steuer werden berechnet. | 2 |
-| TAX-004 | MUST | Rundungsregel konfigurierbar: je Beleg und Steuersatz (Vorschlag) oder je Position (Q-LEG-04). | 3 |
-| TAX-005 | MUST | Menüs/Combos mit Bestandteilen unterschiedlicher Steuersätze: Aufteilung des Menüpreises nach konfigurierbarem Verfahren (Vorschlag: anteilig nach Einzelpreisen der Bestandteile; Q-LEG-13). | 2/3 |
+| TAX-004 | MUST | Rundungsregel konfigurierbar: je Beleg und Steuersatz (Standard, bestätigt durch Fiduciaire, DEC-063) oder je Position (Q-LEG-04). | 3 |
+| TAX-005 | MUST | Menüs/Combos mit Bestandteilen unterschiedlicher Steuersätze: Aufteilung des Menüpreises nach konfigurierbarem Verfahren (Standard: anteilig nach Einzelpreisen der Bestandteile, bestätigt durch Fiduciaire, DEC-063; Q-LEG-13). | 2/3 |
 | TAX-006 | MUST | Steuerzusammenfassung je Beleg (Satz, Netto, Steuer, Brutto) und je Geschäftstag. | 3 |
 | TAX-007 | MUST | Steuerexport je Zeitraum (CSV) als Teil von ACC-001. | 3 |
 | TAX-008 | MUST | Nicht steuerbare bzw. besonders zu behandelnde Vorgänge konfigurierbar: Gutscheinverkauf (Einzweck/Mehrzweck), Anzahlungen, Trinkgeld (Q-LEG-03, Q-LEG-08). | 3 |
@@ -96,10 +96,10 @@ werden vom Betreiber und seinem Fiduciaire bestätigt. Dieses Dokument enthält
 | Fiskalisierung | Pflicht zu zertifizierter Kasse in Luxemburg zum Startzeitpunkt? | Q-LEG-01 |
 | Pflichtangaben | Inhalt von Kassenbeleg und Rechnung | Q-LEG-02 |
 | Steuerzuordnung | Sätze für Speisen vor Ort, Take-away, Getränke, Gutscheine, Raummiete | Q-LEG-03 |
-| Rundung | je Beleg/Satz oder je Position | Q-LEG-04 |
+| Rundung | je Beleg/Satz (bestätigt, DEC-063) | Q-LEG-04 |
 | Nummernkreise | Struktur, Notfallablauf ohne Nummer | Q-LEG-05 |
 | Aufbewahrung | Fristen je Datenart | Q-LEG-06 |
 | E-Rechnung | Pflicht für Firmenkunden? | Q-LEG-07 |
 | Trinkgeld | steuerliche Behandlung | Q-LEG-08 |
 | Teilung nach Betrag | Steueraufteilung | Q-LEG-12 |
-| Menüs mit Mischsätzen | Aufteilungsverfahren | Q-LEG-13 |
+| Menüs mit Mischsätzen | anteilig nach Einzelpreisen (bestätigt, DEC-063) | Q-LEG-13 |

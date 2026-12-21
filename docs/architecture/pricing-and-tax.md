@@ -38,7 +38,7 @@ Satz = f(Steuerklasse, Verkaufsart, Leistungsdatum). Eine Regel für die konkret
 vor `ANY`. Keine passende Regel → `TAX_RATE_MISSING`; zwei gleichrangige → `TAX_RATE_AMBIGUOUS`.
 `findOverlappingTaxRules` prüft Überschneidungen schon beim Speichern im Backoffice.
 
-Steuerzusammenfassung: `PER_RATE` (Brutto je Satz summieren, einmal zerlegen; Vorschlag Q-LEG-04) oder
+Steuerzusammenfassung: `PER_RATE` (Brutto je Satz summieren, einmal zerlegen; Standard, bestätigt durch Fiduciaire, DEC-063) oder
 `PER_LINE`. Beispiel 3 × 2,50 € bei 17 %: `PER_RATE` 1,09 € Steuer, `PER_LINE` 1,08 €. Die Festlegung trifft
 der Fiduciaire vor Phase 3.
 
@@ -59,7 +59,7 @@ damit die Steueraufteilung je Satz stimmt.
 ## Menüs (CAT-006, POS-013, TAX-005)
 
 Preisregel `FIXED` oder `SUM_OF_COMPONENTS` (± Anpassung), jeweils plus Slot-Aufpreise und Modifier der
-Bestandteile. Steueraufteilung (DEC-054, vorläufig bis Q-LEG-13): `PROPORTIONAL_REFERENCE_PRICE` verteilt
+Bestandteile. Steueraufteilung (DEC-054, bestätigt durch Fiduciaire in DEC-063): `PROPORTIONAL_REFERENCE_PRICE` verteilt
 den Menüpreis anteilig nach den Einzelpreisen der Bestandteile auf deren Steuerklassen; Alternative
 `MENU_TAX_CLASS`. Haben alle Bestandteile keinen Einzelpreis, gilt die Klasse des Menüartikels.
 

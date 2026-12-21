@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 2026-12-21 – Entscheidung Steuerrundung und Menüaufteilung
+
+- DEC-063: Der Fiduciaire bestätigt die Vorschläge zu Q-LEG-04 (Steuerrundung je Beleg und Steuersatz) und
+  Q-LEG-13 (Menüpreise anteilig nach Einzelpreisen). Keine Codeänderung nötig: beide Verfahren sind bereits
+  die Standardwerte in `packages/domain`. Dokumentation angepasst (ACCOUNTING_REQUIREMENTS, OPEN_QUESTIONS,
+  architecture/pricing-and-tax).
+
 ## 2026-12-20 – Phase 2 (umgesetzt, Abnahme ausstehend)
 
 Arbeitsplan: `docs/plans/PHASE2_PLAN.md`. Entscheidungen DEC-052 (POS als PWA, Ordner `apps/pos-web`),

@@ -21,7 +21,7 @@ Beantwortete Fragen werden mit Datum, Antwort und ggf. DEC-Verweis ergänzt, nie
 | Q-LEG-01 (F-LEG-1) | Besteht zum geplanten Start in Luxemburg eine Pflicht zu einer zertifizierten/fiskalisierten Kasse, oder ist sie angekündigt? | Schriftliche Auskunft Fiduciaire; `FiscalAdapter` ist vorgesehen (ARC-015). | Phase 3 | offen |
 | Q-LEG-02 (F-LEG-2) | Pflichtangaben auf Kassenbeleg und Rechnung; ab welchem Betrag/für wen eine vollständige Rechnung? | Fiduciaire liefert Musterbeleg. | Phase 3 | offen |
 | Q-LEG-03 (F-LEG-3) | Steuersatz-Zuordnung: Speisen vor Ort, Take-away, alkoholfreie und alkoholische Getränke, Gutscheine (Einzweck/Mehrzweck), Anzahlungen, Raummiete, Eventpauschalen. | Fiduciaire liefert Tabelle; nur Konfiguration. | Phase 2 (Klassen), 3 (Sätze) | offen |
-| Q-LEG-04 (F-LEG-4) | Steuerrundung je Beleg und Satz oder je Position? | je Beleg und Satz | Phase 3 | offen |
+| Q-LEG-04 (F-LEG-4) | Steuerrundung je Beleg und Satz oder je Position? | je Beleg und Satz | Phase 3 | beantwortet: je Beleg und Satz (Fiduciaire, DEC-063) |
 | Q-LEG-05 (F-LEG-5) | Struktur der Nummernkreise (je Standort und Belegart?). Ist der Notfallablauf bei Bridge-Ausfall (Papierquittung, Beleg mit Nummer erst nach Wiederherstellung, OFF-015) zulässig? | Kreis je Standort/Belegart; Notfall nur nach Freigabe | Phase 3 / 7 | offen |
 | Q-LEG-06 (F-LEG-6) | Aufbewahrungsfristen für Belege, Kassenberichte, Audit-Log, Gästedaten, Reservierungen, Backups. | Buchhaltung 10 Jahre (zu bestätigen); Gäste 24 Monate Inaktivität | Phase 1 (Backup-Aufbewahrung), 4 | offen |
 | Q-LEG-07 (F-LEG-7) | Ist eine strukturierte E-Rechnung für Firmenkunden nötig oder absehbar? | zunächst PDF | Phase 8 | offen |
@@ -30,7 +30,7 @@ Beantwortete Fragen werden mit Datum, Antwort und ggf. DEC-Verweis ergänzt, nie
 | Q-LEG-10 (F-LEG-10) | Gibt es einen Datenschutzberater, eine Datenschutzerklärung, ein Verarbeitungsverzeichnis? Rechtsgrundlage für Bewertungsanfragen und Gesundheitsdaten im Widget? | Bestehendes prüfen lassen | Phase 4 | offen |
 | Q-LEG-11 (F-LEG-11) | Firmenname, Rechtsform, Adresse, MwSt.-Nummer, RCS-Nummer für Belege. | – | Phase 3 | offen |
 | Q-LEG-12 (neu) | Beim Teilen nach frei gewähltem Betrag: Ist die anteilige Steueraufteilung je Satz zulässig? Ein Beleg pro Teilrechnung oder pro Zahlung? | anteilig; ein Beleg pro Teilrechnung | Phase 3 | offen |
-| Q-LEG-13 (neu) | Menüs mit Bestandteilen unterschiedlicher Steuersätze (z. B. Menü inkl. Wein): Aufteilungsverfahren? | anteilig nach Einzelpreisen | Phase 2 | vorläufig übernommen (DEC-054), Bestätigung Fiduciaire offen |
+| Q-LEG-13 (neu) | Menüs mit Bestandteilen unterschiedlicher Steuersätze (z. B. Menü inkl. Wein): Aufteilungsverfahren? | anteilig nach Einzelpreisen | Phase 2 | beantwortet: anteilig nach Einzelpreisen (Fiduciaire, DEC-063) |
 
 ## B. Zahlungen
 
