@@ -17,6 +17,7 @@ import { FILE_SCANNER, OBJECT_STORAGE } from './infra/tokens.js';
 import { AdminControllers, AdminServices } from './modules/admin/index.js';
 import { CatalogControllers, CatalogServices } from './modules/catalog/index.js';
 import { FloorControllers, FloorServices } from './modules/floor/index.js';
+import { FinanceControllers, FinanceServices } from './modules/finance/index.js';
 import { FilesControllers, FilesServices } from './modules/files/index.js';
 import { SyncControllers, SyncServices } from './modules/sync/index.js';
 import { AuthController } from './modules/auth/auth.controller.js';
@@ -44,7 +45,7 @@ export class AppModule {
     const withConfig = <T>(cls: new (c: AppConfig) => T): Provider => ({ provide: cls, useFactory: (c: AppConfig) => new cls(c), inject: [APP_CONFIG] });
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, DevicesController, ...AdminControllers, ...CatalogControllers, ...FloorControllers, ...FilesControllers, ...SyncControllers],
+      controllers: [HealthController, AuthController, DevicesController, ...AdminControllers, ...CatalogControllers, ...FloorControllers, ...FilesControllers, ...SyncControllers, ...FinanceControllers],
       providers: [
         configProvider,
         withConfig(DatabaseService),
@@ -65,6 +66,7 @@ export class AppModule {
         ...AdminServices,
         ...CatalogServices,
         ...FloorServices,
+        ...FinanceServices,
         ...FilesServices,
         ...SyncServices,
         { provide: APP_GUARD, useClass: AuthGuard },

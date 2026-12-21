@@ -40,6 +40,19 @@
   `GET orders/:id/invoices`.
 - Übersetzungen `print.receipt.*` (FR/DE/EN). Tests TST-056…058. Neue Einschränkungen K-53…K-58.
 
+**Modul 3.4 – Finanzdaten in der Cloud** (abgeschlossen)
+- Migration `20261224000000_finance` (nur hinzufügend; Prüfregel `orders_status` um CLOSED erweitert):
+  `number_sequences`, `cash_registers`, `invoices`, `payments`, `payment_status_changes`, `refunds`,
+  `cash_session_events`, `cash_movements`; Finanztabellen append-only per Trigger und Rechten, RLS.
+- Abgleich: Belege, Zahlungen, Statuswechsel, Erstattungen, Kassensitzungen und -bewegungen werden je
+  Journal-Eintrag abgeleitet und idempotent gespeichert.
+- Stammdatenexport mit Abschnitt `finance` (Steuersätze, Rundung, Aussteller, Nummernkreise, Kassen,
+  Schulungsgeräte, Tisch nach Abschluss, Geschäftstagbeginn, Belegsprache); neue Einstellungen `finance.*`.
+- API: `GET/POST/PATCH /finance/registers`, `GET/POST /finance/sequences`, `GET /finance/invoices`,
+  `GET /finance/invoices/:id`, `GET /finance/integrity`. Täglicher Lückencheck im Worker (04:37 Ortszeit).
+- Seed: fiktive Nummernkreise T/F/G, fiktiver Aussteller, Kasse am Bardrucker. Test TST-059; K-57 behoben,
+  neue Einschränkungen K-59, K-60.
+
 ## 2026-12-21 – Entscheidung Steuerrundung und Menüaufteilung
 
 - DEC-063: Der Fiduciaire bestätigt die Vorschläge zu Q-LEG-04 (Steuerrundung je Beleg und Steuersatz) und

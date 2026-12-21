@@ -9,6 +9,7 @@ import { ApiError, notFound } from '../../common/api-error.js';
 import { actorOf, type RequestContext } from '../../common/context.js';
 import { AuditService } from '../../infra/audit.service.js';
 import { DatabaseService } from '../../infra/database.service.js';
+import { collectFinanceRows, emptyFinanceRows, writeFinanceRows } from './finance.projection.js';
 import { buildMasterDataContent, contentHash } from './masterdata.builder.js';
 
 type PushInput = z.infer<typeof syncPushRequestSchema>;
@@ -153,7 +154,12 @@ export class SyncService {
       meta.set(e.locationSeq, { deviceIssuedAt: e.deviceIssuedAt, acceptedAt: e.acceptedAt });
     }
     const applied: { entry: JournalEntry; events: DomainEvent[] }[] = [];
-    let ack = receiveBatch(journal, { locationId, fromSeq: batch.fromSeq, entries }, (entry, events) => applied.push({ entry, events }));
+    // Finanzzeilen je Eintrag aus dem Zustand direkt nach diesem Eintrag (Modul 3.4)
+    const finance = emptyFinanceRows();
+    let ack = receiveBatch(journal, { locationId, fromSeq: batch.fromSeq, entries }, (entry, events) => {
+      applied.push({ entry, events });
+      collectFinanceRows(finance, { tenantId, locationId }, journal.state, entry, events, meta.get(entry.locationSeq)!.acceptedAt);
+    });
     if (ack.status === 'ok' && invalid && invalid.atSeq === journal.lastSeq + 1) ack = { status: 'diverged', ackUpToSeq: journal.lastSeq, atSeq: invalid.atSeq, error: invalid.error };
 
     if (applied.length > 0) {
@@ -171,6 +177,7 @@ export class SyncService {
       });
       const orderIds = new Set(applied.flatMap(({ events }) => events.filter((ev) => ev.type === 'order.changed').map((ev) => ev.orderId)));
       for (const id of orderIds) await this.project(tx, tenantId, locationId, journal, id);
+      await writeFinanceRows(tx, finance);
     }
     if (ack.status === 'diverged') {
       const bad = batch.entries.find((e) => e.locationSeq === ack.atSeq);

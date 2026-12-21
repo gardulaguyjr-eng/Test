@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { cutoffSchema } from './admin.js';
+import { partySnapshotSchema } from './commands.js';
+import { uuidSchema } from './common.js';
 
 /**
  * Registrierte Einstellungen (GEN-004). Nur hier definierte Schlüssel sind erlaubt;
@@ -18,6 +20,16 @@ export const SETTING_DEFINITIONS = {
     }),
     default: { threshold: 5, baseMinutes: 15, maxMinutes: 1440 },
   },
+  /** Aussteller auf Belegen (INV-005); ohne Aussteller erhält die Bridge keine Kasseneinstellungen */
+  'finance.issuer': { scope: 'location', schema: partySnapshotSchema.nullable(), default: null },
+  /** Steuerrundung (DEC-063): je Beleg und Satz */
+  'finance.taxRounding': { scope: 'tenant', schema: z.enum(['PER_RATE', 'PER_LINE']), default: 'PER_RATE' },
+  /** Tisch nach dem Schließen (POS-024) */
+  'finance.tableAfterClose': { scope: 'location', schema: z.enum(['CLEANING', 'FREE']), default: 'CLEANING' },
+  /** Sprache der Kassenbelege */
+  'finance.receiptLocale': { scope: 'location', schema: z.enum(['fr', 'de', 'en']), default: 'fr' },
+  /** Geräte im Schulungsmodus (INV-017): Belege ohne Nummer, nicht im Umsatz */
+  'finance.trainingDeviceIds': { scope: 'location', schema: z.array(uuidSchema).max(50), default: [] },
 } as const satisfies Record<string, { scope: 'tenant' | 'location'; schema: z.ZodType; default: unknown }>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;

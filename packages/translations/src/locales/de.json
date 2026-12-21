@@ -62,7 +62,10 @@
     "IMPORT_STALE": "Der Katalog wurde seit der Vorschau geändert. Bitte die Datei erneut hochladen.",
     "IMPORT_NOT_PENDING": "Dieser Import wurde bereits übernommen oder verworfen.",
     "SYNC_DEVICE_NOT_BRIDGE": "Nur eine gekoppelte Local Bridge darf abgleichen.",
-    "SYNC_CONFLICT_RESOLVED": "Dieser Konflikt wurde bereits geklärt."
+    "SYNC_CONFLICT_RESOLVED": "Dieser Konflikt wurde bereits geklärt.",
+    "FINANCE_REGISTER_INVALID": "Ungültige Kasse: Geräte und Drucker desselben Standorts, ein Gerät je Kasse.",
+    "FINANCE_SEQUENCE_ACTIVE": "Für diese Belegart besteht bereits ein aktiver Nummernkreis.",
+    "FINANCE_SEQUENCE_PREFIX_TAKEN": "Dieser Präfix wird an diesem Standort bereits verwendet."
   },
   "roles": {
     "title": "Rollen",

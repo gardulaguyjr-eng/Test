@@ -62,7 +62,10 @@
     "IMPORT_STALE": "Le catalogue a changé depuis l'aperçu. Importez à nouveau le fichier.",
     "IMPORT_NOT_PENDING": "Cet import a déjà été appliqué ou abandonné.",
     "SYNC_DEVICE_NOT_BRIDGE": "Seule une Local Bridge appairée peut synchroniser.",
-    "SYNC_CONFLICT_RESOLVED": "Ce conflit a déjà été résolu."
+    "SYNC_CONFLICT_RESOLVED": "Ce conflit a déjà été résolu.",
+    "FINANCE_REGISTER_INVALID": "Caisse invalide : appareils et imprimantes du même site, un appareil par caisse.",
+    "FINANCE_SEQUENCE_ACTIVE": "Une séquence active existe déjà pour ce type de pièce.",
+    "FINANCE_SEQUENCE_PREFIX_TAKEN": "Ce préfixe est déjà utilisé sur ce site."
   },
   "roles": {
     "title": "Rôles",

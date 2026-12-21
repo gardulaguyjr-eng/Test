@@ -62,6 +62,7 @@ Stand: 2026-12-19 · Status: **Entwurf**
 | TST-056 | MUST | Kassenbefehle im Zustandsautomaten: Teilbelege und Sperren, Szenario 8, Gutschrift gegen Original-Prüfwert, Duplikat, Zwischenrechnung, Schulungsmodus, Kassensitzung, Idempotenz, deterministische Wiederholung; SHA-256 gegen node:crypto. | 3 |
 | TST-057 | MUST | Belegdruck: Beleg, Duplikat, Zwischenrechnung, Kassenabschluss, Schubladenimpuls (ESC p) im Simulator. | 3 |
 | TST-058 | MUST | Bridge: Verkauf mit Druck, unveränderliches Archiv und Kette über Neustart, gefälschter Stempel abgewiesen, Kassensitzung erforderlich, Take-away-Satz, Schulungsgerät, Rechte, Wiederholung als Duplikat, Migration 2 mit Sicherung; Cloud spielt Kassenbefehle identisch nach. | 3 |
+| TST-059 | MUST | Finanzdaten in der Cloud: Kasseneinstellungen im Stammdatenexport, Kassen und Nummernkreise (Rechte, Audit, Präfix einmalig), Ableitung von Belegen, Zahlungen, Erstattungen, Kassensitzungen und -bewegungen aus dem Journal, Idempotenz, Archiv lesen, Integritätsprüfung (Lücke, Kettenbruch, veränderter Snapshot, Nachbildung), Mandantentrennung; Datenbank: nur anfügen, CHECK-Regeln. | 3 |
 | TST-050 | MUST | Abnahmetests je Phase als ausführbare Suite (`pnpm test:acceptance --phase N`). | 1–9 |
 
 ## 3. Testpyramide und Werkzeuge

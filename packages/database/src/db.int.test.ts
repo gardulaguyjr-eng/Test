@@ -142,7 +142,8 @@ describe('[AUD-002] [DB-007] [AUD-007] append-only', () => {
     await expect(owner.query(`UPDATE audit_logs SET action = 'x'`)).rejects.toThrow(/append-only/);
     await expect(owner.query('DELETE FROM audit_logs')).rejects.toThrow(/append-only/);
     await expect(owner.query('TRUNCATE audit_logs')).rejects.toThrow(/append-only/);
-    await expect(owner.query(`UPDATE settings SET key = 'x'`)).resolves.toBeDefined(); // leer, aber Trigger je Zeile
+    // seit Modul 3.4 enthält der Seed Einstellungen; der Zeilentrigger greift
+    await expect(owner.query(`UPDATE settings SET key = 'x'`)).rejects.toThrow(/append-only/);
     const system = await db.raw('system');
     await expect(system.query(`UPDATE audit_logs SET action = 'x'`)).rejects.toThrow(/permission denied/);
   });
@@ -384,6 +385,73 @@ describe('[TBL-001] [TBL-002] [PRT-006] [SEC-024] Tischplan und Stationen in der
     await expect(db.system.storedFile.count()).rejects.toThrow();
     await expect(db.system.importRun.count()).rejects.toThrow();
     await expect(db.report.$executeRawUnsafe(`UPDATE files SET "sizeBytes" = 1`)).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('[DB-007] [INV-004] [SEC-024] Finanzdaten in der Datenbank', () => {
+  const sha = (c: string) => c.repeat(64);
+  const invoiceData = (tenantId: string, locationId: string, sequenceId: string, no: number, id: string) => ({
+    id, tenantId, locationId, type: 'RECEIPT', number: `T${String(no).padStart(6, '0')}`, sequenceId, sequenceNo: no, training: false, businessDate: new Date('2026-12-21T00:00:00Z'),
+    totalGrossCents: 1000, totalNetCents: 970, totalTaxCents: 30, tipCents: 0, hash: sha(String(no % 10)), previousHash: null, snapshot: {}, locationSeq: no, issuedAt: new Date(),
+  });
+
+  it('[OPS-011] Seed legt fiktive Nummernkreise, Aussteller und Kasse an', async () => {
+    expect(A.finance?.sequenceIds.RECEIPT).toBeTruthy();
+    const issuer = await withTenant(db.app, A.tenantId, (tx) => tx.setting.findFirst({ where: { key: 'finance.issuer' } }));
+    expect(JSON.stringify(issuer?.value)).toMatch(/fictif/);
+    expect(JSON.stringify(issuer?.value)).toMatch(/LU00000000/);
+  });
+
+  it('[DB-007] [TST-007] Belege, Zahlungen und Kassenbewegungen sind unveränderlich, auch für den Eigentümer', async () => {
+    const seq = A.finance!.sequenceIds.RECEIPT;
+    const id = '01900000-0000-7000-8000-000000000a01';
+    await withTenant(db.app, A.tenantId, (tx) => tx.invoice.create({ data: invoiceData(A.tenantId, A.locationId, seq, 1, id) }));
+    await withTenant(db.app, A.tenantId, (tx) =>
+      tx.cashMovementRecord.create({ data: { tenantId: A.tenantId, locationId: A.locationId, movementId: 'm1', cashSessionId: id, type: 'SALE', amountCents: 100, employeeId: id, at: new Date(), locationSeq: 1 } }),
+    );
+    const q = (sql: string) => withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(sql));
+    for (const t of ['invoices', 'cash_movements']) {
+      await expect(q(`UPDATE ${t} SET "locationSeq" = 9`)).rejects.toThrow(/permission denied|append-only/);
+      await expect(q(`DELETE FROM ${t}`)).rejects.toThrow(/permission denied|append-only/);
+    }
+    const owner = await db.raw('owner');
+    // Zeilentrigger greifen nur auf vorhandene Zeilen; TRUNCATE ist für jede Finanztabelle gesperrt
+    for (const t of ['invoices', 'cash_movements']) {
+      await expect(owner.query(`UPDATE ${t} SET "locationSeq" = 9`)).rejects.toThrow(/append-only/);
+      await expect(owner.query(`DELETE FROM ${t}`)).rejects.toThrow(/append-only/);
+    }
+    for (const t of ['invoices', 'payments', 'payment_status_changes', 'refunds', 'cash_session_events', 'cash_movements']) {
+      await expect(owner.query(`TRUNCATE ${t}`)).rejects.toThrow(/append-only/);
+    }
+    // dieselbe Nummer oder Folge ein zweites Mal ist ausgeschlossen (INV-004)
+    await expect(withTenant(db.app, A.tenantId, (tx) => tx.invoice.create({ data: { ...invoiceData(A.tenantId, A.locationId, seq, 1, '01900000-0000-7000-8000-000000000a02'), hash: sha('f') } }))).rejects.toThrow();
+  });
+
+  it('[INV-004] [INV-017] CHECK-Regeln: Nummer nur außerhalb des Schulungsmodus, Summen stimmig, Gutschrift mit Original', async () => {
+    const seq = A.finance!.sequenceIds.INVOICE;
+    const base = invoiceData(A.tenantId, A.locationId, seq, 1, '01900000-0000-7000-8000-000000000b01');
+    const bad = async (patch: Record<string, unknown>, re: RegExp) =>
+      expect(withTenant(db.app, A.tenantId, (tx) => tx.invoice.create({ data: { ...base, ...patch } as typeof base }))).rejects.toThrow(re);
+    await bad({ training: true }, /invoices_numbering/);
+    await bad({ totalTaxCents: 31 }, /invoices_totals/);
+    await bad({ type: 'CREDIT_NOTE' }, /invoices_credit/);
+    await bad({ hash: 'kurz' }, /invoices_hash/);
+    await expect(
+      withTenant(db.app, A.tenantId, (tx) => tx.cashSessionEvent.create({ data: { tenantId: A.tenantId, locationId: A.locationId, cashSessionId: base.id, registerId: base.id, kind: 'CLOSED', businessDate: base.businessDate, expectedCents: 100, countedCents: 90, differenceCents: 5, at: new Date(), by: base.id, locationSeq: 1 } })),
+    ).rejects.toThrow(/cash_session_events_closing/);
+  });
+
+  it('[SEC-024] [SEC-014] Finanzdaten fremder Mandanten unsichtbar; Präfix unveränderlich; Systemrolle ohne Zugriff', async () => {
+    expect(await withTenant(db.app, B.tenantId, (tx) => tx.invoice.count())).toBe(0);
+    expect(await withTenant(db.app, B.tenantId, (tx) => tx.numberSequence.findUnique({ where: { id: A.finance!.sequenceIds.RECEIPT } }))).toBeNull();
+    const q = (sql: string) => withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(sql));
+    await expect(q(`UPDATE number_sequences SET prefix = 'X'`)).rejects.toThrow(/permission denied/);
+    await expect(q(`DELETE FROM number_sequences`)).rejects.toThrow(/permission denied/);
+    await expect(q(`DELETE FROM cash_registers`)).rejects.toThrow(/permission denied/);
+    await expect(db.system.invoice.count()).rejects.toThrow();
+    await expect(db.report.$executeRawUnsafe(`UPDATE cash_registers SET name = 'x'`)).rejects.toThrow(/permission denied/);
+    // höchstens ein aktiver Nummernkreis je Art und Standort
+    await expect(withTenant(db.app, A.tenantId, (tx) => tx.numberSequence.create({ data: { tenantId: A.tenantId, locationId: A.locationId, type: 'RECEIPT', prefix: 'TX' } }))).rejects.toThrow();
   });
 });
 

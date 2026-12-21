@@ -359,3 +359,17 @@ sondern stehen im Zustand (`orders.state`). Auswertungen nach Artikel kommen mit
   `print_jobs.kind` erweitert um RECEIPT und DRAWER (Tabelle neu aufgebaut, alle Zeilen übernommen).
 - **Zustand:** `LocationState.register` mit Teilbelegen, Belegindex, Nummernkreisen (nächste Nummer, letzter
   Prüfwert) und Kassensitzungen. Quelle der Wahrheit bleibt das Journal; die Cloud-Tabellen folgen mit 3.4.
+
+## 12. Umsetzungsstand Phase 3 – Modul 3.4 Finanzdaten in der Cloud
+
+| Tabelle | Inhalt | Schutz |
+|---|---|---|
+| `number_sequences` | Nummernkreis je Standort und Belegart, Präfix | Präfix je Standort eindeutig, ein aktiver Kreis je Art; nur Archivieren erlaubt |
+| `cash_registers` | Kasse mit Geräten und Bon-/Schubladendrucker | archivieren statt löschen |
+| `invoices` | Beleg mit Snapshot, Nummer, Folge, Prüfwert, Vorgänger-Prüfwert | append-only; Nummer, Folge und Prüfwert eindeutig; CHECK auf Nummerierung, Summen, Gutschrift |
+| `payments`, `payment_status_changes` | Zahlung bei Erfassung; Statuswechsel je Status einmal | append-only |
+| `refunds` | Erstattung zu einer Gutschrift | append-only |
+| `cash_session_events`, `cash_movements` | Öffnen/Abschließen mit Zählung; Bewegungen | append-only; CHECK Differenz = gezählt − erwartet |
+
+Alle Finanzzeilen sind aus `domain_events` reproduzierbar (`GET /finance/integrity`, Abschnitt Nachbildung).
+Z-Berichte und Geschäftstage entstehen mit Modul 3.9.

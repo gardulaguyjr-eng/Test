@@ -188,7 +188,8 @@ describe('[GEN-004] [TEN-003] Standorte und Einstellungen', () => {
   });
 
   it('[TEN-004] Einstellungen sind je Mandant getrennt', async () => {
-    const rows = await h.db.system.setting.count({ where: { tenantId: B().tenantId } });
+    // ausgenommen der fiktive Aussteller aus dem Seed (Modul 3.4)
+    const rows = await h.db.system.setting.count({ where: { tenantId: B().tenantId, key: { not: 'finance.issuer' } } });
     expect(rows).toBe(0);
   });
 });

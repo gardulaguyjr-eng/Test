@@ -5,6 +5,7 @@ import { appendAudit } from '../audit.js';
 import { withTenant } from '../client.js';
 import { provisionTenant } from '../provisioning.js';
 import { seedCatalog, type CatalogSeedResult } from './catalog.js';
+import { seedFinance, type FinanceSeedResult } from './finance.js';
 import { seedFloor, type FloorSeedResult } from './floor.js';
 
 /**
@@ -56,7 +57,7 @@ export interface SeedOptions {
 }
 
 export interface SeedResult {
-  tenants: Record<string, { tenantId: string; locationId: string; roleIds: Record<string, string>; catalog?: CatalogSeedResult; floor?: FloorSeedResult }>;
+  tenants: Record<string, { tenantId: string; locationId: string; roleIds: Record<string, string>; catalog?: CatalogSeedResult; floor?: FloorSeedResult; finance?: FinanceSeedResult }>;
   pins: Record<string, string>;
 }
 
@@ -141,17 +142,19 @@ export async function seedDemo(system: PrismaClient, opts: SeedOptions): Promise
     }
     if (opts.app && seeded) {
       const minimal = t.slug !== 'demo-bistro';
-      const { catalog, floor } = await withTenant(
+      const { catalog, floor, finance } = await withTenant(
         opts.app,
         seeded.tenantId,
         async (tx) => {
           const c = await seedCatalog(tx, seeded.tenantId, seeded.locationId, { minimal });
-          return { catalog: c, floor: await seedFloor(tx, seeded.tenantId, seeded.locationId, c, { minimal }) };
+          const f = await seedFloor(tx, seeded.tenantId, seeded.locationId, c, { minimal });
+          return { catalog: c, floor: f, finance: await seedFinance(tx, seeded.tenantId, seeded.locationId, f) };
         },
         { timeoutMs: 60_000 },
       );
       seeded.catalog = catalog;
       seeded.floor = floor;
+      seeded.finance = finance;
       await system.$transaction((tx) =>
         appendAudit(tx, {
           tenantId: seeded.tenantId, action: 'catalog.seeded', resourceType: 'tenant', resourceId: seeded.tenantId,

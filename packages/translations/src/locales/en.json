@@ -62,7 +62,10 @@
     "IMPORT_STALE": "The catalogue changed since the preview. Please upload the file again.",
     "IMPORT_NOT_PENDING": "This import has already been applied or discarded.",
     "SYNC_DEVICE_NOT_BRIDGE": "Only a paired local bridge may synchronise.",
-    "SYNC_CONFLICT_RESOLVED": "This conflict has already been resolved."
+    "SYNC_CONFLICT_RESOLVED": "This conflict has already been resolved.",
+    "FINANCE_REGISTER_INVALID": "Invalid register: devices and printers of the same location, one device per register.",
+    "FINANCE_SEQUENCE_ACTIVE": "An active number sequence already exists for this document type.",
+    "FINANCE_SEQUENCE_PREFIX_TAKEN": "This prefix is already used at this location."
   },
   "roles": {
     "title": "Roles",

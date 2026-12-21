@@ -45,6 +45,7 @@ beforeAll(async () => {
     taxClass: first(cb.taxClassIds), category: first(cb.categoryIds), course: first(cb.courseIds), label: first(cb.labelIds),
     modifierGroup: first(cb.modifierGroupIds), product: first(cb.productIds), priceList: first(cb.priceListIds), posLayout: cb.posLayoutId,
   });
+  foreignIds.register = B.finance!.registerId;
   const fb = B.floor!;
   Object.assign(foreignIds, {
     area: first(fb.areaIds), table: first(fb.tableIds), combination: first(fb.combinationIds), station: first(fb.stationIds), printer: first(fb.printerIds),
@@ -54,6 +55,9 @@ beforeAll(async () => {
     await tx.$executeRaw`SELECT set_config('app.tenant_id', ${B.tenantId}, true)`;
     foreignIds.file = (await tx.storedFile.create({ data: { tenantId: B.tenantId, purpose: 'PRODUCT_IMAGE', status: 'CLEAN', mimeType: 'image/png', sizeBytes: 1, sha256: 'a'.repeat(64), storageKey: `${B.tenantId}/x.png`, scanEngine: 'test' } })).id;
     foreignIds.syncConflict = (await tx.syncConflict.create({ data: { tenantId: B.tenantId, locationId: B.locationId, kind: 'JOURNAL_DIVERGED', stream: 'journal', atSeq: 1, details: {} } })).id;
+    foreignIds.invoice = (await tx.invoice.create({
+      data: { id: '01900000-0000-7000-8000-00000000f001', tenantId: B.tenantId, locationId: B.locationId, type: 'RECEIPT', training: true, businessDate: new Date('2026-12-21T00:00:00Z'), totalGrossCents: 0, totalNetCents: 0, totalTaxCents: 0, tipCents: 0, hash: 'c'.repeat(64), snapshot: {}, locationSeq: 1, issuedAt: new Date() },
+    })).id;
     foreignIds.importRun = (await tx.importRun.create({ data: { tenantId: B.tenantId, kind: 'CATALOG_PRODUCTS', format: 'csv', sourceSha256: 'b'.repeat(64), rowCount: 0, status: 'PREVIEWED', summary: {}, planHash: 'x' } })).id;
   });
   foreignIds.taxRate = (await h.db.app.$transaction(async (tx) => {
@@ -168,6 +172,8 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       'POST /catalog/imports/:id/discard': { version: 1 },
       'GET /history/:resourceType/:id': undefined,
       'POST /sync/conflicts/:id/resolve': { resolution: 'Test fremder Mandant' },
+      'PATCH /finance/registers/:id': { version: 1, name: 'Fremd' },
+      'GET /finance/invoices/:id': undefined,
     };
     const idFor = (r: RouteDef): string => {
       const p = r.path;
@@ -193,6 +199,8 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       if (p.startsWith('/files')) return foreignIds.file!;
       if (p.startsWith('/catalog/imports')) return foreignIds.importRun!;
       if (p.startsWith('/sync/conflicts')) return foreignIds.syncConflict!;
+      if (p.startsWith('/finance/registers')) return foreignIds.register!;
+      if (p.startsWith('/finance/invoices')) return foreignIds.invoice!;
       throw new Error(`keine fremde ID für ${routeKey(r)}`);
     };
     const idRoutes = protectedRoutes().filter((r) => r.path.includes(':id'));

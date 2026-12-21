@@ -84,6 +84,8 @@ verfälscht. Die Einträge sind Einschränkungen, offene Abhängigkeiten oder be
 | K-54 | Kassensummen sichtbar | Der Zustand, den alle Geräte erhalten, enthält die Summen der Kassensitzungen. Eine Filterung je Recht folgt mit den Oberflächen (3.11). | 3.11 |
 | K-55 | Kartenzahlung | Bis Modul 3.5 nur „Karte manuell“ (separates Terminal) und „extern“. | 3.5 |
 | K-56 | Belegtexte Luxemburgisch | Die Belegtexte gibt es auf Französisch, Deutsch und Englisch, nicht auf Luxemburgisch. | offen |
-| K-57 | Finanzdaten aus der Cloud | Der Stammdatenexport der Cloud liefert den Abschnitt `finance` noch nicht; bisher nur über die Datei der Bridge. | 3.4 |
+| K-57 | Finanzdaten aus der Cloud | Behoben in Modul 3.4. | – |
 | K-58 | Kassen-App | Bezahlen, Belege und Kassensitzung sind noch nicht in der Kassen-App bedienbar. | 3.11 |
+| K-59 | Integritätsprüfung | Die Prüfung spielt das ganze Journal eines Standorts nach; bei sehr vielen Einträgen dauert sie entsprechend. Mit dem Tagesabschluss (3.9) wird sie auf Zeiträume begrenzt. | 3.9 |
+| K-60 | Kassen im Backoffice | Kassen, Nummernkreise und Finanzeinstellungen sind über die Schnittstelle pflegbar; die Seiten im Backoffice folgen mit 3.11. | 3.11 |
 

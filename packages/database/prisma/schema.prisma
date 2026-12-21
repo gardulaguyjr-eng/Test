@@ -112,6 +112,14 @@ model Location {
   syncConflicts     SyncConflict[]
   bridgeHeartbeats  BridgeHeartbeat[]
   orders            OrderProjection[]
+  numberSequences   NumberSequence[]
+  cashRegisters     CashRegister[]
+  invoices          Invoice[]
+  payments          Payment[]
+  paymentStatuses   PaymentStatusChange[]
+  refunds           Refund[]
+  cashSessionEvents CashSessionEvent[]
+  cashMovements     CashMovementRecord[]
 
   @@unique([tenantId, id])
   @@index([tenantId, name])
@@ -1316,4 +1324,208 @@ model OrderProjection {
   @@unique([tenantId, id])
   @@index([tenantId, locationId, status])
   @@map("orders")
+}
+
+// =============================================================================================
+// Phase 3, Modul 3.4 – Finanzdaten in der Cloud (DB-007, DB-013, DB-016, INV-004, OFF-027).
+// Konfiguration (Nummernkreise, Kassen) wird archiviert, nie gelöscht. Belege, Zahlungen,
+// Erstattungen, Kassensitzungen und Kassenbewegungen sind append-only (Trigger + Rechte) und werden
+// aus `domain_events` abgeleitet; sie sind jederzeit aus dem Journal reproduzierbar.
+// =============================================================================================
+
+enum NumberSequenceType {
+  RECEIPT
+  INVOICE
+  CREDIT_NOTE
+}
+
+/// Nummernkreis je Standort und Belegart (INV-004, TEN-004). Präfix unveränderlich; ein neuer Präfix
+/// ist ein neuer Nummernkreis, der alte bleibt archiviert erhalten.
+model NumberSequence {
+  id         String             @id @default(uuid(7)) @db.Uuid
+  tenantId   String             @db.Uuid
+  locationId String             @db.Uuid
+  type       NumberSequenceType
+  prefix     String
+  createdAt  DateTime           @default(now()) @db.Timestamptz(3)
+  createdBy  String?            @db.Uuid
+  archivedAt DateTime?          @db.Timestamptz(3)
+  archivedBy String?            @db.Uuid
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, locationId, prefix])
+  @@index([tenantId, locationId])
+  @@map("number_sequences")
+}
+
+/// Kasse (Kassenlade mit Bondrucker) und die Geräte, die an ihr kassieren (DEC-065 Nr. 6).
+model CashRegister {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  tenantId         String    @db.Uuid
+  locationId       String    @db.Uuid
+  name             String
+  deviceIds        String[]  @db.Uuid
+  receiptPrinterId String?   @db.Uuid
+  drawerPrinterId  String?   @db.Uuid
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy        String?   @db.Uuid
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy        String?   @db.Uuid
+  version          Int       @default(1)
+  archivedAt       DateTime? @db.Timestamptz(3)
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@index([tenantId, locationId])
+  @@map("cash_registers")
+}
+
+/// Ausgestellter Beleg (Kassenbeleg, Rechnung, Gutschrift) mit unverändertem Snapshot (INV-009).
+/// `id` = invoiceId der Bridge; Nummer und Folge eindeutig (INV-004).
+model Invoice {
+  id              String   @id @db.Uuid
+  tenantId        String   @db.Uuid
+  locationId      String   @db.Uuid
+  type            String
+  number          String?
+  sequenceId      String?  @db.Uuid
+  sequenceNo      Int?
+  training        Boolean
+  businessDate    DateTime @db.Date
+  orderId         String?  @db.Uuid
+  correctsId      String?  @db.Uuid
+  totalGrossCents Int
+  totalNetCents   Int
+  totalTaxCents   Int
+  tipCents        Int
+  hash            String
+  previousHash    String?
+  snapshot        Json
+  locationSeq     Int
+  issuedAt        DateTime @db.Timestamptz(3)
+  receivedAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, hash])
+  @@unique([tenantId, sequenceId, sequenceNo])
+  @@unique([tenantId, locationId, number])
+  @@index([tenantId, locationId, businessDate])
+  @@index([tenantId, orderId])
+  @@map("invoices")
+}
+
+/// Zahlung zu einem Teilbeleg, Stand bei Erfassung (PAY-009). Statuswechsel als eigene Zeilen.
+model Payment {
+  id            String   @id @db.Uuid
+  tenantId      String   @db.Uuid
+  locationId    String   @db.Uuid
+  billId        String   @db.Uuid
+  orderId       String   @db.Uuid
+  method        String
+  amountCents   Int
+  tipCents      Int
+  givenCents    Int?
+  changeCents   Int
+  reference     String?
+  cashSessionId String?  @db.Uuid
+  createdBy     String   @db.Uuid
+  createdAt     DateTime @db.Timestamptz(3)
+  locationSeq   Int
+  receivedAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@index([tenantId, locationId, createdAt])
+  @@index([tenantId, orderId])
+  @@map("payments")
+}
+
+/// Statuswechsel einer Zahlung (nur vorwärts, PAY-010).
+model PaymentStatusChange {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @db.Uuid
+  locationId  String   @db.Uuid
+  paymentId   String   @db.Uuid
+  status      String
+  reason      String?
+  at          DateTime @db.Timestamptz(3)
+  by          String   @db.Uuid
+  locationSeq Int
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, paymentId, status])
+  @@map("payment_status_changes")
+}
+
+/// Erstattung zu einer Gutschrift (PAY-007, INV-011).
+model Refund {
+  id           String   @id @db.Uuid
+  tenantId     String   @db.Uuid
+  locationId   String   @db.Uuid
+  creditNoteId String   @db.Uuid
+  method       String
+  amountCents  Int
+  at           DateTime @db.Timestamptz(3)
+  by           String   @db.Uuid
+  locationSeq  Int
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@index([tenantId, creditNoteId])
+  @@map("refunds")
+}
+
+/// Öffnen und Abschließen einer Kassensitzung (CASH-001, CASH-007).
+model CashSessionEvent {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  tenantId          String   @db.Uuid
+  locationId        String   @db.Uuid
+  cashSessionId     String   @db.Uuid
+  registerId        String   @db.Uuid
+  kind              String
+  businessDate      DateTime @db.Date
+  openingFloatCents Int?
+  expectedCents     Int?
+  countedCents      Int?
+  differenceCents   Int?
+  counts            Json?
+  reason            String?
+  at                DateTime @db.Timestamptz(3)
+  by                String   @db.Uuid
+  locationSeq       Int
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, cashSessionId, kind])
+  @@index([tenantId, locationId, businessDate])
+  @@map("cash_session_events")
+}
+
+/// Bargeldbewegung einer Kassensitzung (CASH-002…CASH-005). `movementId` stammt von der Bridge.
+model CashMovementRecord {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  tenantId      String   @db.Uuid
+  locationId    String   @db.Uuid
+  movementId    String
+  cashSessionId String   @db.Uuid
+  type          String
+  amountCents   Int
+  reason        String?
+  employeeId    String   @db.Uuid
+  at            DateTime @db.Timestamptz(3)
+  locationSeq   Int
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, locationId, movementId])
+  @@index([tenantId, cashSessionId])
+  @@map("cash_movements")
 }

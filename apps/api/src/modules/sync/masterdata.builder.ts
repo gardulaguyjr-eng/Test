@@ -19,6 +19,49 @@ const i18n = (t: unknown) => {
 };
 const asLocale = (l: string | null | undefined): Locale | null => (l === 'fr' || l === 'de' || l === 'en' ? l : null);
 const windowsOrNull = (w: unknown) => (Array.isArray(w) && w.length > 0 ? (w as MasterDataSnapshot['products'][number]['windows']) : null);
+/** jüngste gültige Einstellung (Standort vor Mandant), sonst Standardwert (GEN-004) */
+async function settingValue<T>(tx: Tx, key: string, locationId: string, fallback: T): Promise<T> {
+  const now = new Date();
+  for (const loc of [locationId, null]) {
+    const row = await tx.setting.findFirst({ where: { key, locationId: loc, validFrom: { lte: now } }, orderBy: [{ validFrom: 'desc' }, { createdAt: 'desc' }] });
+    if (row) return row.value as T;
+  }
+  return fallback;
+}
+
+type Finance = NonNullable<MasterDataSnapshot['finance']>;
+
+/**
+ * Kasseneinstellungen (Modul 3.4). Fehlen Aussteller oder einer der drei aktiven Nummernkreise,
+ * entfällt der Abschnitt; die Bridge lehnt Kassenbefehle dann ab (FINANCE_NOT_CONFIGURED).
+ */
+async function buildFinance(tx: Tx, locationId: string, businessDayStart: string): Promise<Finance | undefined> {
+  const issuer = await settingValue<Finance['issuer'] | null>(tx, 'finance.issuer', locationId, null);
+  const seqs = await tx.numberSequence.findMany({ where: { locationId, archivedAt: null } });
+  const seq = (t: 'RECEIPT' | 'INVOICE' | 'CREDIT_NOTE') => seqs.find((s) => s.type === t);
+  const r = seq('RECEIPT'), i = seq('INVOICE'), c = seq('CREDIT_NOTE');
+  if (!issuer || !r || !i || !c) return undefined;
+  const [rates, registers, taxRounding, tableAfterClose, receiptLocale, trainingDeviceIds] = await Promise.all([
+    tx.taxRate.findMany({ where: { archivedAt: null, taxClass: { archivedAt: null } }, orderBy: [{ taxClassId: 'asc' }, { saleContext: 'asc' }, { validFrom: 'asc' }] }),
+    tx.cashRegister.findMany({ where: { locationId, archivedAt: null }, orderBy: { id: 'asc' } }),
+    settingValue<Finance['taxRounding']>(tx, 'finance.taxRounding', locationId, 'PER_RATE'),
+    settingValue<Finance['tableAfterClose']>(tx, 'finance.tableAfterClose', locationId, 'CLEANING'),
+    settingValue<Finance['receiptLocale']>(tx, 'finance.receiptLocale', locationId, 'fr'),
+    settingValue<string[]>(tx, 'finance.trainingDeviceIds', locationId, []),
+  ]);
+  return {
+    taxRates: rates.map((t) => ({ taxClassId: t.taxClassId, saleContext: t.saleContext, rateBp: t.rateBp, validFrom: isoDate(t.validFrom)!, validTo: isoDate(t.validTo) })),
+    taxRounding,
+    issuer,
+    sequences: { RECEIPT: { sequenceId: r.id, prefix: r.prefix }, INVOICE: { sequenceId: i.id, prefix: i.prefix }, CREDIT_NOTE: { sequenceId: c.id, prefix: c.prefix } },
+    registers: registers.map((g) => ({ id: g.id, name: g.name, deviceIds: [...g.deviceIds].sort(), receiptPrinterId: g.receiptPrinterId, drawerPrinterId: g.drawerPrinterId })),
+    trainingDeviceIds: [...trainingDeviceIds].sort(),
+    tableAfterClose,
+    businessDayStart,
+    receiptLocale,
+  };
+}
+
 const KIND = { SIMPLE: 'SIMPLE', OPEN_ITEM: 'OPEN', MENU: 'MENU' } as const;
 
 /**
@@ -65,6 +108,7 @@ export async function buildMasterDataContent(tx: Tx, tenantId: string, locationI
   const productIds = new Set(products.map((p) => p.id));
   const soldOut = new Map(availability.map((a) => [a.productId, a]));
   const locationAreaIds = new Set(tables.map((t) => t.areaId));
+  const finance = await buildFinance(tx, locationId, location.businessDayCutoff);
 
   return {
     schemaVersion: 1,
@@ -159,6 +203,7 @@ export async function buildMasterDataContent(tx: Tx, tenantId: string, locationI
       modifierGroups: groups.map((g) => ({ id: g.id, name: i18n(g.name) })),
       modifierOptions: groups.flatMap((g) => g.options.map((o) => ({ id: o.id, groupId: g.id, name: i18n(o.name), kitchenName: o.kitchenName }))),
     },
+    ...(finance ? { finance } : {}),
   };
 }
 
