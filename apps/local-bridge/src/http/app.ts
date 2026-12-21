@@ -9,7 +9,10 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { BridgeCore, BridgeMessage } from '../core/bridge.js';
 import { BridgeError } from '../core/errors.js';
-import { BRIDGE, LanController, PAIRING, type PairingHandler } from './lan.controller.js';
+import { bridgeMetrics, tokenMatches, WsStats } from '../ops/metrics.js';
+import { selfCheck } from '../ops/self-check.js';
+import type { SnapshotService } from '../ops/snapshots.js';
+import { BRIDGE, LanController, OPS, PAIRING, type OpsHandler, type PairingHandler } from './lan.controller.js';
 
 @Catch()
 class ErrorFilter implements ExceptionFilter {
@@ -27,13 +30,14 @@ class ErrorFilter implements ExceptionFilter {
 
 @Module({})
 class LanModule {
-  static register(bridge: BridgeCore, pairing: PairingHandler | null): DynamicModule {
+  static register(bridge: BridgeCore, pairing: PairingHandler | null, ops: OpsHandler): DynamicModule {
     return {
       module: LanModule,
       controllers: [LanController],
       providers: [
         { provide: BRIDGE, useValue: bridge },
         { provide: PAIRING, useValue: pairing },
+        { provide: OPS, useValue: ops },
       ],
     };
   }
@@ -41,6 +45,7 @@ class LanModule {
 
 export interface BridgeApp {
   app: NestExpressApplication;
+  ws: WsStats;
   close(): Promise<void>;
 }
 
@@ -50,6 +55,10 @@ export interface BridgeAppOptions {
   posDir?: string;
   /** Kopplung über die Cloud; ohne Cloud-Verbindung null (503) */
   pairing?: PairingHandler | null;
+  /** stündliche Sicherung (BAK-008); fließt in Selbstprüfung und Metriken ein */
+  snapshots?: SnapshotService | null;
+  /** Token für `GET /lan/v1/metrics` (mindestens 32 Zeichen); ohne Angabe ist der Endpunkt abgeschaltet */
+  metricsToken?: string | null;
 }
 
 /**
@@ -61,7 +70,15 @@ export const POS_CSP =
 
 /** Baut die LAN-Anwendung (auch für Tests). HTTPS stellt `main.ts` über `options.https` bereit. */
 export async function createBridgeApp(bridge: BridgeCore, options: BridgeAppOptions = {}): Promise<BridgeApp> {
-  const app = await NestFactory.create<NestExpressApplication>(LanModule.register(bridge, options.pairing ?? null), { logger: false, bodyParser: false, abortOnError: false, httpsOptions: options.https });
+  const ws = new WsStats();
+  const snapshots = options.snapshots ?? null;
+  const check = () => selfCheck(bridge, bridge.db, snapshots, bridge.now());
+  const ops: OpsHandler = {
+    ready: () => check().ok,
+    metricsAuthorized: (token) => (options.metricsToken ? tokenMatches(options.metricsToken, token) : null),
+    metrics: () => bridgeMetrics({ bridge, ws, snapshots, check: check(), now: bridge.now(), auditBacklog: Math.max(0, bridge.lastAuditSeq - Number(bridge.getMeta('cloud_audit_seq') ?? 0)) }),
+  };
+  const app = await NestFactory.create<NestExpressApplication>(LanModule.register(bridge, options.pairing ?? null, ops), { logger: false, bodyParser: false, abortOnError: false, httpsOptions: options.https });
   app.disable('x-powered-by');
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -74,9 +91,10 @@ export async function createBridgeApp(bridge: BridgeCore, options: BridgeAppOpti
   if (options.posDir) servePos(app, options.posDir);
   app.useGlobalFilters(new ErrorFilter());
   await app.init();
-  const wss = attachWebSocket(app.getHttpServer() as HttpServer, bridge);
+  const wss = attachWebSocket(app.getHttpServer() as HttpServer, bridge, ws);
   return {
     app,
+    ws,
     async close() {
       for (const c of wss.clients) c.terminate();
       wss.close();
@@ -117,7 +135,7 @@ function servePos(app: NestExpressApplication, dir: string) {
  * Echtzeitverteilung im Restaurant (ARC-006, CAT-012): `/lan/v1/ws`. Das Gerätetoken kommt als
  * Subprotokoll (`boho-v1`, `<token>`), nicht in der URL, damit es in keinem Zugriffsprotokoll landet.
  */
-export function attachWebSocket(server: HttpServer, bridge: BridgeCore): WebSocketServer {
+export function attachWebSocket(server: HttpServer, bridge: BridgeCore, stats: WsStats = new WsStats()): WebSocketServer {
   const wss = new WebSocketServer({
     server,
     path: '/lan/v1/ws',
@@ -130,11 +148,18 @@ export function attachWebSocket(server: HttpServer, bridge: BridgeCore): WebSock
         (info.req as { deviceId?: string }).deviceId = bridge.authenticateDevice(token);
         cb(true);
       } catch {
+        stats.rejectedTotal++;
         cb(false, 401, 'Unauthorized');
       }
     },
   });
   wss.on('connection', (ws: WebSocket) => {
+    stats.connected++;
+    stats.connectionsTotal++;
+    ws.once('close', () => {
+      stats.connected--;
+      stats.disconnectsTotal++;
+    });
     ws.send(JSON.stringify({ type: 'hello', lastSeq: bridge.lastSeq }));
     const unsubscribe = bridge.subscribe((m: BridgeMessage) => {
       if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m));

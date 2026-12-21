@@ -27,7 +27,7 @@ describe('[TST-048] [OFF-023] [SEC-003] LAN-Schnittstelle der Bridge', () => {
   it('[SEC-003] jeder Endpunkt außer health/device-token verlangt ein Gerätetoken; Bestellaktionen eine PIN-Sitzung', async () => {
     const { http, auth } = await setup();
     const health = (await http.get('/lan/v1/health').expect(200)).body;
-    expect(health).toEqual({ status: 'ok', provisioned: true, serverTime: expect.any(String) });
+    expect(health).toEqual({ status: 'ok', provisioned: true, ready: false, serverTime: expect.any(String) });
     for (const [m, p] of [['get', '/lan/v1/staff'], ['get', '/lan/v1/state'], ['post', '/lan/v1/session/pin'], ['post', '/lan/v1/commands'], ['get', '/lan/v1/printers'], ['post', `/lan/v1/printers/${PR_BAR}/test`], ['post', '/lan/v1/sold-out'], ['post', '/lan/v1/session/logout']] as const) {
       const r = await http[m](p).send({});
       expect(r.status, `${m} ${p}`).toBe(401);
@@ -144,7 +144,7 @@ describe('[TST-048] [SEC-003] Konfiguration', () => {
     expect(() => loadConfig({ ...base, BRIDGE_ENV: 'production' })).toThrow(ConfigError);
     expect(() => loadConfig({ ...base, BRIDGE_ENV: 'production', BRIDGE_TLS_CERT_FILE: 'c', BRIDGE_TLS_KEY_FILE: 'k', BRIDGE_MASTER_DATA_FILE: 'm' })).toThrow(/Stammdaten/);
     const cloud = { BRIDGE_CLOUD_URL: 'https://api.example.com/api/v1', BRIDGE_DEVICE_ID: U(3), BRIDGE_DEVICE_KEY_FILE: '/etc/boho/bridge.key' };
-    expect(loadConfig({ ...base, ...cloud, BRIDGE_ENV: 'production', BRIDGE_TLS_CERT_FILE: 'c', BRIDGE_TLS_KEY_FILE: 'k' }).BRIDGE_ENV).toBe('production');
+    expect(loadConfig({ ...base, ...cloud, BRIDGE_ENV: 'production', BRIDGE_TLS_CERT_FILE: 'c', BRIDGE_TLS_KEY_FILE: 'k', BRIDGE_BACKUP_DIR: '/var/lib/boho/backup' }).BRIDGE_ENV).toBe('production');
     expect(() => loadConfig({ BRIDGE_TENANT_ID: 'x' })).toThrow(ConfigError);
   });
 

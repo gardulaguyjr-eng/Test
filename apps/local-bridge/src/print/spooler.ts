@@ -105,6 +105,11 @@ export class PrintSpooler {
       .run(id, printerId, JSON.stringify(initialJobState(printerId)), JSON.stringify(input), locale, now.getTime(), now.toISOString(), now.toISOString());
   }
 
+  /** läuft der Druckdienst? (Selbstprüfung, OPS-007) */
+  get active(): boolean {
+    return this.timer !== null;
+  }
+
   start(intervalMs = 200): void {
     if (this.timer) return;
     this.timer = setInterval(() => void this.tick(), intervalMs);

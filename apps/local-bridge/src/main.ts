@@ -6,6 +6,7 @@ import { BridgeCore } from './core/bridge.js';
 import { systemClock } from './core/clock.js';
 import { ConfigError, loadConfig } from './config.js';
 import { createBridgeApp } from './http/app.js';
+import { SnapshotService } from './ops/snapshots.js';
 import { openDatabase } from './store/database.js';
 import { CloudClient } from './sync/cloud-client.js';
 import { CloudSync } from './sync/cloud-sync.js';
@@ -35,14 +36,19 @@ try {
     ? new CloudSync({ bridge, clock: systemClock, cloud, appVersion: process.env.npm_package_version ?? null, intervalMs: config.BRIDGE_SYNC_INTERVAL_SECONDS * 1000, log })
     : null;
   const pairing = cloud && sync ? createPairingHandler({ pairDevice: (b) => cloud.pairDevice(b), refresh: () => sync.runOnce(), locationId: config.BRIDGE_LOCATION_ID }) : null;
-  const { app, close } = await createBridgeApp(bridge, { https: tls, posDir: config.BRIDGE_POS_DIR, pairing });
+  const snapshots = config.BRIDGE_BACKUP_DIR ? new SnapshotService({ db, dir: config.BRIDGE_BACKUP_DIR, clock: systemClock, keep: config.BRIDGE_SNAPSHOT_KEEP, log }) : null;
+  const { app, close } = await createBridgeApp(bridge, { https: tls, posDir: config.BRIDGE_POS_DIR, pairing, snapshots, metricsToken: config.BRIDGE_METRICS_TOKEN ?? null });
   bridge.spooler.start();
   sync?.start();
+  // erste Sicherung gleich beim Start (Selbstprüfung verlangt eine höchstens 2 h alte), danach im Intervall (BAK-008)
+  await snapshots?.run().catch(() => undefined);
+  snapshots?.start(config.BRIDGE_SNAPSHOT_INTERVAL_MINUTES * 60_000);
   await app.listen(config.BRIDGE_PORT, config.BRIDGE_HOST);
   process.stdout.write(`${JSON.stringify({ msg: 'BOHO OS Bridge gestartet', port: config.BRIDGE_PORT, tls: Boolean(tls), env: config.BRIDGE_ENV, provisioned: bridge.masterData !== null, cloudSync: sync !== null })}\n`);
   const shutdown = async () => {
     // geordnetes Herunterfahren (OFF-017): laufende Druckversuche abwarten, Datenbank schließen
     await sync?.stop();
+    await snapshots?.stop();
     await bridge.spooler.stop();
     await close();
     db.close();

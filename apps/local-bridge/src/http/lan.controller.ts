@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req } from '@nestjs/common';
-import type { Request } from 'express';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import type { z } from 'zod';
 import { type BridgeCore } from '../core/bridge.js';
 import { BridgeError } from '../core/errors.js';
@@ -7,6 +7,14 @@ import { commandBody, deviceTokenBody, idParams, pairBody, pinBody, soldOutBody,
 
 export const BRIDGE = Symbol('BRIDGE');
 export const PAIRING = Symbol('PAIRING');
+export const OPS = Symbol('OPS');
+/** Betrieb (Modul 2.11): Selbstprüfung und Metriken */
+export interface OpsHandler {
+  ready(): boolean;
+  metrics(): string;
+  /** null = Metrik-Endpunkt abgeschaltet */
+  metricsAuthorized(token: string | undefined): boolean | null;
+}
 /** Koppelt ein Gerät über die Cloud; liefert die neue Geräte-ID (Modul 2.10) */
 export type PairingHandler = (body: z.output<typeof pairBody>) => Promise<{ deviceId: string; locationId: string }>;
 
@@ -34,6 +42,7 @@ export class LanController {
   constructor(
     @Inject(BRIDGE) private readonly bridge: BridgeCore,
     @Inject(PAIRING) private readonly pairing: PairingHandler | null,
+    @Inject(OPS) private readonly ops: OpsHandler | null,
   ) {}
 
   /**
@@ -42,7 +51,18 @@ export class LanController {
    */
   @Get('health')
   health() {
-    return { status: 'ok', provisioned: this.bridge.masterData !== null, serverTime: this.bridge.now().toISOString() };
+    const provisioned = this.bridge.masterData !== null;
+    // ready: Selbstprüfung bestanden; das Update-Skript wartet darauf (OPS-007)
+    return { status: 'ok', provisioned, ready: this.ops ? this.ops.ready() : provisioned, serverTime: this.bridge.now().toISOString() };
+  }
+
+  /** Metriken im Prometheus-Format (MON-004…007); nur mit eigenem Metrik-Token, sonst nicht vorhanden */
+  @Get('metrics')
+  metrics(@Req() req: Request, @Res() res: Response) {
+    const allowed = this.ops?.metricsAuthorized(bearer(req)) ?? null;
+    if (allowed === null) throw new BridgeError(404, 'NOT_FOUND');
+    if (!allowed) throw new BridgeError(401, 'UNAUTHENTICATED');
+    res.type('text/plain; version=0.0.4').send(this.ops!.metrics());
   }
 
   @Post('device/token')

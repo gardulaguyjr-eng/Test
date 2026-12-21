@@ -25,6 +25,12 @@ const schema = z
     BRIDGE_SYNC_INTERVAL_SECONDS: z.coerce.number().int().min(1).max(300).default(5),
     /** Verzeichnis der gebauten Kassen-App (Modul 2.10); ohne Angabe liefert die Bridge keine Oberfläche aus */
     BRIDGE_POS_DIR: z.string().min(1).optional(),
+    /** stündliche, geprüfte Sicherung der lokalen Datenbank (BAK-008); außerhalb von Entwicklung/Test Pflicht */
+    BRIDGE_BACKUP_DIR: z.string().min(1).optional(),
+    BRIDGE_SNAPSHOT_KEEP: z.coerce.number().int().min(2).max(24 * 30).default(48),
+    BRIDGE_SNAPSHOT_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(24 * 60).default(60),
+    /** Token für GET /lan/v1/metrics (MON-004…007); ohne Angabe ist der Endpunkt abgeschaltet */
+    BRIDGE_METRICS_TOKEN: z.string().min(32).optional(),
   })
   .superRefine((c, ctx) => {
     const needsTls = c.BRIDGE_ENV === 'staging' || c.BRIDGE_ENV === 'production';
@@ -32,6 +38,7 @@ const schema = z
     if (c.BRIDGE_ENV === 'production' && c.BRIDGE_MASTER_DATA_FILE) ctx.addIssue({ code: 'custom', path: ['BRIDGE_MASTER_DATA_FILE'], message: 'In Produktion kommen Stammdaten nur aus der Cloud' });
     const cloud = [c.BRIDGE_CLOUD_URL, c.BRIDGE_DEVICE_ID, c.BRIDGE_DEVICE_KEY_FILE];
     if (cloud.some(Boolean) && !cloud.every(Boolean)) ctx.addIssue({ code: 'custom', path: ['BRIDGE_CLOUD_URL'], message: 'BRIDGE_CLOUD_URL, BRIDGE_DEVICE_ID und BRIDGE_DEVICE_KEY_FILE nur gemeinsam' });
+    if (needsTls && !c.BRIDGE_BACKUP_DIR) ctx.addIssue({ code: 'custom', path: ['BRIDGE_BACKUP_DIR'], message: 'Außerhalb von Entwicklung/Test ist die lokale Sicherung Pflicht (BAK-008)' });
     if (needsTls && !c.BRIDGE_CLOUD_URL) ctx.addIssue({ code: 'custom', path: ['BRIDGE_CLOUD_URL'], message: 'Außerhalb von Entwicklung/Test ist der Cloud-Abgleich Pflicht' });
     if (needsTls && c.BRIDGE_CLOUD_URL && !c.BRIDGE_CLOUD_URL.startsWith('https://')) ctx.addIssue({ code: 'custom', path: ['BRIDGE_CLOUD_URL'], message: 'Nur HTTPS (SEC-001)' });
   });

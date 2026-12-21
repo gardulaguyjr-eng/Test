@@ -7,8 +7,8 @@ import type { Locale } from '@boho/translations';
 import { masterDataSnapshotSchema, type MasterDataSnapshot } from '@boho/validation';
 import { planKitchenJobs } from '../print/routing.js';
 import { PrintSpooler, type PrintEvent, type PrintTransport, type PrinterStatus } from '../print/spooler.js';
-import type { Db } from '../store/database.js';
 import { Catalog, checkCommand } from './catalog-check.js';
+import type { Db } from '../store/database.js';
 import type { Clock } from './clock.js';
 import { BridgeError } from './errors.js';
 
@@ -129,6 +129,10 @@ export class BridgeCore {
   // ------------------------------------------------------------------ Zustand
   now(): Date {
     return this.opts.clock.now();
+  }
+  /** Datenbank der Bridge (Selbstprüfung und Sicherung, Modul 2.11) */
+  get db(): Db {
+    return this.opts.db;
   }
   get lastSeq(): number {
     return this.journal.lastSeq;
