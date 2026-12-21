@@ -6,7 +6,7 @@ import { sha256Hex } from '../billing/sha256.js';
 import type { Command, CommandEnvelope, NewLine } from '../order/commands.js';
 import { applyCommand, createLocationState, type ApplyContext, type Authorizer } from '../order/machine.js';
 import type { DomainEvent, LocationState } from '../order/types.js';
-import { formatInvoiceNumber, invoiceHash, orderBillingState } from './machine.js';
+import { cardWork, formatInvoiceNumber, invoiceHash, orderBillingState, pendingCardRefundCents } from './machine.js';
 import type { FinanceStamp } from './types.js';
 
 // ------------------------------------------------------------------ Hilfen (fiktive Daten)
@@ -126,7 +126,7 @@ describe('[TST-056] [INV-001] [INV-004] [INV-020] [CASH-004] [PRT-014] Beleg aus
     expect(no(s, { type: 'payment.add', billId: 'b1', paymentId: 'pay-3', method: 'CASH', amountCents: 0, givenCents: 100, tipCents: 0, reference: null })).toMatchObject({ code: 'BILL_NOT_OPEN' });
   });
 
-  it('[INV-020] Kartenzahlung über den Anbieter ist an der Bridge nicht erlaubt (Modul 3.5)', () => {
+  it('[INV-020] integrierte Karte nicht über payment.add, nur über payment.card.start', () => {
     let s = table();
     s = ok(s, { type: 'bill.open', orderId: 'o1', billId: 'b1', split: { kind: 'ALL' } }).state;
     expect(no(s, { type: 'payment.add', billId: 'b1', paymentId: 'pay-1', method: 'CARD' as 'CASH', amountCents: 100, givenCents: null, tipCents: 0, reference: null })).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED' });
@@ -398,5 +398,171 @@ describe('[TST-056] [OFF-016] [OFF-019] Idempotenz und Determinismus', () => {
     const r = ok(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'i1', customer: null }, undefined, { stamp: { rates: { 'tax-food': 800 } } });
     expect(invoices(r.events)[0]!.invoice).toMatchObject({ saleContext: 'TAKEAWAY', taxSummary: [{ rateBp: 800, grossCents: 1_850 }] });
     expect(no(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'i1', customer: null }, undefined, { stamp: { rates: {} } })).toMatchObject({ code: 'STAMP_MISSING' });
+  });
+});
+
+// ------------------------------------------------------------------ Modul 3.5: integrierte Kartenzahlung
+const CARD_STAMP = { card: { terminalId: 'term-1' } };
+const status = (st: string, o: Partial<NonNullable<FinanceStamp['cardStatus']>> = {}) => ({
+  stamp: { cardStatus: { status: st as 'SUCCEEDED', source: 'POLL' as const, providerPaymentId: 'sim_1', tipCents: null, reference: null, failureCode: null, ...o } },
+});
+const startCard = (s: LocationState, paymentId = 'card-1', amountCents = 4_600, tipCents = 0) =>
+  ok(s, { type: 'payment.card.start', billId: 'b1', paymentId, amountCents, tipCents }, undefined, { stamp: CARD_STAMP });
+const openAll = (s = table()) => ok(s, { type: 'bill.open', orderId: 'o1', billId: 'b1', split: { kind: 'ALL' } }).state;
+
+describe('[TST-060] [PAY-002] [PAY-005] [PAY-007] [PAY-014] Kartenzahlung: Start und Status', () => {
+  it('[PAY-005] Start legt die Zahlung „angelegt“ an; Beleg erst nach Erfolg; Terminal der Kasse', () => {
+    const r = startCard(openAll());
+    const p = r.state.register!.bills.b1!.payments[0]!;
+    expect(p).toMatchObject({ method: 'CARD', status: 'CREATED', amountCents: 4_600, terminalId: 'term-1', providerPaymentId: null });
+    expect(r.events).toContainEqual({ type: 'card.changed', kind: 'PAYMENT', paymentId: 'card-1', status: 'CREATED' });
+    expect(no(r.state, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-1', customer: null })).toMatchObject({ code: 'BILL_NOT_COVERED', details: { inFlightCents: 4_600 } });
+    let s = ok(r.state, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('PENDING')).state;
+    const done = ok(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('SUCCEEDED', { source: 'WEBHOOK', tipCents: 300, reference: 'TRM-0042' }));
+    expect(done.state.register!.bills.b1!.payments[0]).toMatchObject({ status: 'SUCCEEDED', tipCents: 300, reference: 'TRM-0042', providerPaymentId: 'sim_1' });
+    expect(done.events).toContainEqual(expect.objectContaining({ type: 'audit', audit: expect.objectContaining({ action: 'payment.card.status', after: expect.objectContaining({ status: 'SUCCEEDED', source: 'WEBHOOK' }) }) }));
+    s = ok(done.state, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-1', customer: null }).state;
+    expect(s.register!.bills.b1!.status).toBe('ISSUED');
+  });
+
+  it('[PAY-014] [PAY-015] ohne Terminal oder im Schulungsmodus abgelehnt; Fakten der Bridge sind Pflicht', () => {
+    const s = openAll();
+    expect(no(s, { type: 'payment.card.start', billId: 'b1', paymentId: 'card-1', amountCents: 100, tipCents: 0 })).toMatchObject({ code: 'CARD_TERMINAL_MISSING' });
+    expect(no(s, { type: 'payment.card.start', billId: 'b1', paymentId: 'card-1', amountCents: 100, tipCents: 0 }, undefined, { stamp: { ...CARD_STAMP, training: true } })).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED' });
+    expect(no(s, { type: 'payment.card.start', billId: 'b1', paymentId: 'card-1', amountCents: 4_601, tipCents: 0 }, undefined, { stamp: CARD_STAMP })).toMatchObject({ code: 'VALIDATION' });
+    expect(no(startCard(s).state, { type: 'payment.card.status', paymentId: 'card-1' })).toMatchObject({ code: 'STAMP_MISSING' });
+    expect(no(s, { type: 'payment.card.start', billId: 'b1', paymentId: 'card-1', amountCents: 100, tipCents: 0 }, { actor: KITCHEN }, { stamp: CARD_STAMP })).toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('[PAY-007] Doppeltipp und zweiter Versuch: gleiche ID abgelehnt, neuer Versuch erst nach definitivem Ausgang (Szenario 2)', () => {
+    let s = startCard(openAll(), 'card-1', 2_000).state;
+    expect(no(s, { type: 'payment.card.start', billId: 'b1', paymentId: 'card-1', amountCents: 2_000, tipCents: 0 }, undefined, { stamp: CARD_STAMP })).toMatchObject({ code: 'PAYMENT_EXISTS' });
+    expect(no(s, { type: 'payment.card.start', billId: 'b1', paymentId: 'card-2', amountCents: 2_000, tipCents: 0 }, undefined, { stamp: CARD_STAMP })).toMatchObject({ code: 'PAYMENT_IN_PROGRESS' });
+    // unklarer Ausgang: weiterhin kein neuer Versuch (Szenario 4)
+    s = ok(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('UNKNOWN', { source: 'BRIDGE', providerPaymentId: null })).state;
+    expect(no(s, { type: 'payment.card.start', billId: 'b1', paymentId: 'card-2', amountCents: 2_000, tipCents: 0 }, undefined, { stamp: CARD_STAMP })).toMatchObject({ code: 'PAYMENT_IN_PROGRESS' });
+    // Bargeld für den restlichen, nicht reservierten Betrag bleibt möglich
+    s = ok(s, { type: 'payment.add', billId: 'b1', paymentId: 'cash-1', method: 'CASH', amountCents: 0, givenCents: 5_000, tipCents: 0, reference: null }).state;
+    expect(s.register!.bills.b1!.payments[1]).toMatchObject({ amountCents: 2_600, changeCents: 2_400 });
+    s = ok(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('FAILED', { failureCode: 'DECLINED' })).state;
+    s = startCard(s, 'card-2', 2_000).state;
+    expect(s.register!.bills.b1!.payments.map((p) => p.status)).toEqual(['FAILED', 'SUCCEEDED', 'CREATED']);
+  });
+
+  it('[PAY-008] Status nur vorwärts: verspätetes „wartet“ nach Erfolg wird ignoriert, Widerspruch ist ein Fehler', () => {
+    let s = startCard(openAll()).state;
+    s = ok(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('SUCCEEDED')).state;
+    expect(no(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('PENDING'))).toMatchObject({ code: 'PAYMENT_STATUS_STALE' });
+    expect(no(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('SUCCEEDED'))).toMatchObject({ code: 'PAYMENT_STATUS_STALE' });
+    expect(no(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('FAILED'))).toMatchObject({ code: 'VALIDATION', details: { domainCode: 'PAYMENT_TRANSITION_INVALID' } });
+    expect(no(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('REFUNDED'))).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED' });
+  });
+
+  it('[PAY-011] Kartenzahlung lässt sich nicht stornieren, nur per Gutschrift erstatten; Teilbeleg mit laufender Karte nicht abbrechbar', () => {
+    let s = startCard(openAll()).state;
+    expect(no(s, { type: 'bill.cancel', billId: 'b1', reason: 'Gast geht' }, { actor: MANAGER })).toMatchObject({ code: 'BILL_HAS_PAYMENTS' });
+    s = ok(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('SUCCEEDED')).state;
+    expect(no(s, { type: 'payment.void', paymentId: 'card-1', reason: 'Fehler' }, { actor: MANAGER })).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED', details: { method: 'CARD' } });
+  });
+
+  it('[TBL-007] Tisch während Kartenzahlung verschieben: Zahlung bleibt an der Bestellung (Szenario 8, TST-024)', () => {
+    let s = startCard(openAll(), 'card-1', 2_000).state;
+    s = ok(s, { type: 'order.move', orderId: 'o1', toTableIds: ['t1'] }).state;
+    s = ok(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('SUCCEEDED')).state;
+    s = ok(s, { type: 'payment.add', billId: 'b1', paymentId: 'cash-1', method: 'CASH', amountCents: 0, givenCents: 2_600, tipCents: 0, reference: null }).state;
+    const r = ok(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-1', customer: null });
+    const [inv] = invoices(r.events);
+    expect(inv!.invoice.order?.tableIds).toEqual(['t1']);
+    expect(inv!.invoice.payments.map((p) => [p.method, p.amountCents])).toEqual([['CARD', 2_000], ['CASH', 2_600]]);
+  });
+});
+
+describe('[TST-060] [PAY-005] [PAY-007] Kartenzahlung: Grenzfälle und Arbeitsliste der Bridge', () => {
+  const code = (r: ReturnType<typeof no>) => (r as { details?: { domainCode?: string } }).details?.domainCode ?? (r as { code: string }).code;
+  it('Start: ohne Terminal, im Schulungsmodus, doppelte ID, ohne Recht abgewiesen', () => {
+    const s = openAll();
+    const cmd: Command = { type: 'payment.card.start', billId: 'b1', paymentId: 'card-1', amountCents: 4_600, tipCents: 0 };
+    expect(code(no(s, cmd))).toBe('CARD_TERMINAL_MISSING');
+    expect(code(no(s, cmd, undefined, { stamp: { ...CARD_STAMP, training: true } }))).toBe('PAYMENT_NOT_ALLOWED');
+    expect(no(s, cmd, { actor: KITCHEN }, { stamp: CARD_STAMP })).toMatchObject({ code: 'FORBIDDEN' });
+    const a = startCard(s).state;
+    expect(code(no(a, cmd, undefined, { stamp: CARD_STAMP }))).toBe('PAYMENT_EXISTS');
+  });
+
+  it('Status: ohne Fakten, Erstattungsstand direkt, unbekannte oder Bar-Zahlung abgewiesen; Trinkgeld und Referenz bei Erfolg', () => {
+    const s = startCard(openAll(), 'card-1', 4_000).state;
+    const cmd: Command = { type: 'payment.card.status', paymentId: 'card-1' };
+    expect(code(no(s, cmd))).toBe('STAMP_MISSING');
+    expect(code(no(s, cmd, undefined, status('REFUNDED')))).toBe('PAYMENT_NOT_ALLOWED');
+    expect(code(no(s, { type: 'payment.card.status', paymentId: 'nope' }, undefined, status('SUCCEEDED')))).toBe('PAYMENT_NOT_FOUND');
+    const cash = ok(s, { type: 'payment.add', billId: 'b1', paymentId: 'cash-1', method: 'CARD_MANUAL', amountCents: 600, givenCents: null, tipCents: 0, reference: null }).state;
+    expect(code(no(cash, { type: 'payment.card.status', paymentId: 'cash-1' }, undefined, status('SUCCEEDED')))).toBe('PAYMENT_NOT_ALLOWED');
+    const done = ok(s, cmd, undefined, status('SUCCEEDED', { tipCents: 300, reference: 'AUTH-9' })).state;
+    expect(done.register!.bills.b1!.payments[0]).toMatchObject({ status: 'SUCCEEDED', tipCents: 300, reference: 'AUTH-9', providerPaymentId: 'sim_1' });
+    expect(code(no(done, cmd, undefined, status('PENDING')))).toBe('PAYMENT_STATUS_STALE');
+    const noTip = ok(s, cmd, undefined, status('SUCCEEDED', { tipCents: null, reference: null, providerPaymentId: null })).state;
+    expect(noTip.register!.bills.b1!.payments[0]).toMatchObject({ tipCents: 0, reference: null });
+  });
+
+  it('Arbeitsliste: nur offene Kartenvorgänge; reservierter Erstattungsbetrag', () => {
+    expect(cardWork(table())).toEqual([]);
+    expect(cardWork({ ...table(), register: undefined } as unknown as LocationState)).toEqual([]);
+    const s = startCard(openAll()).state;
+    expect(cardWork(s)).toEqual([{ kind: 'PAYMENT', paymentId: 'card-1', status: 'CREATED' }]);
+    const done = ok(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('SUCCEEDED')).state;
+    expect(cardWork(done)).toEqual([]);
+    expect(pendingCardRefundCents(done.register!, 'card-1')).toBe(0);
+  });
+});
+
+describe('[TST-060] [PAY-011] Erstattung auf Karte mit Gutschrift', () => {
+  function cardPaid() {
+    let s = startCard(openAll()).state;
+    s = ok(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('SUCCEEDED')).state;
+    const r = ok(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-1', customer: null });
+    return { s: r.state, invoice: invoices(r.events)[0]!.invoice };
+  }
+  const credit = (s: LocationState, original: InvoiceSnapshot, previousCredits: InvoiceSnapshot[], invoiceId: string, refundId: string, selection: { kind: 'FULL' } | { kind: 'AMOUNT'; amountCents: number }, originalPaymentId = 'card-1') =>
+    applyCommand(s, env({ type: 'invoice.credit', originalInvoiceId: 'inv-1', invoiceId, selection, reason: 'Reklamation', refund: { paymentId: refundId, method: 'CARD', originalPaymentId } }, { stamp: { original, previousCredits } }), { actor: MANAGER });
+
+  it('[PAY-011] Teilerstattung, dann Rest; Betrag reserviert bis Ergebnis; Original wird teilweise/ganz erstattet', () => {
+    const { s: s0, invoice } = cardPaid();
+    const a = credit(s0, invoice, [], 'cn-1', 'ref-1', { kind: 'AMOUNT', amountCents: 1_000 });
+    if (!a.ok) throw new Error(JSON.stringify(a.error));
+    const cn1 = invoices(a.events)[0]!.invoice;
+    expect(cn1.payments).toEqual([{ paymentId: 'ref-1', method: 'CARD', amountCents: -1_000, tipCents: 0, reference: null }]);
+    expect(a.state.register!.cardRefunds!['ref-1']).toMatchObject({ originalPaymentId: 'card-1', amountCents: 1_000, status: 'CREATED', creditNoteId: 'cn-1' });
+    expect(a.events).toContainEqual({ type: 'card.changed', kind: 'REFUND', paymentId: 'ref-1', status: 'CREATED' });
+    let s = ok(a.state, { type: 'payment.card.status', paymentId: 'ref-1' }, undefined, status('SUCCEEDED', { providerPaymentId: 'sim_r1' })).state;
+    expect(s.register!.bills.b1!.payments[0]).toMatchObject({ status: 'PARTIALLY_REFUNDED', refundedCents: 1_000 });
+    const b = credit(s, invoice, [cn1], 'cn-2', 'ref-2', { kind: 'FULL' });
+    if (!b.ok) throw new Error(JSON.stringify(b.error));
+    s = ok(b.state, { type: 'payment.card.status', paymentId: 'ref-2' }, undefined, status('SUCCEEDED')).state;
+    expect(s.register!.bills.b1!.payments[0]).toMatchObject({ status: 'REFUNDED', refundedCents: 4_600 });
+    expect(s.register!.cardRefunds!['ref-2']!.status).toBe('SUCCEEDED');
+  });
+
+  it('[PAY-011] laufende Erstattungen reservieren den Kartenbetrag (gemischte Zahlung Karte + bar)', () => {
+    let s = startCard(openAll(), 'card-1', 2_000).state;
+    s = ok(s, { type: 'payment.card.status', paymentId: 'card-1' }, undefined, status('SUCCEEDED')).state;
+    s = ok(s, { type: 'payment.add', billId: 'b1', paymentId: 'cash-1', method: 'CASH', amountCents: 0, givenCents: 2_600, tipCents: 0, reference: null }).state;
+    const r = ok(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-1', customer: null });
+    const invoice = invoices(r.events)[0]!.invoice;
+    const a = credit(r.state, invoice, [], 'cn-1', 'ref-1', { kind: 'AMOUNT', amountCents: 1_500 });
+    if (!a.ok) throw new Error(JSON.stringify(a.error));
+    const cn1 = invoices(a.events)[0]!.invoice;
+    const b = credit(a.state, invoice, [cn1], 'cn-2', 'ref-2', { kind: 'AMOUNT', amountCents: 1_000 });
+    expect(b.ok ? null : b.error).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED', details: { availableCents: 500 } });
+  });
+
+  it('[PAY-011] fehlgeschlagene Erstattung gibt den Betrag wieder frei; nur auf Kartenzahlungen des Belegs', () => {
+    const { s: s0, invoice } = cardPaid();
+    const wrong = credit(s0, invoice, [], 'cn-1', 'ref-1', { kind: 'FULL' }, 'pay-x');
+    expect(wrong.ok ? null : wrong.error.code).toBe('PAYMENT_NOT_FOUND');
+    const a = credit(s0, invoice, [], 'cn-1', 'ref-1', { kind: 'AMOUNT', amountCents: 4_600 });
+    if (!a.ok) throw new Error(JSON.stringify(a.error));
+    const s = ok(a.state, { type: 'payment.card.status', paymentId: 'ref-1' }, undefined, status('FAILED', { failureCode: 'PROVIDER_ERROR' })).state;
+    expect(s.register!.bills.b1!.payments[0]).toMatchObject({ status: 'SUCCEEDED', refundedCents: 0 });
+    expect(s.register!.cardRefunds!['ref-1']!.status).toBe('FAILED');
   });
 });

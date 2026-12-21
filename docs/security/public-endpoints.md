@@ -8,6 +8,7 @@ Liste und Routen (`apps/api/src/api.test.ts`).
 | Endpunkt | Warum ohne Anmeldung | Schutz |
 |---|---|---|
 | `GET /health/live`, `GET /health/ready` | Verfügbarkeitsprüfung durch Monitoring/Container (MON-001) | keine Daten außer Status und Version |
+| `POST /payments/webhooks/:provider/:tenantId` | Statusmeldungen des Kartenanbieters (Modul 3.5, PAY-008) | Signatur (HMAC-SHA256, Vergleich in konstanter Zeit) vor jeder Verarbeitung, sonst 401 ohne Speicherung; höchstens 16 KB JSON; Rate Limit je IP; Duplikate und veraltete Ereignisse werden ignoriert; Status nur vorwärts; Nutzlast geschwärzt gespeichert; keine Daten in der Antwort |
 | `POST /auth/login` | Anmeldung | Rate Limit je IP und Konto, Kontosperre (AUTH-008/009), gleiche Antwort für unbekannte Konten |
 | `POST /auth/mfa/setup`, `/auth/mfa/activate`, `/auth/mfa/verify` | zweiter Schritt der Anmeldung | nur mit gültigem, 5 Minuten gültigem und einmal verwendbarem Challenge-Token aus dem ersten Schritt; Rate Limit; TOTP-Replay-Schutz |
 | `POST /auth/refresh` | Verlängerung der Sitzung | nur mit gültigem Refresh-Cookie (HttpOnly, Pfad `/api/v1/auth`); Rotation, Wiederverwendung widerruft die Sitzung |

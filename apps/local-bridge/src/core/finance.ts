@@ -91,6 +91,11 @@ export function financeStamp(md: MasterDataSnapshot, state: LocationState, env: 
     sequences: f.sequences,
     tableAfterClose: f.tableAfterClose,
   };
+  // Kartenterminal der Kasse dieses Geräts (PAY-014); ohne Terminal lehnt der Automat ab
+  if (c.type === 'payment.card.start') {
+    const terminalId = registerOfDevice(f, env.deviceId)?.terminalId ?? null;
+    if (terminalId) stamp.card = { terminalId };
+  }
   if (c.type === 'invoice.credit' || c.type === 'invoice.duplicate') {
     const id = c.type === 'invoice.credit' ? c.originalInvoiceId : c.invoiceId;
     const original = loadInvoice(db, id) ?? (() => { throw new FinanceError('INVOICE_NOT_FOUND', { invoiceId: id }); })();

@@ -10,6 +10,7 @@ import { SnapshotService } from './ops/snapshots.js';
 import { openDatabase } from './store/database.js';
 import { CloudClient } from './sync/cloud-client.js';
 import { CloudSync } from './sync/cloud-sync.js';
+import { CardCoordinator } from './core/card.js';
 import { createPairingHandler } from './sync/pairing.js';
 
 try {
@@ -24,6 +25,7 @@ try {
     transport: (data, printer) => sendToPrinter(data, { host: printer.host, port: printer.port, statusQuery: printer.statusQuery }),
     rightsMaxAgeHours: config.BRIDGE_RIGHTS_MAX_AGE_HOURS,
     sessionIdleSeconds: config.BRIDGE_SESSION_IDLE_SECONDS,
+    deviceId: config.BRIDGE_DEVICE_ID ?? null,
   });
   if (config.BRIDGE_MASTER_DATA_FILE && !bridge.masterData) bridge.applyMasterData(JSON.parse(readFileSync(config.BRIDGE_MASTER_DATA_FILE, 'utf8')));
   const tls = config.BRIDGE_TLS_CERT_FILE && config.BRIDGE_TLS_KEY_FILE ? { cert: readFileSync(config.BRIDGE_TLS_CERT_FILE), key: readFileSync(config.BRIDGE_TLS_KEY_FILE) } : undefined;
@@ -35,11 +37,13 @@ try {
   const sync = cloud
     ? new CloudSync({ bridge, clock: systemClock, cloud, appVersion: process.env.npm_package_version ?? null, intervalMs: config.BRIDGE_SYNC_INTERVAL_SECONDS * 1000, log })
     : null;
+  const card = cloud ? new CardCoordinator({ bridge, cloud, log }) : null;
   const pairing = cloud && sync ? createPairingHandler({ pairDevice: (b) => cloud.pairDevice(b), refresh: () => sync.runOnce(), locationId: config.BRIDGE_LOCATION_ID }) : null;
   const snapshots = config.BRIDGE_BACKUP_DIR ? new SnapshotService({ db, dir: config.BRIDGE_BACKUP_DIR, clock: systemClock, keep: config.BRIDGE_SNAPSHOT_KEEP, log }) : null;
-  const { app, close } = await createBridgeApp(bridge, { https: tls, posDir: config.BRIDGE_POS_DIR, pairing, snapshots, metricsToken: config.BRIDGE_METRICS_TOKEN ?? null });
+  const { app, close } = await createBridgeApp(bridge, { https: tls, posDir: config.BRIDGE_POS_DIR, pairing, snapshots, card, metricsToken: config.BRIDGE_METRICS_TOKEN ?? null });
   bridge.spooler.start();
   sync?.start();
+  card?.start();
   // erste Sicherung gleich beim Start (Selbstprüfung verlangt eine höchstens 2 h alte), danach im Intervall (BAK-008)
   await snapshots?.run().catch(() => undefined);
   snapshots?.start(config.BRIDGE_SNAPSHOT_INTERVAL_MINUTES * 60_000);
@@ -48,6 +52,7 @@ try {
   const shutdown = async () => {
     // geordnetes Herunterfahren (OFF-017): laufende Druckversuche abwarten, Datenbank schließen
     await sync?.stop();
+    card?.stop();
     await snapshots?.stop();
     await bridge.spooler.stop();
     await close();

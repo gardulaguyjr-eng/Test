@@ -10,6 +10,7 @@ import { seedDemo, type SeedResult } from '@boho/database';
 import { InMemoryNotificationProvider, type FileScanner } from '@boho/integrations';
 import { createTestDatabase, type TestDatabase } from '@boho/test-utils';
 import { createApp } from '../bootstrap.js';
+import type { PaymentProviders } from '../modules/payments/providers.js';
 import { loadConfig, type AppConfig } from '../config.js';
 import { createLogger } from '../logger.js';
 
@@ -105,7 +106,7 @@ export async function freshTotp(secret: string): Promise<string> {
   }
 }
 
-export async function createHarness(name: string, opts: { fileScanner?: FileScanner } = {}): Promise<Harness> {
+export async function createHarness(name: string, opts: { fileScanner?: FileScanner; paymentProviders?: PaymentProviders } = {}): Promise<Harness> {
   const db = await createTestDatabase(name);
   const seed = await seedDemo(db.system, { app: db.app, password: PASSWORD, pinFor: () => PIN });
   const config = loadConfig({
@@ -120,7 +121,7 @@ export async function createHarness(name: string, opts: { fileScanner?: FileScan
     FILE_STORAGE_DIR: mkdtempSync(join(tmpdir(), `boho-files-${name}-`)),
   });
   const notifications = new InMemoryNotificationProvider();
-  const app = await createApp({ config, notifications, fileScanner: opts.fileScanner, logger: createLogger(process.env.TEST_LOG_LEVEL ?? 'silent') });
+  const app = await createApp({ config, notifications, fileScanner: opts.fileScanner, paymentProviders: opts.paymentProviders, logger: createLogger(process.env.TEST_LOG_LEVEL ?? 'silent') });
   await app.init();
   const totpSecrets = new Map<string, string>();
 

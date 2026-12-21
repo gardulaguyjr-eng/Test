@@ -118,6 +118,8 @@ model Location {
   payments          Payment[]
   paymentStatuses   PaymentStatusChange[]
   refunds           Refund[]
+  cardAttempts      CardPaymentAttempt[]
+  paymentWebhooks   PaymentWebhookEvent[]
   cashSessionEvents CashSessionEvent[]
   cashMovements     CashMovementRecord[]
 
@@ -1369,6 +1371,8 @@ model CashRegister {
   deviceIds        String[]  @db.Uuid
   receiptPrinterId String?   @db.Uuid
   drawerPrinterId  String?   @db.Uuid
+  /// Kartenterminal beim Anbieter (PAY-014)
+  terminalId       String?
   createdAt        DateTime  @default(now()) @db.Timestamptz(3)
   createdBy        String?   @db.Uuid
   updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
@@ -1462,6 +1466,59 @@ model PaymentStatusChange {
 
   @@unique([tenantId, paymentId, status])
   @@map("payment_status_changes")
+}
+
+/// Kartenzahlung oder -erstattung beim Zahlungsanbieter (Modul 3.5). `id` ist die Zahlungs- bzw.
+/// Erstattungs-ID der Kasse und zugleich der Idempotenzschlüssel beim Anbieter (PAY-006). Der Status
+/// geht nur vorwärts (PAY-008); nicht löschbar.
+model CardPaymentAttempt {
+  id                String    @id @db.Uuid
+  tenantId          String    @db.Uuid
+  locationId        String    @db.Uuid
+  kind              String
+  parentPaymentId   String?   @db.Uuid
+  billId            String?   @db.Uuid
+  creditNoteId      String?   @db.Uuid
+  provider          String
+  providerPaymentId String?
+  terminalId        String?
+  amountCents       Int
+  tipCents          Int?
+  status            String
+  terminalReference String?
+  failureCode       String?
+  lastEventSequence Int?
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy         String    @db.Uuid
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+  lastCheckedAt     DateTime? @db.Timestamptz(3)
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, provider, providerPaymentId])
+  @@index([tenantId, locationId, createdAt])
+  @@map("card_payment_attempts")
+}
+
+/// Eingegangene Webhooks des Anbieters, redigiert (PAY-024); Deduplizierung über die Ereignis-ID (PAY-008).
+model PaymentWebhookEvent {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  tenantId          String   @db.Uuid
+  locationId        String?  @db.Uuid
+  provider          String
+  eventId           String
+  providerPaymentId String
+  status            String
+  sequence          Int
+  outcome           String
+  payload           Json
+  receivedAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  location Location? @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, provider, eventId])
+  @@map("payment_webhook_events")
 }
 
 /// Erstattung zu einer Gutschrift (PAY-007, INV-011).

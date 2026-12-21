@@ -41,7 +41,7 @@ der Bridge übereinstimmen (sonst Konflikt, OFF-008).
 
 Jedes Modul wird mit Tests, Migration (falls nötig), Dokumentation und eigenem Commit abgeschlossen.
 
-**Stand:** Module 3.1 bis 3.4 abgeschlossen. Z-Berichte und Geschäftstage (in 3.4 geplant) folgen mit 3.9, wo sie entstehen.
+**Stand:** Module 3.1 bis 3.5 abgeschlossen. Z-Berichte und Geschäftstage (in 3.4 geplant) folgen mit 3.9, wo sie entstehen.
 
 | # | Modul | Anforderungen | Ergebnis |
 |---|---|---|---|

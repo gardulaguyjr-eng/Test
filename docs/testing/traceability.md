@@ -4,8 +4,8 @@ Automatisch erzeugt von `scripts/traceability.mjs --phase 2` – nicht von Hand 
 Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl, sobald ein Test fehlschlägt).
 
 - MUST-Anforderungen mit Start bis Phase 2: **256**
-- durch automatisierte Tests abgedeckt: **225**
-- begründete Ausnahmen (manuell, Dokument, spätere Phase): **31**
+- durch automatisierte Tests abgedeckt: **226**
+- begründete Ausnahmen (manuell, Dokument, spätere Phase): **30**
 - ohne Nachweis: **0**
 
 | ID | Phase | Status | Nachweis |
@@ -36,7 +36,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | AUD-006 | 2 | Test | 2 Test(s): apps/api/src/sync.int.test.ts |
 | AUD-007 | 1 | Test | 1 Test(s): packages/database/src/db.int.test.ts |
 | AUD-009 | 1 | Test | 2 Test(s): packages/database/src/db.int.test.ts |
-| AUTH-001 | 1 | Test | 4 Test(s): apps/api/src/auth.int.test.ts, packages/auth/src/auth.test.ts |
+| AUTH-001 | 1 | Test | 5 Test(s): apps/api/src/auth.int.test.ts, apps/api/src/payments.int.test.ts, packages/auth/src/auth.test.ts |
 | AUTH-002 | 1 | Test | 6 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/auth.int.test.ts, packages/auth/src/auth.test.ts |
 | AUTH-003 | 1 | Test | 5 Test(s): apps/api/src/auth.int.test.ts, apps/api/src/matrix.int.test.ts, packages/auth/src/auth.test.ts |
 | AUTH-004 | 1 | Test | 2 Test(s): apps/api/src/auth.int.test.ts |
@@ -96,7 +96,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | DR-001 | 1/8 | Ausnahme (Dokument) | RTO/RPO in `docs/DISASTER_RECOVERY.md` §1; Messung in der ersten Wiederherstellungsübung auf Staging (Phase 8). |
 | GEN-001 | 1 | Ausnahme (Dokument) | Systemaufbau in `docs/ARCHITECTURE.md`; Phase 1 legt alle Apps an (Platzhalter für spätere Phasen, siehe `apps/*/README.md`). |
 | GEN-002 | 1 | Test | 6 Test(s): apps/api/src/admin.int.test.ts, packages/domain/src/domain.test.ts, packages/translations/src/translations.test.ts, packages/validation/src/validation.test.ts |
-| GEN-003 | 1 | Test | 3 Test(s): apps/api/src/admin.int.test.ts, packages/domain/src/domain.test.ts |
+| GEN-003 | 1 | Test | 5 Test(s): apps/api/src/admin.int.test.ts, packages/domain/src/domain.test.ts |
 | GEN-004 | 1 | Test | 5 Test(s): apps/api/src/admin.int.test.ts, apps/pos-web/src/core/view.test.ts, packages/database/src/db.int.test.ts, packages/validation/src/validation.test.ts |
 | GEN-006 | 1 | Test | 8 Test(s): apps/api/src/api.test.ts, apps/api/src/catalog.int.test.ts, apps/api/src/floor.int.test.ts, packages/database/src/db.int.test.ts |
 | GEN-007 | 2 | Test | 3 Test(s): apps/admin-web/e2e/catalog.spec.ts, apps/api/src/catalog.int.test.ts, apps/api/src/floor.int.test.ts |
@@ -135,7 +135,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | OFF-010 | 2 | Test | 1 Test(s): apps/pos-web/e2e/pos.spec.ts |
 | OFF-011 | 2/3 | Test | 1 Test(s): apps/api/src/bridge-chaos.int.test.ts |
 | OFF-012 | 2/3 | Ausnahme (2) | Ausnahme (Später) |
-| OFF-017 | 2 | Test | 2 Test(s): apps/local-bridge/src/core/bridge.test.ts |
+| OFF-017 | 2 | Test | 3 Test(s): apps/local-bridge/src/core/bridge.test.ts, apps/local-bridge/src/core/card.test.ts |
 | OFF-019 | 2 | Test | 5 Test(s): apps/local-bridge/src/core/bridge.test.ts, apps/local-bridge/src/sync/cloud-sync.test.ts, apps/pos-web/src/core/bridge-client.test.ts, packages/domain/src/register/register.test.ts |
 | OFF-020 | 2 | Test | 1 Test(s): packages/domain/src/order/machine.test.ts |
 | OFF-021 | 2 | Test | 5 Test(s): apps/api/src/sync.int.test.ts, packages/offline-sync/src/sync.test.ts, packages/validation/src/commands.test.ts |
@@ -156,9 +156,9 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | OPS-011 | 1 | Test | 7 Test(s): packages/database/src/db.int.test.ts |
 | OPS-014 | 1 | Ausnahme (Manuell) | `docs/operations/LOCAL_SETUP.md`; Abnahmeschritt A-01 (neue Person richtet die Umgebung ein). |
 | OPS-015 | 2 | Test | 1 Test(s): infrastructure/bridge/test/scripts.test.sh |
-| PAY-002 | 1/3 | Test | 5 Test(s): packages/integrations/src/integrations.test.ts |
-| PAY-003 | 1/3 | Test | 6 Test(s): packages/integrations/src/integrations.test.ts |
-| PERM-001 | 1 | Test | 17 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/admin.int.test.ts, apps/api/src/catalog.int.test.ts, apps/api/src/files-import.int.test.ts, apps/api/src/finance.int.test.ts, apps/api/src/floor.int.test.ts, apps/api/src/matrix.int.test.ts, apps/api/src/modules/catalog/import/import.test.ts, packages/domain/src/order/machine.test.ts, packages/permissions/src/permissions.test.ts |
+| PAY-002 | 1/3 | Test | 9 Test(s): apps/api/src/payments.int.test.ts, apps/local-bridge/src/http/lan.test.ts, packages/domain/src/register/register.test.ts, packages/integrations/src/integrations.test.ts |
+| PAY-003 | 1/3 | Test | 8 Test(s): packages/integrations/src/integrations.test.ts |
+| PERM-001 | 1 | Test | 18 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/admin.int.test.ts, apps/api/src/catalog.int.test.ts, apps/api/src/files-import.int.test.ts, apps/api/src/finance.int.test.ts, apps/api/src/floor.int.test.ts, apps/api/src/matrix.int.test.ts, apps/api/src/modules/catalog/import/import.test.ts, apps/api/src/payments.int.test.ts, packages/domain/src/order/machine.test.ts, packages/permissions/src/permissions.test.ts |
 | PERM-002 | 1 | Test | 9 Test(s): apps/api/src/admin.int.test.ts, packages/database/src/db.int.test.ts, packages/permissions/src/permissions.test.ts |
 | PERM-003 | 1 | Test | 3 Test(s): apps/api/src/admin.int.test.ts |
 | PERM-004 | 1 | Test | 7 Test(s): apps/api/src/admin.int.test.ts, packages/domain/src/order/machine.test.ts, packages/permissions/src/permissions.test.ts |
@@ -206,7 +206,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | PRT-025 | 2 | Test | 7 Test(s): packages/printing/src/node/transport.test.ts |
 | PRV-011 | 2/4 | Test | 1 Test(s): packages/domain/src/order/machine.test.ts |
 | PRV-016 | 1 | Test | 1 Test(s): apps/api/src/api.test.ts |
-| SEC-001 | 1 | Ausnahme (Dokument) | `docs/security/asvs-checklist.md` mit Stand Phase 1. |
+| SEC-001 | 1 | Test | 1 Test(s): apps/local-bridge/src/core/card.test.ts |
 | SEC-002 | 1 | Test | 3 Test(s): apps/api/src/api.test.ts, apps/local-bridge/src/core/bridge.test.ts, packages/offline-sync/src/sync.test.ts |
 | SEC-003 | 2 | Test | 12 Test(s): apps/api/src/sync.int.test.ts, apps/local-bridge/src/core/bridge.test.ts, apps/local-bridge/src/core/finance.test.ts, apps/local-bridge/src/http/lan.test.ts, apps/local-bridge/src/http/pos.test.ts, apps/local-bridge/src/ops/ops.test.ts, infrastructure/bridge/test/image-smoke.sh |
 | SEC-004 | 1/4 | Test | 3 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/auth.int.test.ts |
@@ -216,7 +216,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | SEC-008 | 1 | Test | 2 Test(s): apps/api/src/api.test.ts, packages/database/src/database.test.ts |
 | SEC-009 | 1 | Test | 4 Test(s): apps/api/src/auth.int.test.ts, apps/api/src/floor.int.test.ts, packages/auth/src/auth.test.ts |
 | SEC-011 | 2 | Test | 22 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/api.test.ts, apps/api/src/files-import.int.test.ts, apps/api/src/modules/catalog/import/import.test.ts, apps/api/src/modules/files/sniff.test.ts, packages/database/src/db.int.test.ts, packages/integrations/src/node/files.test.ts |
-| SEC-012 | 1 | Test | 6 Test(s): apps/api/src/api.test.ts, apps/local-bridge/src/http/pos.test.ts, packages/database/src/database.test.ts |
+| SEC-012 | 1 | Test | 8 Test(s): apps/api/src/api.test.ts, apps/api/src/payments.int.test.ts, apps/local-bridge/src/http/lan.test.ts, apps/local-bridge/src/http/pos.test.ts, packages/database/src/database.test.ts |
 | SEC-013 | 1 | Ausnahme (CI-Check) | Schritte „Abhängigkeits-Scan“ (`pnpm audit --audit-level high`) und „Image-Scan“ (Trivy, HIGH/CRITICAL). |
 | SEC-014 | 1 | Test | 12 Test(s): apps/api/src/api.test.ts, packages/database/src/database.test.ts, packages/database/src/db.int.test.ts |
 | SEC-017 | 1 | Test | 1 Test(s): apps/api/src/admin.int.test.ts |
@@ -235,8 +235,8 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | TBL-004 | 2 | Test | 4 Test(s): apps/api/src/floor.int.test.ts |
 | TBL-005 | 2 | Test | 2 Test(s): packages/domain/src/order/machine.test.ts |
 | TBL-006 | 2 | Test | 2 Test(s): packages/domain/src/order/machine.test.ts |
-| TBL-007 | 2 | Test | 4 Test(s): packages/domain/src/order/machine.test.ts, packages/domain/src/register/register.test.ts |
-| TEN-001 | 1 | Test | 2 Test(s): apps/api/src/floor.int.test.ts, packages/database/src/db.int.test.ts |
+| TBL-007 | 2 | Test | 5 Test(s): packages/domain/src/order/machine.test.ts, packages/domain/src/register/register.test.ts |
+| TEN-001 | 1 | Test | 4 Test(s): apps/api/src/floor.int.test.ts, apps/api/src/payments.int.test.ts, packages/database/src/db.int.test.ts |
 | TEN-002 | 1 | Test | 4 Test(s): apps/api/src/finance.int.test.ts, apps/api/src/sync.int.test.ts, packages/database/src/db.int.test.ts |
 | TEN-003 | 1 | Test | 4 Test(s): apps/api/src/admin.int.test.ts, packages/database/src/db.int.test.ts, packages/validation/src/validation.test.ts |
 | TEN-004 | 1 | Test | 4 Test(s): apps/api/src/admin.int.test.ts, apps/api/src/finance.int.test.ts |
@@ -269,4 +269,4 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 
 ## Weitere getestete Anforderungen (andere Prioritäten oder spätere Phasen)
 
-AUD-003, BAK-008, CASH-001, CASH-004, CASH-005, CASH-006, CASH-007, CASH-008, CASH-009, CASH-010, CASH-012, CASH-013, CASH-014, CAT-019, GEN-008, INV-001, INV-002, INV-003, INV-004, INV-005, INV-009, INV-010, INV-011, INV-012, INV-013, INV-017, INV-018, INV-020, MIG-001, OFF-016, OFF-027, PAY-005, PAY-008, PAY-009, PAY-010, PAY-011, PAY-015, PERM-009, POS-022, POS-024, PRT-013, PRT-014, PRT-022, RPT-009, SEC-010, SEC-015, SEC-016, SEC-019, TAX-004, TAX-006, TAX-009, TAX-010, TAX-011, TEN-005, TST-023, TST-041, TST-052, TST-053, TST-054, TST-055, TST-056, TST-057, TST-058, TST-059
+AUD-003, BAK-008, CASH-001, CASH-004, CASH-005, CASH-006, CASH-007, CASH-008, CASH-009, CASH-010, CASH-012, CASH-013, CASH-014, CAT-019, GEN-008, INV-001, INV-002, INV-003, INV-004, INV-005, INV-009, INV-010, INV-011, INV-012, INV-013, INV-017, INV-018, INV-020, MIG-001, MON-008, OFF-016, OFF-027, PAY-001, PAY-005, PAY-006, PAY-007, PAY-008, PAY-009, PAY-010, PAY-011, PAY-012, PAY-014, PAY-015, PAY-016, PAY-021, PAY-023, PAY-024, PERM-009, POS-022, POS-024, PRT-013, PRT-014, PRT-022, RPT-009, SEC-010, SEC-015, SEC-016, SEC-019, TAX-004, TAX-006, TAX-009, TAX-010, TAX-011, TEN-005, TST-020, TST-021, TST-022, TST-023, TST-041, TST-052, TST-053, TST-054, TST-055, TST-056, TST-057, TST-058, TST-059, TST-060

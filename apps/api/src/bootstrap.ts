@@ -1,3 +1,4 @@
+import type { PaymentProviders } from './modules/payments/providers.js';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -20,6 +21,8 @@ export interface CreateAppOptions {
   logger?: Logger;
   notifications?: NotificationProvider;
   fileScanner?: FileScanner;
+  /** Zahlungsanbieter; ohne Angabe aus der Konfiguration (Simulator nur außerhalb der Produktion) */
+  paymentProviders?: PaymentProviders;
 }
 
 /** Baut die Anwendung (auch für Tests). Präfix /api/v1. */
@@ -46,7 +49,7 @@ export async function createApp(opts: CreateAppOptions): Promise<NestExpressAppl
     });
   }
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.register({ config, notifications: opts.notifications, fileScanner: opts.fileScanner }), {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.register({ config, notifications: opts.notifications, fileScanner: opts.fileScanner, paymentProviders: opts.paymentProviders }), {
     logger: false,
     bodyParser: false,
     // Startfehler (z. B. fehlende Abhängigkeit) als Exception werfen statt den Prozess still zu beenden
@@ -85,7 +88,7 @@ export async function createApp(opts: CreateAppOptions): Promise<NestExpressAppl
   );
   // Binäre Uploads nur auf den dafür vorgesehenen Pfaden und mit deren Limit (SEC-011)
   for (const r of ROUTES) {
-    if (r.rawBody) app.use(`/api/v1${r.path}`, raw({ type: 'application/octet-stream', limit: r.rawBody.maxBytes }));
+    if (r.rawBody) app.use(`/api/v1${r.path}`, raw({ type: r.rawBody.contentType ?? 'application/octet-stream', limit: r.rawBody.maxBytes }));
   }
   app.useBodyParser('json', { limit: '100kb' });
   app.enableShutdownHooks();

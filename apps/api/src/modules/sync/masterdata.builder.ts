@@ -54,7 +54,7 @@ async function buildFinance(tx: Tx, locationId: string, businessDayStart: string
     taxRounding,
     issuer,
     sequences: { RECEIPT: { sequenceId: r.id, prefix: r.prefix }, INVOICE: { sequenceId: i.id, prefix: i.prefix }, CREDIT_NOTE: { sequenceId: c.id, prefix: c.prefix } },
-    registers: registers.map((g) => ({ id: g.id, name: g.name, deviceIds: [...g.deviceIds].sort(), receiptPrinterId: g.receiptPrinterId, drawerPrinterId: g.drawerPrinterId })),
+    registers: registers.map((g) => ({ id: g.id, name: g.name, deviceIds: [...g.deviceIds].sort(), receiptPrinterId: g.receiptPrinterId, drawerPrinterId: g.drawerPrinterId, terminalId: g.terminalId })),
     trainingDeviceIds: [...trainingDeviceIds].sort(),
     tableAfterClose,
     businessDayStart,

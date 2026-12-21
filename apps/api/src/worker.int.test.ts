@@ -33,6 +33,17 @@ describe('[ARC-003] [MON-003] Hintergrundprozess', () => {
     expect((res as { checked: number }).checked).toBe(2);
   });
 
+  it('[PAY-007] [MON-008] stündliche Prüfung meldet hängende Kartenvorgänge, ohne Beträge', async () => {
+    const clean = await runMaintenanceJob({ name: 'card-check' }, { config: h.config, redis, log: createLogger('silent') });
+    expect(clean).toMatchObject({ ok: true, findings: [] });
+    const A = h.seed.tenants['demo-bistro']!;
+    const id = '01900000-0000-7000-8000-000000000d01';
+    await h.db.owner.cardPaymentAttempt.create({ data: { id, tenantId: A.tenantId, locationId: A.locationId, kind: 'PAYMENT', billId: id, provider: 'SIMULATOR', amountCents: 1_000, status: 'UNKNOWN', createdBy: id, createdAt: new Date(Date.now() - 3_600_000) } });
+    const res = await runMaintenanceJob({ name: 'card-check' }, { config: h.config, redis, log: createLogger('silent') });
+    expect(res).toMatchObject({ ok: false, findings: [{ tenantId: A.tenantId, stale: [{ id, kind: 'PAYMENT', status: 'UNKNOWN' }], failedRefunds: [] }] });
+    expect(JSON.stringify(res)).not.toContain('1000');
+  });
+
   it('[ARC-003] unbekannte Jobs schlagen fehl', async () => {
     await expect(runMaintenanceJob({ name: 'gibt-es-nicht' }, { config: h.config, redis, log: createLogger('silent') })).rejects.toThrow();
   });

@@ -4,12 +4,12 @@ import { sha256Hex } from '../billing/sha256.js';
 import { isZero } from '../billing/fraction.js';
 import { billableLines, billAmount, billingProgress, billItems, billRemaining, billSeat, equalSplitAmounts, partGrossCents, remainingCents, remainingFraction, type BillableLine, type BillPart } from '../billing/split.js';
 import { assertMovement, assertWithdrawal, cashTotals, closeCash, countCash, type CashMovement } from '../finance/cash.js';
-import { assertPaymentAmount, cashTender, coverage, isInFlight, isSettled, OFFLINE_METHODS } from '../finance/payment.js';
+import { assertPaymentAmount, cashTender, coverage, isInFlight, isSettled, OFFLINE_METHODS, refundableCents, statusAfterRefund, transitionPayment } from '../finance/payment.js';
 import type { Command, CommandEnvelope } from '../order/commands.js';
 import { authorize, reject, requirePermission, type ApplyContext } from '../order/errors.js';
 import { orderTotals } from '../order/machine.js';
 import type { AuditHint, DomainEvent, LocationState, Order } from '../order/types.js';
-import type { Bill, CashSessionState, FinanceStamp, Payment, ProvisionalReceipt, RegisterCommand, RegisterState } from './types.js';
+import type { Bill, CardRefund, CashSessionState, FinanceStamp, Payment, ProvisionalReceipt, RegisterCommand, RegisterState } from './types.js';
 
 /**
  * Kassenbefehle der Bridge (Modul 3.3): Teilbeleg öffnen, bezahlen, Beleg ausstellen, Gutschrift, Duplikat,
@@ -22,7 +22,7 @@ export function emptyRegister(): RegisterState {
 }
 
 const REGISTER_TYPES: ReadonlySet<string> = new Set<RegisterCommand['type']>([
-  'bill.open', 'bill.cancel', 'bill.provisional', 'bill.issue', 'payment.add', 'payment.void', 'order.close',
+  'bill.open', 'bill.cancel', 'bill.provisional', 'bill.issue', 'payment.add', 'payment.void', 'payment.card.start', 'payment.card.status', 'order.close',
   'invoice.credit', 'invoice.duplicate', 'cash.open', 'cash.movement', 'cash.close',
 ]);
 export const isRegisterCommand = (c: Command): c is RegisterCommand => REGISTER_TYPES.has(c.type);
@@ -45,6 +45,24 @@ const reasonRequired = (r: string | null | undefined) => {
   if (!r?.trim()) reject('VALIDATION', { field: 'reason' });
   if (r!.length > MAX_TEXT) reject('VALIDATION', { field: 'reason' });
 };
+
+/** Befehle, die nur die Bridge selbst erzeugt; von Geräten abgelehnt (PAY-005) */
+export const SYSTEM_COMMAND_TYPES: ReadonlySet<string> = new Set<RegisterCommand['type']>(['payment.card.status']);
+
+/** Noch nicht abgeschlossene Kartenerstattungen einer Zahlung (reservieren ihren Betrag) */
+export function pendingCardRefundCents(reg: RegisterState, paymentId: string): number {
+  return Object.values(reg.cardRefunds ?? {}).reduce((sum, r) => (r.originalPaymentId === paymentId && isInFlight(r.status) ? sum + r.amountCents : sum), 0);
+}
+
+/** Kartenzahlungen und -erstattungen, bei denen die Bridge den Anbieter fragen muss (PAY-007) */
+export function cardWork(state: LocationState): { kind: 'PAYMENT' | 'REFUND'; paymentId: string; status: string }[] {
+  const reg = state.register;
+  if (!reg) return [];
+  const out: { kind: 'PAYMENT' | 'REFUND'; paymentId: string; status: string }[] = [];
+  for (const b of Object.values(reg.bills)) for (const p of b.payments) if (p.method === 'CARD' && isInFlight(p.status)) out.push({ kind: 'PAYMENT', paymentId: p.paymentId, status: p.status });
+  for (const r of Object.values(reg.cardRefunds ?? {})) if (isInFlight(r.status)) out.push({ kind: 'REFUND', paymentId: r.refundId, status: r.status });
+  return out;
+}
 
 /** Offener Betrag eines Teilbelegs und Restbetrag für eine weitere Zahlung */
 export function billCoverage(b: Bill) {
@@ -236,11 +254,72 @@ export function handleRegister(s: LocationState, env: CommandEnvelope, ctx: Appl
       billChanged(b);
       return;
     }
+    case 'payment.card.start': {
+      requirePermission(ctx, 'payment.create');
+      const b = openBill(c.billId);
+      if (findPayment(c.paymentId) || reg.cardRefunds?.[c.paymentId]) reject('PAYMENT_EXISTS', { paymentId: c.paymentId });
+      const st = stamp();
+      // im Schulungsmodus wird keine echte Karte belastet (INV-017)
+      if (st.training) reject('PAYMENT_NOT_ALLOWED', { training: true });
+      const terminalId = st.card?.terminalId ?? reject('CARD_TERMINAL_MISSING');
+      // ein Kartenversuch zur Zeit je Teilbeleg; neuer Versuch erst nach definitivem Ausgang (PAY-007)
+      const running = b.payments.find((x) => x.method === 'CARD' && isInFlight(x.status));
+      if (running) reject('PAYMENT_IN_PROGRESS', { paymentId: running.paymentId, status: running.status });
+      assertPaymentAmount(billCoverage(b).payableCents, c.amountCents, c.tipCents);
+      const p: Payment = {
+        paymentId: c.paymentId, billId: b.billId, method: 'CARD', status: 'CREATED', amountCents: c.amountCents, tipCents: c.tipCents, refundedCents: 0,
+        givenCents: null, changeCents: 0, reference: null, cashSessionId: null, at, by: env.actorId, terminalId, providerPaymentId: null,
+      };
+      b.payments.push(p);
+      events.push({ type: 'card.changed', kind: 'PAYMENT', paymentId: p.paymentId, status: p.status });
+      billChanged(b);
+      return;
+    }
+    case 'payment.card.status': {
+      const f = stamp().cardStatus ?? reject('STAMP_MISSING', { field: 'cardStatus' });
+      // Erstattungsstände entstehen nur aus Erstattungen, nie direkt (PAY-005)
+      if (f.status === 'PARTIALLY_REFUNDED' || f.status === 'REFUNDED') reject('PAYMENT_NOT_ALLOWED', { status: f.status });
+      const refund = reg.cardRefunds?.[c.paymentId];
+      if (refund) {
+        const t = transitionPayment(refund.status, f.status);
+        if (t.kind === 'ignore') return reject('PAYMENT_STATUS_STALE', { status: refund.status });
+        const before = refund.status;
+        refund.status = t.status;
+        if (f.providerPaymentId) refund.providerRefundId = f.providerPaymentId;
+        if (t.status === 'SUCCEEDED') {
+          const orig = findPayment(refund.originalPaymentId) ?? reject('PAYMENT_NOT_FOUND', { paymentId: refund.originalPaymentId });
+          orig.p.status = statusAfterRefund(orig.p, refund.amountCents);
+          orig.p.refundedCents += refund.amountCents;
+          billChanged(orig.b);
+        }
+        h.audit({ action: 'payment.card.refund.status', resourceType: 'payment', resourceId: refund.refundId, before: { status: before }, after: { status: t.status, source: f.source, failureCode: f.failureCode, amountCents: refund.amountCents }, reason: null });
+        events.push({ type: 'card.changed', kind: 'REFUND', paymentId: refund.refundId, status: refund.status });
+        return;
+      }
+      const { b, p } = findPayment(c.paymentId) ?? reject('PAYMENT_NOT_FOUND', { paymentId: c.paymentId });
+      if (p.method !== 'CARD') reject('PAYMENT_NOT_ALLOWED', { method: p.method });
+      const t = transitionPayment(p.status, f.status);
+      if (t.kind === 'ignore') return reject('PAYMENT_STATUS_STALE', { status: p.status });
+      const before = p.status;
+      p.status = t.status;
+      if (f.providerPaymentId) p.providerPaymentId = f.providerPaymentId;
+      if (t.status === 'SUCCEEDED') {
+        // Trinkgeld am Terminal (PAY-010); Terminalbeleg-Nr. als Referenz
+        if (f.tipCents !== null) p.tipCents = f.tipCents;
+        if (f.reference) p.reference = f.reference;
+      }
+      h.audit({ action: 'payment.card.status', resourceType: 'payment', resourceId: p.paymentId, before: { status: before }, after: { status: t.status, source: f.source, failureCode: f.failureCode, amountCents: p.amountCents, tipCents: p.tipCents }, reason: null });
+      events.push({ type: 'card.changed', kind: 'PAYMENT', paymentId: p.paymentId, status: p.status });
+      billChanged(b);
+      return;
+    }
     case 'payment.void': {
       const found = findPayment(c.paymentId) ?? reject('PAYMENT_NOT_FOUND', { paymentId: c.paymentId });
       const { b, p } = found;
       if (b.status !== 'OPEN') reject('BILL_NOT_OPEN', { billId: b.billId, status: b.status }); // nach Ausstellung nur per Gutschrift (INV-013)
       if (p.status !== 'SUCCEEDED') reject('PAYMENT_NOT_ALLOWED', { status: p.status });
+      // Karte: Geld liegt beim Anbieter; zurück nur per Gutschrift mit Erstattung (PAY-011)
+      if (p.method === 'CARD') reject('PAYMENT_NOT_ALLOWED', { method: 'CARD', use: 'invoice.credit' });
       reasonRequired(c.reason);
       const total = p.amountCents + p.tipCents;
       const approvedBy = authorize(ctx, env, 'payment.refund', (cons) => cons.maxAmountCents === undefined || total <= cons.maxAmountCents);
@@ -332,8 +411,19 @@ export function handleRegister(s: LocationState, env: CommandEnvelope, ctx: Appl
       let refundApprovedBy: string | null = null;
       if (c.refund) {
         // Rückerstattung immer mit Gutschrift (INV-013, PAY-011); Karte über den Anbieter (Modul 3.5)
-        if (findPayment(c.refund.paymentId)) reject('PAYMENT_EXISTS', { paymentId: c.refund.paymentId });
+        if (findPayment(c.refund.paymentId) || reg.cardRefunds?.[c.refund.paymentId]) reject('PAYMENT_EXISTS', { paymentId: c.refund.paymentId });
         refundApprovedBy = authorize(ctx, env, 'payment.refund', (cons) => cons.maxAmountCents === undefined || refundCents <= cons.maxAmountCents);
+        if (c.refund.method === 'CARD') {
+          // nur auf eine Kartenzahlung dieses Belegs, höchstens deren offener Betrag (PAY-011)
+          const origId = c.refund.originalPaymentId;
+          if (!orig.payments.some((x) => x.paymentId === origId && x.method === 'CARD')) reject('PAYMENT_NOT_FOUND', { paymentId: origId });
+          const found = findPayment(origId) ?? reject('PAYMENT_NOT_FOUND', { paymentId: origId });
+          const available = refundableCents(found.p) - pendingCardRefundCents(reg, origId);
+          if (refundCents > available) reject('PAYMENT_NOT_ALLOWED', { paymentId: origId, availableCents: available });
+          const r: CardRefund = { refundId: c.refund.paymentId, originalPaymentId: origId, creditNoteId: c.invoiceId, amountCents: refundCents, status: 'CREATED', providerRefundId: null, at, by: env.actorId };
+          (reg.cardRefunds ??= {})[r.refundId] = r;
+          events.push({ type: 'card.changed', kind: 'REFUND', paymentId: r.refundId, status: r.status });
+        }
         if (c.refund.method === 'CASH') {
           const session = sessionFor(st);
           if (session) {

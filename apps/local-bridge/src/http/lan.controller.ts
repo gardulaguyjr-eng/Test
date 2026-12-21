@@ -2,12 +2,14 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req, Res } from '
 import type { Request, Response } from 'express';
 import type { z } from 'zod';
 import { type BridgeCore } from '../core/bridge.js';
+import type { CardCoordinator } from '../core/card.js';
 import { BridgeError } from '../core/errors.js';
 import { commandBody, deviceTokenBody, idParams, pairBody, pinBody, soldOutBody, testPageBody } from './schemas.js';
 
 export const BRIDGE = Symbol('BRIDGE');
 export const PAIRING = Symbol('PAIRING');
 export const OPS = Symbol('OPS');
+export const CARD = Symbol('CARD');
 /** Betrieb (Modul 2.11): Selbstprüfung und Metriken */
 export interface OpsHandler {
   ready(): boolean;
@@ -43,6 +45,7 @@ export class LanController {
     @Inject(BRIDGE) private readonly bridge: BridgeCore,
     @Inject(PAIRING) private readonly pairing: PairingHandler | null,
     @Inject(OPS) private readonly ops: OpsHandler | null,
+    @Inject(CARD) private readonly card: CardCoordinator | null,
   ) {}
 
   /**
@@ -130,6 +133,18 @@ export class LanController {
     const session = this.bridge.authenticateSession(deviceId, sessionHeader(req));
     const b = parse(commandBody, body);
     return this.bridge.submitCommand(session, b.command, b.approval);
+  }
+
+  /** Kartenzahlung am Terminal abbrechen (Modul 3.5); Ergebnis kommt über das Journal */
+  @Post('payments/:id/cancel')
+  @HttpCode(202)
+  async cancelCard(@Req() req: Request, @Param() params: unknown) {
+    const deviceId = this.bridge.authenticateDevice(bearer(req));
+    const session = this.bridge.authenticateSession(deviceId, sessionHeader(req));
+    const { id } = parse(idParams, params);
+    if (!this.card) throw new BridgeError(503, 'PAYMENT_OFFLINE');
+    await this.card.cancel(session.employeeId, id);
+    return { accepted: true };
   }
 
   /** Beleg aus dem Archiv der Bridge (INV-009); Rechte und Tagesgrenze prüft die Bridge */

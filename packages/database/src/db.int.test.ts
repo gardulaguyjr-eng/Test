@@ -455,6 +455,34 @@ describe('[DB-007] [INV-004] [SEC-024] Finanzdaten in der Datenbank', () => {
   });
 });
 
+describe('[TST-060] [PAY-006] [PAY-008] Kartenzahlungen', () => {
+  const attemptId = '01900000-0000-7000-8000-000000000c01';
+  it('[PAY-006] Status nur vorwärts, Betrag und Anbieter unveränderlich, kein Löschen', async () => {
+    await withTenant(db.app, A.tenantId, (tx) =>
+      tx.cardPaymentAttempt.create({ data: { id: attemptId, tenantId: A.tenantId, locationId: A.locationId, kind: 'PAYMENT', billId: attemptId, provider: 'SIMULATOR', terminalId: 'SIM-TERM-1', amountCents: 2_750, tipCents: 0, status: 'CREATED', createdBy: attemptId } }),
+    );
+    const upd = (data: Record<string, unknown>) => withTenant(db.app, A.tenantId, (tx) => tx.cardPaymentAttempt.update({ where: { id: attemptId }, data }));
+    await upd({ status: 'PENDING', providerPaymentId: 'sim_1' });
+    await upd({ status: 'SUCCEEDED', tipCents: 200 });
+    await expect(upd({ status: 'PENDING' })).rejects.toThrow(/status/);
+    const q = (sql: string) => withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(sql));
+    await expect(q(`UPDATE card_payment_attempts SET "amountCents" = 1`)).rejects.toThrow(/permission denied|immutable/);
+    await expect(q(`DELETE FROM card_payment_attempts`)).rejects.toThrow(/permission denied/);
+    await expect(withTenant(db.app, A.tenantId, (tx) => tx.cardPaymentAttempt.create({ data: { id: '01900000-0000-7000-8000-000000000c02', tenantId: A.tenantId, locationId: A.locationId, kind: 'PAYMENT', provider: 'SIMULATOR', amountCents: 0, status: 'CREATED', createdBy: attemptId } }))).rejects.toThrow();
+  });
+
+  it('[PAY-008] Webhook-Ereignisse einmalig und unveränderlich; fremder Mandant sieht nichts', async () => {
+    const ev = { tenantId: A.tenantId, locationId: A.locationId, provider: 'SIMULATOR', eventId: 'evt_db_1', providerPaymentId: 'sim_1', status: 'CAPTURED', sequence: 1, outcome: 'APPLIED', payload: { status: 'CAPTURED' } };
+    await withTenant(db.app, A.tenantId, (tx) => tx.paymentWebhookEvent.create({ data: ev }));
+    await expect(withTenant(db.app, A.tenantId, (tx) => tx.paymentWebhookEvent.create({ data: ev }))).rejects.toThrow();
+    const q = (sql: string) => withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(sql));
+    await expect(q(`UPDATE payment_webhook_events SET outcome = 'IGNORED'`)).rejects.toThrow(/permission denied/);
+    await expect(q(`DELETE FROM payment_webhook_events`)).rejects.toThrow(/permission denied/);
+    expect(await withTenant(db.app, B.tenantId, (tx) => tx.cardPaymentAttempt.count())).toBe(0);
+    expect(await withTenant(db.app, B.tenantId, (tx) => tx.paymentWebhookEvent.count())).toBe(0);
+  });
+});
+
 describe('[TST-008] [DB-010] Migrationen', () => {
   function tempConfig(migrations: string[], extra?: { name: string; sql: string }): string {
     const dir = mkdtempSync(join(tmpdir(), 'boho-mig-'));

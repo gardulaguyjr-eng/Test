@@ -148,7 +148,7 @@ export async function seedDemo(system: PrismaClient, opts: SeedOptions): Promise
         async (tx) => {
           const c = await seedCatalog(tx, seeded.tenantId, seeded.locationId, { minimal });
           const f = await seedFloor(tx, seeded.tenantId, seeded.locationId, c, { minimal });
-          return { catalog: c, floor: f, finance: await seedFinance(tx, seeded.tenantId, seeded.locationId, f) };
+          return { catalog: c, floor: f, finance: await seedFinance(tx, seeded.tenantId, seeded.locationId, f, { cardSimulator: !minimal }) };
         },
         { timeoutMs: 60_000 },
       );

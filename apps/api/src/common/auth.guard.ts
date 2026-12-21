@@ -2,7 +2,9 @@ import { Injectable, type CanActivate, type ExecutionContext, Inject } from '@ne
 import { Reflector } from '@nestjs/core';
 import { TokenError, safeEqual, type TokenType } from '@boho/auth';
 import type { PermissionKey } from '@boho/permissions';
-import { uuidSchema } from '@boho/validation';
+import { appendAudit } from '@boho/database';
+import { findCardData, uuidSchema } from '@boho/validation';
+import { actorOf } from './context.js';
 import { DatabaseService } from '../infra/database.service.js';
 import { PermissionService } from '../infra/permission.service.js';
 import { RateLimitService } from '../infra/rate-limit.service.js';
@@ -47,6 +49,10 @@ export class AuthGuard implements CanActivate {
       this.checkCsrf(req);
     }
 
+    // keine Kartendaten in BOHO OS (PAY-001): vor jeder fachlichen Prüfung, gemeldet wird nur der Pfad
+    const hit = Buffer.isBuffer(req.body) ? null : findCardData(req.body, 'body') ?? findCardData(req.query, 'query');
+    if (hit) await this.rejectCardData(req, def, hit);
+
     ctx.input = {
       params: def.params ? def.params.parse(req.params) : req.params,
       query: def.query ? def.query.parse(req.query) : {},
@@ -71,6 +77,16 @@ export class AuthGuard implements CanActivate {
       }
       if (subject) await this.rateLimit.hit(`${def.method}:${def.path}:${rule.by}`, subject, rule.limit, rule.windowSeconds);
     }
+  }
+
+  private async rejectCardData(req: ContextRequest, def: RouteDef, path: string): Promise<never> {
+    const ctx = req.ctx;
+    const tenantId = ctx.principal && ctx.principal.type !== 'platform' ? ctx.principal.tenantId : null;
+    req.log?.warn({ event: 'security.card_data_rejected', route: `${def.method.toUpperCase()} ${def.path}`, path }, 'card data rejected');
+    if (tenantId) {
+      await this.db.tenant(tenantId, (tx) => appendAudit(tx, { ...actorOf(ctx), tenantId, action: 'security.card_data_rejected', resourceType: 'request', resourceId: null, after: { route: `${def.method.toUpperCase()} ${def.path}`, path } }));
+    }
+    throw new ApiError(400, 'CARD_DATA_REJECTED', [{ path, code: 'card_data' }]);
   }
 
   private checkCsrf(req: ContextRequest) {

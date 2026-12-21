@@ -53,7 +53,28 @@
 - Seed: fiktive Nummernkreise T/F/G, fiktiver Aussteller, Kasse am Bardrucker. Test TST-059; K-57 behoben,
   neue Einschränkungen K-59, K-60.
 
-## 2026-12-21 – Entscheidung Steuerrundung und Menüaufteilung
+**Modul 3.5 – Kartenzahlung über den Zahlungsanbieter** (abgeschlossen)
+- Domäne: Befehle `payment.card.start` (Gerät) und `payment.card.status` (nur die Bridge, mit Fakten im
+  Stempel); Status nur vorwärts, ein offener Kartenvorgang je Rechnung, Storno einer Kartenzahlung nur über
+  Gutschrift; Kartenerstattung `invoice.credit` mit `method: 'CARD'`, endgültig erst nach Bestätigung.
+- `@boho/integrations`: Schnittstelle `PaymentProvider` mit `findPayment` und `listTransactions`;
+  Simulator mit Terminal (wartet/bezahlt/abgelehnt), Testbeträgen (x,13 € abgelehnt, x,14 € Antwort
+  verloren, x,15 € Terminal antwortet nie), signierten Webhooks und Schwärzung der Anbieterdaten.
+- Migration `20261225000000_card_payments` (nur hinzufügend): Spalte `cash_registers.terminalId`,
+  Tabellen `card_payment_attempts` (Status nur vorwärts per Trigger, kein Löschen) und
+  `payment_webhook_events` (einmalig, unveränderlich); RLS.
+- API: `POST /sync/payments/card`, `GET /sync/payments/card/:paymentId`, `POST …/cancel`, `POST …/refunds`
+  (nur Bridge), öffentlicher Webhook `POST /payments/webhooks/:provider/:tenantId` (Signatur, Duplikate,
+  Reihenfolge), `GET /payments/reconciliation` (Tagesabgleich). Einstellung `payment.provider`
+  (NONE/SIMULATOR); der Simulator ist in Produktion nie registriert.
+- Kartennummernfilter in API und Bridge: Kartennummern (Luhn) und Feldnamen wie `cvv` werden vor jeder
+  Verarbeitung mit 400 `CARD_DATA_REJECTED` abgewiesen; gemeldet wird nur der Pfad, mit Audit.
+- Bridge: `CardCoordinator` gibt Kartenvorgänge an die Cloud, fragt offene nach, übersteht Neustarts;
+  ohne Cloud keine Kartenzahlung (`PAYMENT_OFFLINE`); LAN-Route `POST /lan/v1/payments/:id/cancel`.
+- Worker: stündliche Prüfung auf hängende Kartenvorgänge und gescheiterte Erstattungen (Warnung, nur IDs).
+- Seed: Demo-Mandant mit Simulator und fiktivem Terminal `SIM-TERM-1`. Tests TST-060 (Domäne, Bridge,
+  API, Datenbank, Worker) und TST-020…023. K-55 behoben, neue Einschränkungen K-61 bis K-66.
+ und Menüaufteilung
 
 - DEC-063: Der Fiduciaire bestätigt die Vorschläge zu Q-LEG-04 (Steuerrundung je Beleg und Steuersatz) und
   Q-LEG-13 (Menüpreise anteilig nach Einzelpreisen). Keine Codeänderung nötig: beide Verfahren sind bereits

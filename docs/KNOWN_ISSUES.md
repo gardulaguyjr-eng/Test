@@ -82,10 +82,15 @@ verfälscht. Die Einträge sind Einschränkungen, offene Abhängigkeiten oder be
 | K-52 | Steuer-Testkatalog | 58 Fälle laufen in der CI; die Freigabe durch den Fiduciaire (TAX-011, Abnahmekriterium 6) steht aus. Die Sätze und die Klasse „vor Ort 3 % / Take-away 8 %“ sind Annahmen zur Prüfung der Rechenregeln. | Rechenregeln nicht extern bestätigt. | Fiduciaire prüft `docs/compliance/tax-test-catalog.md`. |
 | K-53 | Belegindex im Zustand | Der Index aller Belege wird im Bestellzustand geführt und wächst bis zum Tagesabschluss; das Kürzen folgt mit Modul 3.9. | 3.9 |
 | K-54 | Kassensummen sichtbar | Der Zustand, den alle Geräte erhalten, enthält die Summen der Kassensitzungen. Eine Filterung je Recht folgt mit den Oberflächen (3.11). | 3.11 |
-| K-55 | Kartenzahlung | Bis Modul 3.5 nur „Karte manuell“ (separates Terminal) und „extern“. | 3.5 |
+| K-55 | Kartenzahlung | Behoben in Modul 3.5 (Simulator; echter Anbieter siehe K-62). | – |
 | K-56 | Belegtexte Luxemburgisch | Die Belegtexte gibt es auf Französisch, Deutsch und Englisch, nicht auf Luxemburgisch. | offen |
 | K-57 | Finanzdaten aus der Cloud | Behoben in Modul 3.4. | – |
 | K-58 | Kassen-App | Bezahlen, Belege und Kassensitzung sind noch nicht in der Kassen-App bedienbar. | 3.11 |
 | K-59 | Integritätsprüfung | Die Prüfung spielt das ganze Journal eines Standorts nach; bei sehr vielen Einträgen dauert sie entsprechend. Mit dem Tagesabschluss (3.9) wird sie auf Zeiträume begrenzt. | 3.9 |
 | K-60 | Kassen im Backoffice | Kassen, Nummernkreise und Finanzeinstellungen sind über die Schnittstelle pflegbar; die Seiten im Backoffice folgen mit 3.11. | 3.11 |
-
+| K-61 | Kartennummernfilter | Erkannt werden 15–19-stellige Nummern mit gültiger Prüfziffer und typische Feldnamen (`cvv`, `pan`, `cardNumber` …). Kürzere Nummern (12–14 Stellen, sehr seltene Karten) werden nicht erkannt, um Barcodes nicht abzuweisen. | offen |
+| K-62 | Echter Kartenanbieter | Nur der Simulator ist angebunden; Anbieter und Terminal sind offen (Q-PAY-01). Der Webhook-Schlüssel ist für den Simulator global; ein echter Anbieter braucht je Mandant eigene Schlüssel. | nach Q-PAY-01 |
+| K-63 | Simulator ohne Speicher | Der Simulator hält seine Zahlungen im Arbeitsspeicher der API; nach einem Neustart der API sind sie dort vergessen (Abgleich meldet dann `MISSING_AT_PROVIDER`). Nur Test und Entwicklung. | entfällt mit echtem Anbieter |
+| K-64 | Abgleich im Worker | Der Worker prüft stündlich nur hängende Vorgänge und gescheiterte Erstattungen. Der Abgleich gegen den Anbieter läuft auf Abruf (`GET /payments/reconciliation`), weil der Simulator nur im API-Prozess lebt. | mit echtem Anbieter |
+| K-65 | Kartenerstattung | Eine Gutschrift erstattet auf genau eine Kartenzahlung. Scheitert die Erstattung beim Anbieter, bleibt die Gutschrift bestehen; das Personal erstattet anders (Warnung im Monitoring). | 3.11 |
+| K-66 | Kartenzahlung in der Kassen-App | Starten, Status und Abbrechen gibt es über die LAN-Schnittstelle; die Bedienung in der Kassen-App folgt mit den Oberflächen. | 3.11 |

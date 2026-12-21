@@ -3,7 +3,7 @@ import { constraintsSchema } from './admin.js';
 import { isoDateSchema, saleContextRuleSchema, windowsSchema } from './catalog.js';
 import { i18nTextSchema, uuidSchema } from './common.js';
 import { printerHostSchema, stationOutputSchema, ticketModeSchema } from './floor.js';
-import { partySnapshotSchema } from './commands.js';
+import { partySnapshotSchema, providerRef } from './commands.js';
 
 /**
  * Stammdaten-Schnappschuss eines Standorts für die Local Bridge (OFF-007, AUTH-014, PERM-007).
@@ -145,7 +145,7 @@ export const masterDataSnapshotSchema = z.strictObject({
         INVOICE: z.strictObject({ sequenceId: uuidSchema, prefix: z.string().regex(/^[A-Z0-9-]{0,12}$/) }),
         CREDIT_NOTE: z.strictObject({ sequenceId: uuidSchema, prefix: z.string().regex(/^[A-Z0-9-]{0,12}$/) }),
       }),
-      registers: z.array(z.strictObject({ id: uuidSchema, name: name, deviceIds: z.array(uuidSchema).max(50), receiptPrinterId: uuidSchema.nullable(), drawerPrinterId: uuidSchema.nullable() })).max(50),
+      registers: z.array(z.strictObject({ id: uuidSchema, name: name, deviceIds: z.array(uuidSchema).max(50), receiptPrinterId: uuidSchema.nullable(), drawerPrinterId: uuidSchema.nullable(), terminalId: providerRef.nullable().default(null) })).max(50),
       trainingDeviceIds: z.array(uuidSchema).max(50),
       /** Tisch nach dem Schließen: „zu reinigen“ (Standard) oder direkt „frei“ (POS-024) */
       tableAfterClose: z.enum(['CLEANING', 'FREE']),

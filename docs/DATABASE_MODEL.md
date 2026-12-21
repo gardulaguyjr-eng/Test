@@ -371,5 +371,15 @@ sondern stehen im Zustand (`orders.state`). Auswertungen nach Artikel kommen mit
 | `refunds` | Erstattung zu einer Gutschrift | append-only |
 | `cash_session_events`, `cash_movements` | Öffnen/Abschließen mit Zählung; Bewegungen | append-only; CHECK Differenz = gezählt − erwartet |
 
+## 13. Umsetzungsstand Phase 3 – Modul 3.5 Kartenzahlung
+
+| Tabelle | Inhalt | Schutz |
+|---|---|---|
+| `cash_registers.terminalId` | Terminal-Kennung beim Anbieter (keine Kartendaten) | – |
+| `card_payment_attempts` | Kartenzahlung oder -erstattung; ID = Zahlungs-ID der Kasse (Idempotenzschlüssel); Anbieter-ID, Betrag, Trinkgeld, Status, Terminalreferenz, Fehlercode | Status nur vorwärts, Betrag, Art und Anbieter unveränderlich (Trigger); kein Löschen; Anbieter-ID je Mandant eindeutig |
+| `payment_webhook_events` | jedes Webhook-Ereignis einmal, mit Ergebnis (angewendet/ignoriert/unbekannt) und geschwärzter Nutzlast | append-only; Ereignis-ID je Mandant und Anbieter eindeutig |
+
+Kartennummern, Ablaufdatum und Prüfnummer werden nirgends gespeichert (PAY-001).
+
 Alle Finanzzeilen sind aus `domain_events` reproduzierbar (`GET /finance/integrity`, Abschnitt Nachbildung).
 Z-Berichte und Geschäftstage entstehen mit Modul 3.9.

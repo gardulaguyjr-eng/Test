@@ -55,14 +55,17 @@ export function collectFinanceRows(
       const bill = register.bills[e.billId];
       if (!bill) continue;
       for (const p of bill.payments) {
-        rows.payments.push({
+        // Kartenzahlung erst mit definitivem Ausgang: Trinkgeld und Terminalbeleg stehen dann fest (PAY-010)
+        const pending = p.method === 'CARD' && (p.status === 'CREATED' || p.status === 'PENDING' || p.status === 'UNKNOWN');
+        if (!pending) rows.payments.push({
           id: p.paymentId, tenantId, locationId, billId: bill.billId, orderId: bill.orderId, method: p.method, amountCents: p.amountCents, tipCents: p.tipCents,
           givenCents: p.givenCents, changeCents: p.changeCents, reference: p.reference, cashSessionId: p.cashSessionId, createdBy: p.by, createdAt: new Date(p.at), locationSeq,
         });
         const voided = cmd.type === 'payment.void' && cmd.paymentId === p.paymentId;
+        const card = cmd.type === 'payment.card.status' && cmd.paymentId === p.paymentId ? env.stamp?.cardStatus : undefined;
         rows.statuses.push({
-          tenantId, locationId, paymentId: p.paymentId, status: p.status, reason: voided ? cmd.reason : null,
-          at: new Date(p.status === 'SUCCEEDED' ? p.at : acceptedAt), by: voided ? env.actorId : p.by, locationSeq,
+          tenantId, locationId, paymentId: p.paymentId, status: p.status, reason: voided ? cmd.reason : card ? (card.failureCode ?? card.source) : null,
+          at: new Date(p.status === 'SUCCEEDED' && p.method !== 'CARD' ? p.at : acceptedAt), by: voided ? env.actorId : p.by, locationSeq,
         });
       }
     } else if (e.type === 'cash.changed' && register) {

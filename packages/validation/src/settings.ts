@@ -30,6 +30,11 @@ export const SETTING_DEFINITIONS = {
   'finance.receiptLocale': { scope: 'location', schema: z.enum(['fr', 'de', 'en']), default: 'fr' },
   /** Geräte im Schulungsmodus (INV-017): Belege ohne Nummer, nicht im Umsatz */
   'finance.trainingDeviceIds': { scope: 'location', schema: z.array(uuidSchema).max(50), default: [] },
+  /**
+   * Zahlungsanbieter je Mandant (PAY-023). Zugangsdaten nie hier, nur im Secret-Store.
+   * Bis Q-PAY-01 entschieden ist, gibt es nur den Simulator, und den nicht in Produktion.
+   */
+  'payment.provider': { scope: 'tenant', schema: z.enum(['NONE', 'SIMULATOR']), default: 'NONE' },
 } as const satisfies Record<string, { scope: 'tenant' | 'location'; schema: z.ZodType; default: unknown }>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;

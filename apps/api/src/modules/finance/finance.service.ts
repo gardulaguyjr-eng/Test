@@ -9,11 +9,11 @@ import { actorId, archiveData, assertVersion, mapUnique } from '../catalog/util.
 import { checkFinanceIntegrity } from './integrity.js';
 
 type SequenceType = 'RECEIPT' | 'INVOICE' | 'CREDIT_NOTE';
-interface RegisterFields { name: string; deviceIds: string[]; receiptPrinterId: string | null; drawerPrinterId: string | null }
+interface RegisterFields { name: string; deviceIds: string[]; receiptPrinterId: string | null; drawerPrinterId: string | null; terminalId: string | null }
 type RegisterRow = RegisterFields & { id: string; locationId: string; archivedAt: Date | null; version: number };
 
 const registerDto = (r: RegisterRow) => ({
-  id: r.id, locationId: r.locationId, name: r.name, deviceIds: r.deviceIds, receiptPrinterId: r.receiptPrinterId, drawerPrinterId: r.drawerPrinterId,
+  id: r.id, locationId: r.locationId, name: r.name, deviceIds: r.deviceIds, receiptPrinterId: r.receiptPrinterId, drawerPrinterId: r.drawerPrinterId, terminalId: r.terminalId,
   archived: r.archivedAt !== null, version: r.version,
 });
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
@@ -86,7 +86,7 @@ export class FinanceService {
       if (!cur) throw notFound();
       assertVersion(cur.version, input.version);
       const { version: _v, archived, ...fields } = input;
-      const next = { name: fields.name ?? cur.name, deviceIds: fields.deviceIds ?? cur.deviceIds, receiptPrinterId: fields.receiptPrinterId !== undefined ? fields.receiptPrinterId : cur.receiptPrinterId, drawerPrinterId: fields.drawerPrinterId !== undefined ? fields.drawerPrinterId : cur.drawerPrinterId };
+      const next = { name: fields.name ?? cur.name, deviceIds: fields.deviceIds ?? cur.deviceIds, receiptPrinterId: fields.receiptPrinterId !== undefined ? fields.receiptPrinterId : cur.receiptPrinterId, drawerPrinterId: fields.drawerPrinterId !== undefined ? fields.drawerPrinterId : cur.drawerPrinterId, terminalId: fields.terminalId !== undefined ? fields.terminalId : cur.terminalId };
       if (archived !== true) await this.assertRegister(tx, cur.locationId, next, id);
       const r = await tx.cashRegister.update({ where: { id }, data: { ...next, ...archiveData(archived), updatedBy: actor, version: { increment: 1 } } });
       const after = registerDto(r);

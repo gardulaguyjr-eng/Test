@@ -49,7 +49,10 @@ export type OrderErrorCode =
   | 'CASH_SESSION_REQUIRED'
   | 'CASH_SESSION_OPEN'
   | 'CASH_SESSION_NOT_FOUND'
-  | 'CASH_INSUFFICIENT';
+  | 'CASH_INSUFFICIENT'
+  | 'CARD_TERMINAL_MISSING'
+  | 'PAYMENT_IN_PROGRESS'
+  | 'PAYMENT_STATUS_STALE';
 export interface OrderError {
   code: OrderErrorCode;
   details?: Record<string, unknown>;

@@ -1,6 +1,6 @@
 import { Module, type DynamicModule, type Provider } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
-import { TestFileScanner, type FileScanner, type NotificationProvider, type ObjectStorage } from '@boho/integrations';
+import { SimulatedPaymentProvider, TestFileScanner, type FileScanner, type NotificationProvider, type ObjectStorage } from '@boho/integrations';
 import { ClamAvScanner, LocalFsObjectStorage } from '@boho/integrations/node';
 import { AuthGuard } from './common/auth.guard.js';
 import { ApiExceptionFilter } from './common/exception.filter.js';
@@ -20,6 +20,7 @@ import { FloorControllers, FloorServices } from './modules/floor/index.js';
 import { FinanceControllers, FinanceServices } from './modules/finance/index.js';
 import { FilesControllers, FilesServices } from './modules/files/index.js';
 import { SyncControllers, SyncServices } from './modules/sync/index.js';
+import { PAYMENT_PROVIDERS, PaymentsControllers, PaymentsServices, providerRegistry, type PaymentProviders } from './modules/payments/index.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { SessionService } from './modules/auth/session.service.js';
@@ -36,6 +37,14 @@ export interface AppModuleOptions {
   /** Nur für Tests: Scanner bzw. Speicher ersetzen */
   fileScanner?: FileScanner;
   objectStorage?: ObjectStorage;
+  /** Nur für Tests: Zahlungsanbieter ersetzen */
+  paymentProviders?: PaymentProviders;
+}
+
+/** Simulator nur außerhalb der Produktion und nur mit eigenem Webhook-Geheimnis (PAY-023, DEC-066) */
+function defaultPaymentProviders(c: AppConfig): PaymentProviders {
+  if (c.APP_ENV === 'production' || !c.PAYMENT_SIMULATOR_WEBHOOK_SECRET) return providerRegistry({});
+  return providerRegistry({ SIMULATOR: new SimulatedPaymentProvider({ testAmountRules: true, terminalApproveAfterMs: c.PAYMENT_SIMULATOR_APPROVE_MS, webhookSecret: c.PAYMENT_SIMULATOR_WEBHOOK_SECRET }) });
 }
 
 @Module({})
@@ -45,7 +54,7 @@ export class AppModule {
     const withConfig = <T>(cls: new (c: AppConfig) => T): Provider => ({ provide: cls, useFactory: (c: AppConfig) => new cls(c), inject: [APP_CONFIG] });
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, DevicesController, ...AdminControllers, ...CatalogControllers, ...FloorControllers, ...FilesControllers, ...SyncControllers, ...FinanceControllers],
+      controllers: [HealthController, AuthController, DevicesController, ...AdminControllers, ...CatalogControllers, ...FloorControllers, ...FilesControllers, ...SyncControllers, ...FinanceControllers, ...PaymentsControllers],
       providers: [
         configProvider,
         withConfig(DatabaseService),
@@ -69,6 +78,8 @@ export class AppModule {
         ...FinanceServices,
         ...FilesServices,
         ...SyncServices,
+        ...PaymentsServices,
+        { provide: PAYMENT_PROVIDERS, useValue: options.paymentProviders ?? defaultPaymentProviders(options.config) },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },

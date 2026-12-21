@@ -12,7 +12,9 @@ import { BridgeError } from '../core/errors.js';
 import { bridgeMetrics, tokenMatches, WsStats } from '../ops/metrics.js';
 import { selfCheck } from '../ops/self-check.js';
 import type { SnapshotService } from '../ops/snapshots.js';
-import { BRIDGE, LanController, OPS, PAIRING, type OpsHandler, type PairingHandler } from './lan.controller.js';
+import { BRIDGE, CARD, LanController, OPS, PAIRING, type OpsHandler, type PairingHandler } from './lan.controller.js';
+import type { CardCoordinator } from '../core/card.js';
+import { findCardData } from '@boho/validation';
 
 @Catch()
 class ErrorFilter implements ExceptionFilter {
@@ -30,7 +32,7 @@ class ErrorFilter implements ExceptionFilter {
 
 @Module({})
 class LanModule {
-  static register(bridge: BridgeCore, pairing: PairingHandler | null, ops: OpsHandler): DynamicModule {
+  static register(bridge: BridgeCore, pairing: PairingHandler | null, ops: OpsHandler, card: CardCoordinator | null): DynamicModule {
     return {
       module: LanModule,
       controllers: [LanController],
@@ -38,6 +40,7 @@ class LanModule {
         { provide: BRIDGE, useValue: bridge },
         { provide: PAIRING, useValue: pairing },
         { provide: OPS, useValue: ops },
+        { provide: CARD, useValue: card },
       ],
     };
   }
@@ -59,6 +62,8 @@ export interface BridgeAppOptions {
   snapshots?: SnapshotService | null;
   /** Token für `GET /lan/v1/metrics` (mindestens 32 Zeichen); ohne Angabe ist der Endpunkt abgeschaltet */
   metricsToken?: string | null;
+  /** Kartenzahlung über die Cloud (Modul 3.5); ohne Cloud null */
+  card?: CardCoordinator | null;
 }
 
 /**
@@ -78,7 +83,7 @@ export async function createBridgeApp(bridge: BridgeCore, options: BridgeAppOpti
     metricsAuthorized: (token) => (options.metricsToken ? tokenMatches(options.metricsToken, token) : null),
     metrics: () => bridgeMetrics({ bridge, ws, snapshots, check: check(), now: bridge.now(), auditBacklog: Math.max(0, bridge.lastAuditSeq - Number(bridge.getMeta('cloud_audit_seq') ?? 0)) }),
   };
-  const app = await NestFactory.create<NestExpressApplication>(LanModule.register(bridge, options.pairing ?? null, ops), { logger: false, bodyParser: false, abortOnError: false, httpsOptions: options.https });
+  const app = await NestFactory.create<NestExpressApplication>(LanModule.register(bridge, options.pairing ?? null, ops, options.card ?? null), { logger: false, bodyParser: false, abortOnError: false, httpsOptions: options.https });
   app.disable('x-powered-by');
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -88,6 +93,13 @@ export async function createBridgeApp(bridge: BridgeCore, options: BridgeAppOpti
     next();
   });
   app.use(express.json({ limit: '256kb' }));
+  // keine Kartendaten über die Bridge (PAY-001): abgelehnt vor jeder Verarbeitung, gemeldet nur der Pfad
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const path = findCardData(req.body, 'body');
+    if (!path) return next();
+    process.stdout.write(`${JSON.stringify({ msg: 'security.card_data_rejected', route: req.path, path })}\n`);
+    res.status(400).json({ error: { code: 'CARD_DATA_REJECTED', details: { path } } });
+  });
   if (options.posDir) servePos(app, options.posDir);
   app.useGlobalFilters(new ErrorFilter());
   await app.init();

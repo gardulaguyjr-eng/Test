@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { invoiceSnapshotSchema } from './commands.js';
+import { invoiceSnapshotSchema, providerRef } from './commands.js';
 import { uuidSchema, versionSchema } from './common.js';
 import { isoDateSchema } from './catalog.js';
 
@@ -17,6 +17,8 @@ const registerFields = {
   deviceIds: z.array(uuidSchema).max(50),
   receiptPrinterId: uuidSchema.nullable(),
   drawerPrinterId: uuidSchema.nullable(),
+  /** Kartenterminal beim Zahlungsanbieter (PAY-014); ohne Terminal keine integrierte Kartenzahlung */
+  terminalId: providerRef.nullable(),
 };
 export const createCashRegisterRequestSchema = z.strictObject({
   locationId: uuidSchema,
@@ -24,12 +26,14 @@ export const createCashRegisterRequestSchema = z.strictObject({
   deviceIds: registerFields.deviceIds.default([]),
   receiptPrinterId: registerFields.receiptPrinterId.default(null),
   drawerPrinterId: registerFields.drawerPrinterId.default(null),
+  terminalId: registerFields.terminalId.default(null),
 });
 export const updateCashRegisterRequestSchema = z.strictObject({
   name: registerFields.name.optional(),
   deviceIds: registerFields.deviceIds.optional(),
   receiptPrinterId: registerFields.receiptPrinterId.optional(),
   drawerPrinterId: registerFields.drawerPrinterId.optional(),
+  terminalId: registerFields.terminalId.optional(),
   archived: z.boolean().optional(),
   version: versionSchema,
 });

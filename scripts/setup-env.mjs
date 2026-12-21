@@ -25,6 +25,7 @@ const values = {
   REDIS_PASSWORD: pw(),
   JWT_SECRET: randomBytes(48).toString('base64url'),
   FIELD_ENCRYPTION_KEYS: `v1:${key32()}`,
+  PAYMENT_SIMULATOR_WEBHOOK_SECRET: randomBytes(32).toString('base64url'),
   SEED_DEFAULT_PASSWORD: `Demo-${pw()}`,
 };
 

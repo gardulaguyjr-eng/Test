@@ -28,6 +28,24 @@ export interface Payment {
   cashSessionId: string | null;
   at: string;
   by: string;
+  /** nur integrierte Karte (Modul 3.5): Terminal und Referenz des Anbieters */
+  terminalId?: string | null;
+  providerPaymentId?: string | null;
+}
+
+/**
+ * Erstattung auf Karte (PAY-011): entsteht mit der Gutschrift, Geld fließt über den Anbieter. Der Status
+ * kommt wie bei Zahlungen nur von der Bridge (`payment.card.status`).
+ */
+export interface CardRefund {
+  refundId: string;
+  originalPaymentId: string;
+  creditNoteId: string;
+  amountCents: number;
+  status: PaymentStatus;
+  providerRefundId: string | null;
+  at: string;
+  by: string;
 }
 
 export interface Bill {
@@ -85,6 +103,8 @@ export interface RegisterState {
   openSessionByRegister: Record<string, string>;
   /** Zähler der Zwischenrechnungen je Bestellung (Nachweis, PRT-013) */
   provisionalCount: Record<string, number>;
+  /** Erstattungen auf Karte (Modul 3.5); fehlt in älteren Zuständen */
+  cardRefunds?: Record<string, CardRefund>;
 }
 
 /** Belegart → Nummernkreis */
@@ -112,6 +132,23 @@ export interface FinanceStamp {
   /** bei Gutschrift und Duplikat: das Original aus der Belegablage, mit Prüfwert verglichen */
   original?: InvoiceSnapshot;
   previousCredits?: InvoiceSnapshot[];
+  /** Kartenzahlung starten: Terminal der Kasse (PAY-014) */
+  card?: { terminalId: string };
+  /** Ergebnis beim Anbieter, nur von der Bridge (PAY-005, PAY-008) */
+  cardStatus?: CardStatusFact;
+}
+
+export type CardStatusSource = 'BRIDGE' | 'WEBHOOK' | 'POLL' | 'MANUAL';
+export interface CardStatusFact {
+  status: PaymentStatus;
+  source: CardStatusSource;
+  providerPaymentId: string | null;
+  /** am Terminal gegebenes Trinkgeld, falls der Anbieter es meldet (PAY-010) */
+  tipCents: number | null;
+  /** Belegnummer des Terminals o. Ä.; nie Kartendaten (PAY-001) */
+  reference: string | null;
+  /** Ablehnungsgrund des Anbieters als Code */
+  failureCode: string | null;
 }
 
 export type BillSplit =
@@ -130,12 +167,21 @@ export type RegisterCommand =
   | { type: 'bill.issue'; billId: string; invoiceId: string; customer: PartySnapshot | null }
   | { type: 'payment.add'; billId: string; paymentId: string; method: 'CASH' | 'CARD_MANUAL' | 'EXTERNAL'; amountCents: number; givenCents: number | null; tipCents: number; reference: string | null }
   | { type: 'payment.void'; paymentId: string; reason: string }
+  /** integrierte Kartenzahlung starten (PAY-002, PAY-006); nur online (PAY-015) */
+  | { type: 'payment.card.start'; billId: string; paymentId: string; amountCents: number; tipCents: number }
+  /** Ergebnis beim Anbieter übernehmen (Zahlung oder Kartenerstattung); nur von der Bridge */
+  | { type: 'payment.card.status'; paymentId: string }
   | { type: 'order.close'; orderId: string }
-  | { type: 'invoice.credit'; originalInvoiceId: string; invoiceId: string; selection: CreditCommandSelection; reason: string; refund: { paymentId: string; method: 'CASH' | 'EXTERNAL' } | null }
+  | { type: 'invoice.credit'; originalInvoiceId: string; invoiceId: string; selection: CreditCommandSelection; reason: string; refund: CreditRefund | null }
   | { type: 'invoice.duplicate'; invoiceId: string }
   | { type: 'cash.open'; cashSessionId: string; openingFloatCents: number }
   | { type: 'cash.movement'; movementId: string; movementType: ManualMovementType; amountCents: number; reason: string | null }
   | { type: 'cash.close'; cashSessionId: string; counts: Record<string, number>; reason: string | null };
+
+export type CreditRefund =
+  | { paymentId: string; method: 'CASH' | 'EXTERNAL' }
+  /** auf die Karte der Originalzahlung, über den Anbieter (PAY-011) */
+  | { paymentId: string; method: 'CARD'; originalPaymentId: string };
 
 export type CreditCommandSelection =
   | { kind: 'FULL' }
@@ -149,7 +195,9 @@ export type RegisterEvent =
   | { type: 'invoice.issued'; invoice: InvoiceSnapshot; hash: string }
   | { type: 'receipt.print'; kind: ReceiptKind; registerId: string | null; invoiceId: string | null; orderId: string | null; provisional?: ProvisionalReceipt; cashSessionId?: string; copyNo?: number }
   | { type: 'drawer.kick'; registerId: string }
-  | { type: 'cash.changed'; cashSessionId: string; totals: CashTotals; status: 'OPEN' | 'CLOSED' };
+  | { type: 'cash.changed'; cashSessionId: string; totals: CashTotals; status: 'OPEN' | 'CLOSED' }
+  /** Kartenzahlung oder -erstattung braucht eine Aktion der Bridge beim Anbieter (Modul 3.5) */
+  | { type: 'card.changed'; kind: 'PAYMENT' | 'REFUND'; paymentId: string; status: PaymentStatus };
 
 /** Zwischenrechnung: nicht nummeriert, deutlich gekennzeichnet (PRT-013) */
 export interface ProvisionalReceipt {

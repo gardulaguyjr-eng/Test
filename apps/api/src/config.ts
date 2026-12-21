@@ -33,6 +33,10 @@ export const configSchema = z
     CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
     /** Lokaler Objektspeicher (Entwicklung); S3-kompatibel nach Hosting-Entscheidung (Q-TEC-01) */
     FILE_STORAGE_DIR: z.string().min(1).default('.data/files'),
+    /** Zahlungsanbieter-Simulator (DEC-066): nur Entwicklung, Test und Staging; Geheimnis aus dem Secret-Store */
+    PAYMENT_SIMULATOR_WEBHOOK_SECRET: z.string().min(16).optional(),
+    /** Simulator: so lange „wartet“ das Terminal, bevor die Karte als vorgehalten gilt */
+    PAYMENT_SIMULATOR_APPROVE_MS: z.coerce.number().int().min(0).max(120_000).default(3_000),
   })
   .superRefine((c, ctx) => {
     const cloud = c.APP_ENV === 'staging' || c.APP_ENV === 'production';
@@ -41,6 +45,9 @@ export const configSchema = z
     }
     if (cloud && c.FILE_SCANNER !== 'clamav') {
       ctx.addIssue({ code: 'custom', path: ['FILE_SCANNER'], message: 'must be clamav in staging/production (SEC-011)' });
+    }
+    if (c.APP_ENV === 'production' && c.PAYMENT_SIMULATOR_WEBHOOK_SECRET) {
+      ctx.addIssue({ code: 'custom', path: ['PAYMENT_SIMULATOR_WEBHOOK_SECRET'], message: 'simulator not allowed in production (PAY-023)' });
     }
     if (cloud && !c.ADMIN_WEB_ORIGIN.startsWith('https://')) {
       ctx.addIssue({ code: 'custom', path: ['ADMIN_WEB_ORIGIN'], message: 'must use https in staging/production' });

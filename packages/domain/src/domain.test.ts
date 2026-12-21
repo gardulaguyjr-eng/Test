@@ -75,3 +75,15 @@ describe('[DB-004] [DB-005] Geld und Basispunkte', () => {
     expect(() => basisPoints(-1)).toThrow(RangeError);
   });
 });
+
+describe('[GEN-003] [PAY-012] Zeitraum eines Geschäftstags', () => {
+  it('[GEN-003] Winter, Sommer und Tag der Zeitumstellung in Europe/Luxembourg', async () => {
+    const { businessDayWindow } = await import('./business-date.js');
+    expect(businessDayWindow('2026-12-21', 'Europe/Luxembourg', '05:00')).toEqual({ from: new Date('2026-12-21T04:00:00Z'), to: new Date('2026-12-22T04:00:00Z') });
+    expect(businessDayWindow('2026-07-01', 'Europe/Luxembourg', '05:00')).toEqual({ from: new Date('2026-07-01T03:00:00Z'), to: new Date('2026-07-02T03:00:00Z') });
+    // 29.03.2026: Umstellung auf Sommerzeit, Tag hat 23 Stunden
+    const w = businessDayWindow('2026-03-28', 'Europe/Luxembourg', '05:00');
+    expect(w.to.getTime() - w.from.getTime()).toBe(23 * 3_600_000);
+    expect(() => businessDayWindow('21.12.2026', 'Europe/Luxembourg')).toThrow(RangeError);
+  });
+});

@@ -147,7 +147,7 @@ export async function masterData(devices: Record<string, TestDevice>, o: Partial
       taxRounding: 'PER_RATE',
       issuer: { name: 'Restaurant Démo SARL', addressLines: ['1, rue de l’Exemple', 'L-0000 Démoville'], vatNumber: 'LU00000000', extra: {} },
       sequences: { RECEIPT: { sequenceId: SEQ_R, prefix: 'R-' }, INVOICE: { sequenceId: SEQ_F, prefix: 'F-' }, CREDIT_NOTE: { sequenceId: SEQ_G, prefix: 'G-' } },
-      registers: [{ id: REG_1, name: 'Bar', deviceIds: [DEV_A, DEV_TRAIN], receiptPrinterId: PR_BAR, drawerPrinterId: PR_BAR }],
+      registers: [{ id: REG_1, name: 'Bar', deviceIds: [DEV_A, DEV_TRAIN], receiptPrinterId: PR_BAR, drawerPrinterId: PR_BAR, terminalId: 'SIM-TERM-1' }],
       trainingDeviceIds: [DEV_TRAIN],
       tableAfterClose: 'CLEANING',
       businessDayStart: '05:00',

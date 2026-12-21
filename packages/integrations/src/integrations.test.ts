@@ -3,7 +3,9 @@ import {
   InMemoryNotificationProvider,
   NoopFiscalAdapter,
   PaymentError,
+  redactProviderPayload,
   SimulatedPaymentProvider,
+  toPaymentStatus,
   TestCaptchaVerifier,
   TestFileScanner,
 } from './index.js';
@@ -25,10 +27,12 @@ describe('[PAY-002] Zahlungsanbieter-Simulator', () => {
     expect(auth.status).toBe('AUTHORIZED');
     const cap = await p.capturePayment(auth.providerPaymentId, 4000);
     expect(cap).toMatchObject({ status: 'CAPTURED', amountCents: 4000 });
-    expect((await p.refundPayment(cap.providerPaymentId, 1000, 'r1')).status).toBe('PARTIALLY_REFUNDED');
-    expect((await p.refundPayment(cap.providerPaymentId, 1000, 'r1')).refundedCents).toBe(1000);
+    expect((await p.refundPayment(cap.providerPaymentId, 1000, 'r1')).payment.status).toBe('PARTIALLY_REFUNDED');
+    const again = await p.refundPayment(cap.providerPaymentId, 1000, 'r1');
+    expect(again.payment.refundedCents).toBe(1000);
+    expect(again.status).toBe('SUCCEEDED');
     await expect(p.refundPayment(cap.providerPaymentId, 3001, 'r2')).rejects.toBeInstanceOf(PaymentError);
-    expect((await p.refundPayment(cap.providerPaymentId, 3000, 'r3')).status).toBe('REFUNDED');
+    expect((await p.refundPayment(cap.providerPaymentId, 3000, 'r3')).payment.status).toBe('REFUNDED');
   });
 
   it('[PAY-003] ungültige Beträge und Ablehnungen', async () => {
@@ -70,6 +74,44 @@ describe('[PAY-002] Zahlungsanbieter-Simulator', () => {
     expect(p.verifyWebhook(first.rawBody, 'falsch')).toBeNull();
     expect(p.verifyWebhook(first.rawBody.replace('AUTHORIZED', 'CAPTURED'), first.signature)).toBeNull();
     expect(p.getCapabilities().preauthorization).toBe(true);
+  });
+
+  it('[PAY-003] [PAY-014] Terminal: erst „wartet“, dann Ergebnis mit Trinkgeld und Terminalbeleg; Abbruch möglich', async () => {
+    let now = 1_000;
+    const p = new SimulatedPaymentProvider({ terminalApproveAfterMs: 5_000, terminalTipCents: 200, now: () => now });
+    const a = await p.createPayment({ ...base, idempotencyKey: 't1', amountCents: 4_600, terminalId: 'term-1' });
+    expect(a).toMatchObject({ status: 'PENDING', tipCents: null, terminalReference: null });
+    now += 5_000;
+    expect(await p.getPaymentStatus(a.providerPaymentId)).toMatchObject({ status: 'CAPTURED', tipCents: 200, terminalReference: 'SIM-000001' });
+    const b = await p.createPayment({ ...base, idempotencyKey: 't2', amountCents: 1_000, terminalId: 'term-1' });
+    expect((await p.cancelPayment(b.providerPaymentId)).status).toBe('CANCELLED');
+    expect(await p.findPayment('t2')).toMatchObject({ status: 'CANCELLED' });
+    expect(await p.findPayment('nie')).toBeNull();
+    expect(toPaymentStatus('CAPTURED')).toBe('SUCCEEDED');
+    expect(toPaymentStatus('AUTHORIZED')).toBe('PENDING');
+  });
+
+  it('[PAY-003] Testbeträge: x,13 abgelehnt, x,14 Antwort einmal verloren, x,15 hängt bis Abbruch', async () => {
+    const p = new SimulatedPaymentProvider({ testAmountRules: true });
+    const d = await p.createPayment({ ...base, idempotencyKey: 'a', amountCents: 1_213, terminalId: 'term-1' });
+    expect(await p.getPaymentStatus(d.providerPaymentId)).toMatchObject({ status: 'FAILED', failureCode: 'DECLINED' });
+    await expect(p.createPayment({ ...base, idempotencyKey: 'b', amountCents: 1_214, terminalId: 'term-1' })).rejects.toThrow('TIMEOUT');
+    expect(await p.findPayment('b')).toMatchObject({ status: 'CAPTURED' });
+    const h = await p.createPayment({ ...base, idempotencyKey: 'c', amountCents: 1_215, terminalId: 'term-1' });
+    expect((await p.getPaymentStatus(h.providerPaymentId)).status).toBe('PENDING');
+    p.completeTerminal(h.providerPaymentId, 'FAILED');
+    expect((await p.getPaymentStatus(h.providerPaymentId)).status).toBe('FAILED');
+  });
+
+  it('[PAY-012] Transaktionsliste für den Tagesabgleich; [PAY-024] nur redigierte Felder', async () => {
+    let now = Date.parse('2026-12-21T12:00:00Z');
+    const p = new SimulatedPaymentProvider({ now: () => now });
+    await p.createPayment({ ...base, idempotencyKey: 'x1', amountCents: 500 });
+    now += 86_400_000;
+    await p.createPayment({ ...base, idempotencyKey: 'x2', amountCents: 700 });
+    const list = await p.listTransactions(new Date('2026-12-21T00:00:00Z'), new Date('2026-12-22T00:00:00Z'));
+    expect(list.map((t) => [t.idempotencyKey, t.amountCents, t.status])).toEqual([['x1', 500, 'CAPTURED']]);
+    expect(redactProviderPayload({ status: 'CAPTURED', amountCents: 5, cardNumber: '4111111111111111', nested: { a: 1 }, reference: 'x'.repeat(300) })).toEqual({ status: 'CAPTURED', amountCents: 5, reference: 'x'.repeat(100) });
   });
 
   it('[PAY-002] Schnittstelle kennt keine Kartendaten', () => {

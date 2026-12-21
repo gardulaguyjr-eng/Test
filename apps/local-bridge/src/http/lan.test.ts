@@ -100,6 +100,19 @@ describe('[TST-048] [OFF-023] [SEC-003] LAN-Schnittstelle der Bridge', () => {
     ws.close();
   });
 
+  it('[PAY-002] [SEC-012] Kartennummern werden vor jeder Verarbeitung abgewiesen und nie gespeichert', async () => {
+    const { h, http, auth, login } = await setup();
+    const s = { ...auth, 'X-Boho-Session': await login() };
+    const before = (h.db.prepare('SELECT COUNT(*) AS c FROM journal').get() as { c: number }).c;
+    const pan = '4111111111111111';
+    const cmd = envelope({ type: 'order.open', orderId: U(510), serviceType: 'TABLE', tableIds: [T1], guestCount: 2, customerName: pan, pickupAt: null });
+    const r = await http.post('/lan/v1/commands').set(s).send({ command: cmd }).expect(400);
+    expect(r.body).toEqual({ error: { code: 'CARD_DATA_REJECTED', details: { path: 'body.command.command.customerName' } } });
+    expect(JSON.stringify(r.body)).not.toContain(pan);
+    await http.post('/lan/v1/commands').set(s).send({ command: cmd, cvv: '123' }).expect(400);
+    expect((h.db.prepare('SELECT COUNT(*) AS c FROM journal').get() as { c: number }).c).toBe(before);
+  });
+
   it('[PRT-018] [PRT-012] Druckstatus und Testseite über die LAN-Schnittstelle', async () => {
     const { http, auth, login, h } = await setup();
     const chef = { ...auth, 'X-Boho-Session': await login(CHEF) };

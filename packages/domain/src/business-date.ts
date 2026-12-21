@@ -61,3 +61,27 @@ export function isValidTimeZone(timeZone: string): boolean {
     return false;
   }
 }
+
+/** Ortszeit → UTC-Zeitpunkt (bei Zeitumstellung: der erste gültige Zeitpunkt) */
+export function localToUtc(p: LocalDateTimeParts, timeZone: string): Date {
+  const target = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+  let guess = target;
+  for (let i = 0; i < 3; i++) {
+    const l = toLocalParts(new Date(guess), timeZone);
+    const diff = Date.UTC(l.year, l.month - 1, l.day, l.hour, l.minute) - target;
+    if (diff === 0) break;
+    guess -= diff;
+  }
+  return new Date(guess);
+}
+
+/** Zeitraum eines Geschäftstags in UTC: [Tagesgrenze am Tag, Tagesgrenze am Folgetag) */
+export function businessDayWindow(date: string, timeZone: string, cutoff = '05:00'): { from: Date; to: Date } {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m) throw new RangeError(`invalid date: ${date}`);
+  const { hour, minute } = parseCutoff(cutoff);
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  const next = new Date(d.getTime() + 86_400_000);
+  const parts = (x: Date) => ({ year: x.getUTCFullYear(), month: x.getUTCMonth() + 1, day: x.getUTCDate(), hour, minute });
+  return { from: localToUtc(parts(d), timeZone), to: localToUtc(parts(next), timeZone) };
+}

@@ -65,7 +65,14 @@
     "SYNC_CONFLICT_RESOLVED": "Ce conflit a déjà été résolu.",
     "FINANCE_REGISTER_INVALID": "Caisse invalide : appareils et imprimantes du même site, un appareil par caisse.",
     "FINANCE_SEQUENCE_ACTIVE": "Une séquence active existe déjà pour ce type de pièce.",
-    "FINANCE_SEQUENCE_PREFIX_TAKEN": "Ce préfixe est déjà utilisé sur ce site."
+    "FINANCE_SEQUENCE_PREFIX_TAKEN": "Ce préfixe est déjà utilisé sur ce site.",
+    "CARD_DATA_REJECTED": "Données de carte refusées : BOHO OS ne traite jamais de numéros de carte.",
+    "PAYMENT_PROVIDER_NOT_CONFIGURED": "Aucun prestataire de paiement par carte n'est configuré.",
+    "PAYMENT_PROVIDER_UNAVAILABLE": "Prestataire de paiement injoignable. Réessayer ou choisir un autre moyen de paiement.",
+    "PAYMENT_ATTEMPT_MISMATCH": "Ce paiement existe déjà avec d'autres données.",
+    "PAYMENT_ATTEMPT_NOT_FOUND": "Paiement par carte introuvable.",
+    "PAYMENT_INVALID_STATE": "Action impossible dans l'état actuel du paiement.",
+    "WEBHOOK_SIGNATURE_INVALID": "Signature du webhook invalide."
   },
   "roles": {
     "title": "Rôles",

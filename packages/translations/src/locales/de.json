@@ -65,7 +65,14 @@
     "SYNC_CONFLICT_RESOLVED": "Dieser Konflikt wurde bereits geklärt.",
     "FINANCE_REGISTER_INVALID": "Ungültige Kasse: Geräte und Drucker desselben Standorts, ein Gerät je Kasse.",
     "FINANCE_SEQUENCE_ACTIVE": "Für diese Belegart besteht bereits ein aktiver Nummernkreis.",
-    "FINANCE_SEQUENCE_PREFIX_TAKEN": "Dieser Präfix wird an diesem Standort bereits verwendet."
+    "FINANCE_SEQUENCE_PREFIX_TAKEN": "Dieser Präfix wird an diesem Standort bereits verwendet.",
+    "CARD_DATA_REJECTED": "Kartendaten abgewiesen: BOHO OS verarbeitet nie Kartennummern.",
+    "PAYMENT_PROVIDER_NOT_CONFIGURED": "Kein Kartenzahlungsanbieter eingerichtet.",
+    "PAYMENT_PROVIDER_UNAVAILABLE": "Zahlungsanbieter nicht erreichbar. Erneut versuchen oder andere Zahlart wählen.",
+    "PAYMENT_ATTEMPT_MISMATCH": "Diese Zahlung existiert bereits mit anderen Daten.",
+    "PAYMENT_ATTEMPT_NOT_FOUND": "Kartenzahlung nicht gefunden.",
+    "PAYMENT_INVALID_STATE": "Im aktuellen Zahlungsstatus nicht möglich.",
+    "WEBHOOK_SIGNATURE_INVALID": "Ungültige Webhook-Signatur."
   },
   "roles": {
     "title": "Rollen",

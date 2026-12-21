@@ -172,6 +172,9 @@ export const invoiceSnapshotSchema = z.strictObject({
 
 const sequenceRef = z.strictObject({ sequenceId: uuidSchema, prefix: z.string().regex(/^[A-Z0-9-]{0,12}$/) });
 
+/** Referenz eines Zahlungsanbieters (Terminal, Zahlung, Terminalbeleg); nie Kartendaten (PAY-001) */
+export const providerRef = z.string().regex(/^[A-Za-z0-9_.:-]{1,100}$/);
+
 /** Von der Bridge gesetzte Fakten eines Kassenbefehls (DEC-064); nie vom Gerät */
 export const financeStampSchema = z.strictObject({
   tenantId: uuidSchema,
@@ -186,6 +189,17 @@ export const financeStampSchema = z.strictObject({
   tableAfterClose: z.enum(['CLEANING', 'FREE']),
   original: invoiceSnapshotSchema.optional(),
   previousCredits: z.array(invoiceSnapshotSchema).max(50).optional(),
+  card: z.strictObject({ terminalId: providerRef }).optional(),
+  cardStatus: z
+    .strictObject({
+      status: z.enum(['CREATED', 'PENDING', 'UNKNOWN', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'PARTIALLY_REFUNDED', 'REFUNDED']),
+      source: z.enum(['BRIDGE', 'WEBHOOK', 'POLL', 'MANUAL']),
+      providerPaymentId: providerRef.nullable(),
+      tipCents: z.int().min(0).max(10_000_000).nullable(),
+      reference: providerRef.nullable(),
+      failureCode: z.string().regex(/^[A-Z0-9_]{1,40}$/).nullable(),
+    })
+    .optional(),
 });
 export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({
@@ -237,6 +251,8 @@ export const commandSchema = z.discriminatedUnion('type', [
     reference: z.string().trim().min(1).max(100).nullable(),
   }),
   z.strictObject({ type: z.literal('payment.void'), paymentId: uuidSchema, reason }),
+  z.strictObject({ type: z.literal('payment.card.start'), billId: uuidSchema, paymentId: uuidSchema, amountCents: nonNegCents, tipCents: nonNegCents }),
+  z.strictObject({ type: z.literal('payment.card.status'), paymentId: uuidSchema }),
   z.strictObject({ type: z.literal('order.close'), ...order }),
   z.strictObject({
     type: z.literal('invoice.credit'),
@@ -244,7 +260,12 @@ export const commandSchema = z.discriminatedUnion('type', [
     invoiceId: uuidSchema,
     selection: creditSelectionSchema,
     reason,
-    refund: z.strictObject({ paymentId: uuidSchema, method: z.enum(['CASH', 'EXTERNAL']) }).nullable(),
+    refund: z
+      .union([
+        z.strictObject({ paymentId: uuidSchema, method: z.enum(['CASH', 'EXTERNAL']) }),
+        z.strictObject({ paymentId: uuidSchema, method: z.literal('CARD'), originalPaymentId: uuidSchema }),
+      ])
+      .nullable(),
   }),
   z.strictObject({ type: z.literal('invoice.duplicate'), invoiceId: uuidSchema }),
   z.strictObject({ type: z.literal('cash.open'), cashSessionId: uuidSchema, openingFloatCents: nonNegCents }),

@@ -65,7 +65,14 @@
     "SYNC_CONFLICT_RESOLVED": "This conflict has already been resolved.",
     "FINANCE_REGISTER_INVALID": "Invalid register: devices and printers of the same location, one device per register.",
     "FINANCE_SEQUENCE_ACTIVE": "An active number sequence already exists for this document type.",
-    "FINANCE_SEQUENCE_PREFIX_TAKEN": "This prefix is already used at this location."
+    "FINANCE_SEQUENCE_PREFIX_TAKEN": "This prefix is already used at this location.",
+    "CARD_DATA_REJECTED": "Card data rejected: BOHO OS never processes card numbers.",
+    "PAYMENT_PROVIDER_NOT_CONFIGURED": "No card payment provider is configured.",
+    "PAYMENT_PROVIDER_UNAVAILABLE": "Payment provider unreachable. Retry or choose another payment method.",
+    "PAYMENT_ATTEMPT_MISMATCH": "This payment already exists with different data.",
+    "PAYMENT_ATTEMPT_NOT_FOUND": "Card payment not found.",
+    "PAYMENT_INVALID_STATE": "Not possible in the payment's current state.",
+    "WEBHOOK_SIGNATURE_INVALID": "Invalid webhook signature."
   },
   "roles": {
     "title": "Roles",

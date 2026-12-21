@@ -2,6 +2,7 @@ import { createPrivateKey, type KeyObject } from 'node:crypto';
 import { signDeviceAssertion } from '@boho/auth';
 import {
   bridgeHeartbeatResponseSchema,
+  cardAttemptDtoSchema,
   masterDataPullResponseSchema,
   pairDeviceResponseSchema,
   syncPushResponseSchema,
@@ -11,6 +12,15 @@ import type { z } from 'zod';
 
 export type PushResponse = z.infer<typeof syncPushResponseSchema>;
 export type HeartbeatResponse = z.infer<typeof bridgeHeartbeatResponseSchema>;
+export type CardAttempt = z.infer<typeof cardAttemptDtoSchema>;
+export interface CardPaymentBody {
+  paymentId: string;
+  billId: string;
+  orderNumber: number;
+  amountCents: number;
+  tipCents: number;
+  terminalId: string;
+}
 export interface PushBody {
   journal: { fromSeq: number; entries: { locationSeq: number; envelope: Record<string, unknown>; deviceIssuedAt: string; acceptedAt: string }[] } | null;
   audit: { fromSeq: number; entries: Record<string, unknown>[] } | null;
@@ -31,6 +41,14 @@ export interface CloudApi {
   masterData(knownVersion: number | null): Promise<{ version: number; snapshot: MasterDataSnapshot | null }>;
   push(body: PushBody): Promise<PushResponse>;
   heartbeat(body: HeartbeatBody): Promise<HeartbeatResponse>;
+}
+
+/** Kartenzahlung über die Cloud (Modul 3.5); getrennt, damit Tests nur das Nötige nachbilden */
+export interface CardCloudApi {
+  cardPayment(body: CardPaymentBody): Promise<CardAttempt>;
+  cardStatus(paymentId: string): Promise<CardAttempt>;
+  cardCancel(paymentId: string): Promise<CardAttempt>;
+  cardRefund(parentPaymentId: string, body: { refundId: string; creditNoteId: string; amountCents: number }): Promise<CardAttempt>;
 }
 
 /** Fehler der Cloud mit HTTP-Status; 401/403 deuten auf ein widerrufenes Gerät (AUTH-015). */
@@ -59,7 +77,7 @@ export interface CloudClientOptions {
  * Gerätebehauptung an (AUTH-011) und hält das kurzlebige Gerätetoken nur im Speicher.
  * Antworten werden gegen dieselben Schemas geprüft wie in der API.
  */
-export class CloudClient implements CloudApi {
+export class CloudClient implements CloudApi, CardCloudApi {
   private readonly key: KeyObject;
   private readonly fetchImpl: typeof fetch;
   private readonly timeoutMs: number;
@@ -83,6 +101,19 @@ export class CloudClient implements CloudApi {
   }
   async heartbeat(body: HeartbeatBody) {
     return bridgeHeartbeatResponseSchema.parse(await this.request('POST', '/sync/heartbeat', body));
+  }
+
+  async cardPayment(body: CardPaymentBody) {
+    return cardAttemptDtoSchema.parse(await this.request('POST', '/sync/payments/card', body));
+  }
+  async cardStatus(paymentId: string) {
+    return cardAttemptDtoSchema.parse(await this.request('GET', `/sync/payments/card/${encodeURIComponent(paymentId)}`));
+  }
+  async cardCancel(paymentId: string) {
+    return cardAttemptDtoSchema.parse(await this.request('POST', `/sync/payments/card/${encodeURIComponent(paymentId)}/cancel`, {}));
+  }
+  async cardRefund(parentPaymentId: string, body: { refundId: string; creditNoteId: string; amountCents: number }) {
+    return cardAttemptDtoSchema.parse(await this.request('POST', `/sync/payments/card/${encodeURIComponent(parentPaymentId)}/refunds`, body));
   }
 
   /** Kopplung eines Tablets (öffentlicher Endpunkt der Cloud, ohne Gerätetoken; Modul 2.10) */

@@ -37,7 +37,7 @@ export interface RouteDef {
    * Binärer Request-Body (`application/octet-stream`) statt JSON, z. B. Datei-Upload (SEC-011).
    * Der Parser wird nur für diesen Pfad mit diesem Limit eingehängt; `@Body()` liefert einen Buffer.
    */
-  rawBody?: { maxBytes: number };
+  rawBody?: { maxBytes: number; contentType?: string };
   /** Antwort ist eine Datei (Controller schreibt selbst); Inhaltstypen für OpenAPI. */
   fileResponse?: { contentTypes: string[] };
 }
@@ -58,6 +58,8 @@ export const PUBLIC_ROUTES = [
   'POST /auth/password/reset',
   'POST /devices/pair',
   'POST /devices/token',
+  // Zahlungsanbieter: nur mit gültiger Signatur (SEC-015, Modul 3.5)
+  'POST /payments/webhooks/:provider/:tenantId',
 ] as const;
 
 export const routeKey = (d: Pick<RouteDef, 'method' | 'path'>) => `${d.method.toUpperCase()} ${d.path}`;
