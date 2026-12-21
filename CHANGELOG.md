@@ -133,6 +133,8 @@ DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
   Gerätebehauptung wählbar (Standard unverändert). `packages/domain`: offene Artikel dürfen auf eine
   Katalogvorlage verweisen. `packages/test-utils`: Einstieg `./device`.
 - Tests: 31 (TST-048), Abdeckung Bridge 97 % Zeilen / 89 % Zweige. Doku: `docs/architecture/local-bridge.md`.
+- Container-Images von API und Backoffice: Build-Skript von `better-sqlite3` wird dort übersprungen (nur die
+  Bridge braucht es); ohne diese Änderung scheiterte der Image-Build am fehlenden Python.
 
 ## 2026-12-19 – Phase 1: Fundament
 
