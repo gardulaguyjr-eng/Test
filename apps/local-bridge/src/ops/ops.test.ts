@@ -196,3 +196,13 @@ describe('[TST-052] [BAK-008] Konfiguration', () => {
     expect(() => loadConfig({ ...base, BRIDGE_METRICS_TOKEN: 'short' })).toThrow(/BRIDGE_METRICS_TOKEN/);
   });
 });
+
+describe('[TST-052] [ARC-008] Lokale Datenbank', () => {
+  it('Datei-Datenbank läuft im WAL-Modus mit Fremdschlüsseln', async () => {
+    const dir = tmp();
+    const db = openDatabase(join(dir, 'bridge.db'));
+    expect(db.pragma('journal_mode', { simple: true })).toBe('wal');
+    expect(db.pragma('foreign_keys', { simple: true })).toBe(1);
+    db.close();
+  });
+});

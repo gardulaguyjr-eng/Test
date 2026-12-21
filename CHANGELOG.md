@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## 2026-12-20 – Phase 2 (in Arbeit)
+## 2026-12-20 – Phase 2 (umgesetzt, Abnahme ausstehend)
 
 Arbeitsplan: `docs/plans/PHASE2_PLAN.md`. Entscheidungen DEC-052 (POS als PWA, Ordner `apps/pos-web`),
 DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
@@ -115,6 +115,23 @@ DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
 - Tests: 28 Domänentests, 5 Schematests, 16 Sync-Tests (TST-047, TST-010, TST-011), darunter Szenario 1
   (Internet fällt aus) und Szenario 7 (zwei Geräte an einem Tisch).
 - Doku: `docs/architecture/orders-and-sync.md`.
+
+**Modul 2.12 – Gesamttests und Abnahme** (abgeschlossen)
+- Gesamttest Bridge ↔ Cloud (`apps/api/src/bridge-chaos.int.test.ts`, TST-053): echte Bridge gegen echte API
+  über eine gestörte Verbindung – Internetausfall im Service, verlorene Anfragen und Antworten, doppelte,
+  verspätete und umsortierte Uploads (reproduzierbarer Zufall, `CHAOS_SEED`). Ergebnis: Cloud und Bridge
+  stimmen überein, keine Lücken, keine Dubletten, keine Konflikte; geprüft mit 7 Seeds.
+- Zielzeiten gemessen (p95): Befehl an der Bridge 3 ms, Küchenbon in der Warteschlange 2 ms, Tipp→Position
+  in der Kassen-App 63–110 ms, Seitenwechsel 45–50 ms, Artikelsuche 31 ms (NFR-001…004).
+- Touch-Ziele: Test über alle Kassenbildschirme fand 9 zu kleine Schaltflächen (36–44 px); alle auf
+  mindestens 48 px vergrößert (NFR-006).
+- Kassen-App: Druckerfehler in der Statusleiste („Erreur imprimante : Cuisine“), aktualisiert bei jedem
+  Druckereignis (POS-023, PRT-018); Mitarbeiterwechsel per PIN im Browser-Test (POS-017).
+- Demo-Bridge: Bons als Textdateien (`DEMO_PRINT_DIR`) und Schalter „Drucker aus“ für den manuellen Test.
+- Rückverfolgbarkeit zählt jetzt auch Skripttests (`infrastructure/**/test/*.sh`); CI prüft Phase ≤ 2
+  (256 MUST, 0 ohne Nachweis; 3 begründete Ausnahmen ARC-021, OFF-012, SEC-020).
+- `pnpm test:acceptance --phase 2`; manueller Abnahmeplan `docs/testing/PHASE2_ACCEPTANCE.md`.
+- Rauchtest prüft die ausgelieferte Version der Kassen-App (OPS-008).
 
 **Modul 2.11 – Betrieb der Bridge im Restaurant** (abgeschlossen)
 - Bridge: stündliche, geprüfte Sicherung der SQLite-Datei auf einen zweiten Datenträger mit Prüfsumme und

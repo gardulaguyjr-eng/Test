@@ -4,6 +4,13 @@
   "private": true,
   "description": "BOHO OS Local Bridge: Betrieb im Restaurant bei Internetausfall, Druck, Sync (NestJS + SQLite)",
   "type": "module",
+  "exports": {
+    "./testing": {
+      "source": "./src/testing.ts",
+      "types": "./src/testing.ts",
+      "default": "./dist/testing.js"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",

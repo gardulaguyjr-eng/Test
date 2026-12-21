@@ -612,7 +612,9 @@
       "pending": "{n} noch nicht gesendet",
       "rejected": "{n} abgelehnt – bitte prüfen",
       "allSent": "Alles gesendet",
-      "clockSkew": "Uhr weicht {minutes} Min. ab"
+      "clockSkew": "Uhr weicht {minutes} Min. ab",
+      "printersOk": "Drucker OK",
+      "printerError": "Druckerfehler: {names}"
     },
     "floor": {
       "title": "Tischplan",

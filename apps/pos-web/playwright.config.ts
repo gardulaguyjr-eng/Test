@@ -7,6 +7,8 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
 const PORT = 18450;
+/** Bon-Ordner der Demo-Bridge (gedruckte Bons als Text, Schalter „Drucker aus“) */
+export const PRINT_DIR = new URL('./test-results/bons', import.meta.url).pathname;
 
 export default defineConfig({
   testDir: './e2e',
@@ -23,6 +25,6 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 60_000,
     stdout: 'pipe',
-    env: { PORT: String(PORT), POS_DIR: new URL('./dist', import.meta.url).pathname, SESSION_IDLE_SECONDS: '300' },
+    env: { PORT: String(PORT), POS_DIR: new URL('./dist', import.meta.url).pathname, SESSION_IDLE_SECONDS: '300', DEMO_PRINT_DIR: PRINT_DIR },
   },
 });

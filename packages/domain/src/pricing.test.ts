@@ -164,7 +164,7 @@ const TAX_RULES: TaxRateRule[] = [
   { taxClassId: 'beverage', saleContext: 'TAKEAWAY', rateBp: 800, validFrom: '2024-01-01' },
 ];
 
-describe('[TST-042] [TAX-001] [TAX-002] Steuersatz aus Klasse, Verkaufsart und Datum', () => {
+describe('[TST-042] [TAX-001] [TAX-002] [CAT-008] Steuersatz aus Klasse, Verkaufsart und Datum', () => {
   it.each([
     ['food', 'DINE_IN', '2026-12-31', 300],
     ['food', 'DINE_IN', '2027-01-01', 800],

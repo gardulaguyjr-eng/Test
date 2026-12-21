@@ -84,7 +84,7 @@ jobs:
         run: bash infrastructure/bridge/test/scripts.test.sh
 
       - name: Rückverfolgbarkeitsmatrix (TST-002)
-        run: node scripts/traceability.mjs --phase 1 --check
+        run: node scripts/traceability.mjs --phase 2 --check
 
       - name: OpenAPI aktuell (ARC-005)
         run: |
@@ -142,7 +142,7 @@ jobs:
       - name: Bridge-Image bauen (mit Kassen-App)
         run: docker build --build-arg BOHO_VERSION=${{ github.sha }} -f infrastructure/docker/bridge.Dockerfile -t boho-os-bridge:ci .
       - name: Rauchtest Bridge-Image (TST-052)
-        run: bash infrastructure/bridge/test/image-smoke.sh boho-os-bridge:ci
+        run: EXPECT_VERSION=${{ github.sha }} bash infrastructure/bridge/test/image-smoke.sh boho-os-bridge:ci
       - name: Image-Scan (SEC-013)
         run: |
           for img in boho-os-api:ci boho-os-admin-web:ci boho-os-bridge:ci; do

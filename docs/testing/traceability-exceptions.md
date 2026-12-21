@@ -1,11 +1,11 @@
 # Ausnahmen der Rückverfolgbarkeit (TST-002)
 
-MUST-Anforderungen der Phase 1, die **nicht durch einen automatisierten Test im Namen** nachgewiesen werden.
+MUST-Anforderungen der Phasen 1 und 2, die **nicht durch einen automatisierten Test im Namen** nachgewiesen werden.
 `scripts/traceability.mjs --check` akzeptiert nur die hier aufgeführten IDs. Jede Ausnahme nennt die Art und den Nachweis.
 
 Arten:
 - **CI-Check**: durch einen eigenen Schritt der Pipeline erzwungen (`.github/workflows/ci.yml`), nicht durch einen benannten Test.
-- **Manuell**: Prüfung im manuellen Abnahmeplan `docs/testing/PHASE1_ACCEPTANCE.md`.
+- **Manuell**: Prüfung im manuellen Abnahmeplan `docs/testing/PHASE1_ACCEPTANCE.md` bzw. `PHASE2_ACCEPTANCE.md`.
 - **Dokument**: Nachweis ist ein Dokument; Prüfung im Review.
 - **Blockiert**: hängt von einer offenen Entscheidung ab (meist Hosting, Q-TEC-01); Teilumsetzung genannt. Siehe `docs/KNOWN_ISSUES.md`.
 - **Später**: fachlich erst mit einer späteren Phase sinnvoll prüfbar; Phase 1 enthält keine betroffenen Daten.
@@ -39,4 +39,7 @@ Arten:
 | TST-003 | CI-Check | `scripts/check-commit-refs.mjs` warnt bei Pull Requests ohne `Refs:`-Zeile. |
 | TST-017 | CI-Check | Statische Analyse (ESLint, TypeScript strict), `pnpm audit`, Secret-Scan (gitleaks), Log-Redaktionstest (SEC-012). DAST ab Phase 4. |
 | TST-019 | CI-Check | Schritt „Übersetzungen und fest codierte Texte“ (`check-i18n.mjs`, `check-hardcoded-text.mjs`). |
-| TST-050 | CI-Check | `pnpm test:acceptance --phase 1` führt alle automatisierten Abnahmeprüfungen aus. |
+| TST-050 | CI-Check | `pnpm test:acceptance --phase N` (N = 1, 2) führt alle automatisierten Abnahmeprüfungen der Phase aus. |
+| ARC-021 | 2 | Ausnahme (Später) | Es gibt nur Version 1 des Sync-Protokolls. Getestet ist, dass unbekannte Versionen an Bridge und Cloud abgelehnt werden (OFF-021, `sync.int.test.ts`, `lan.test.ts`). Die Unterstützung der Vorversion wird mit der ersten Version 2 getestet. |
+| OFF-012 | 2 | Ausnahme (Später) | Offline nicht verfügbare Funktionen (Kartenzahlung, Online-Reservierung, Gutscheine, Anzahlungen) entstehen erst in Phase 3/4; Anzeige und Test mit diesen Funktionen. |
+| SEC-020 | 2 | Manuell | Festplattenverschlüsselung, Firewall, Tunnel und Betriebssystem-Updates sind Einrichtungsschritte am Gerät (`docs/operations/bridge-installation.md` §2), geprüft in `PHASE2_ACCEPTANCE.md` H-01…H-05. Automatisch geprüft: Container schreibgeschützt, ohne Capabilities (`image-smoke.sh`, `scripts.test.sh`). |

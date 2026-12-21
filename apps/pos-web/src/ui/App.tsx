@@ -71,7 +71,7 @@ export function App({ controller }: { controller: PosController }) {
           <Login staff={s.staff} onLogin={(id, pin) => controller.login(id, pin)} notice={s.error} />
           <div className="flex justify-center gap-2 p-4" role="group" aria-label={t('pos.common.language')}>
             {UI_LOCALES.map((l) => (
-              <button key={l} type="button" aria-pressed={l === locale} onClick={() => setLocale(l)} className={`min-h-11 rounded-lg px-4 ${l === locale ? 'bg-sky-700' : 'bg-gray-800'}`}>
+              <button key={l} type="button" aria-pressed={l === locale} onClick={() => setLocale(l)} className={`min-h-12 rounded-lg px-4 ${l === locale ? 'bg-sky-700' : 'bg-gray-800'}`}>
                 {t(`common.locales.${l}`)}
               </button>
             ))}
@@ -143,11 +143,11 @@ export function App({ controller }: { controller: PosController }) {
                   {e.state === 'rejected' ? (
                     <div className="mt-2 flex gap-2">
                       {e.error?.code === 'APPROVAL_REQUIRED' && s.session ? (
-                        <button type="button" className="min-h-11 rounded-lg bg-sky-700 px-3" onClick={() => (setOutboxOpen(false), setApproval({ envelope: e.envelope, resolve: () => undefined }))}>
+                        <button type="button" className="min-h-12 rounded-lg bg-sky-700 px-3" onClick={() => (setOutboxOpen(false), setApproval({ envelope: e.envelope, resolve: () => undefined }))}>
                           {t('pos.approval.request')}
                         </button>
                       ) : null}
-                      <button type="button" className="min-h-11 rounded-lg bg-gray-700 px-3" onClick={() => void controller.dismiss(e.envelope.eventId)}>
+                      <button type="button" className="min-h-12 rounded-lg bg-gray-700 px-3" onClick={() => void controller.dismiss(e.envelope.eventId)}>
                         {t('pos.outbox.dismiss')}
                       </button>
                     </div>

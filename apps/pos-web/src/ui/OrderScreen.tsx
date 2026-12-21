@@ -71,13 +71,13 @@ export function OrderScreen({ order, catalog, soldOut, permissions, tableNames, 
             {tableNames ? t('pos.order.titleTable', { table: tableNames, n: order.number }) : t('pos.order.title', { n: order.number })}
           </h1>
           <span className="ml-auto" />
-          <button type="button" disabled={busy || (order.guestCount ?? 0) <= 1} onClick={() => run({ type: 'order.setGuests', orderId: order.orderId, guestCount: (order.guestCount ?? 1) - 1 })} className="h-11 w-11 rounded-lg bg-gray-800" aria-label={t('pos.order.guestsLess')}>
+          <button type="button" disabled={busy || (order.guestCount ?? 0) <= 1} onClick={() => run({ type: 'order.setGuests', orderId: order.orderId, guestCount: (order.guestCount ?? 1) - 1 })} className="h-12 w-12 rounded-lg bg-gray-800" aria-label={t('pos.order.guestsLess')}>
             −
           </button>
           <span className="min-w-16 text-center" data-testid="guest-count">
             {t('pos.order.guests', { n: order.guestCount ?? 0 })}
           </span>
-          <button type="button" disabled={busy} onClick={() => run({ type: 'order.setGuests', orderId: order.orderId, guestCount: (order.guestCount ?? 0) + 1 })} className="h-11 w-11 rounded-lg bg-gray-800" aria-label={t('pos.order.guestsMore')}>
+          <button type="button" disabled={busy} onClick={() => run({ type: 'order.setGuests', orderId: order.orderId, guestCount: (order.guestCount ?? 0) + 1 })} className="h-12 w-12 rounded-lg bg-gray-800" aria-label={t('pos.order.guestsMore')}>
             +
           </button>
         </div>
@@ -102,19 +102,19 @@ export function OrderScreen({ order, catalog, soldOut, permissions, tableNames, 
                   <span className="ml-auto" />
                   {!sent && qty > 0 ? (
                     <>
-                      <button type="button" disabled={busy} className="h-10 w-10 rounded-lg bg-gray-700" aria-label={t('pos.order.decrease')} onClick={() => run(qty > 1 ? { type: 'order.updateLine', orderId: order.orderId, lineId: l.lineId, changes: { quantity: qty - 1 } } : { type: 'order.removeLine', orderId: order.orderId, lineId: l.lineId })}>
+                      <button type="button" disabled={busy} className="h-12 w-12 rounded-lg bg-gray-700" aria-label={t('pos.order.decrease')} onClick={() => run(qty > 1 ? { type: 'order.updateLine', orderId: order.orderId, lineId: l.lineId, changes: { quantity: qty - 1 } } : { type: 'order.removeLine', orderId: order.orderId, lineId: l.lineId })}>
                         −
                       </button>
-                      <button type="button" disabled={busy || qty >= 99} className="h-10 w-10 rounded-lg bg-gray-700" aria-label={t('pos.order.increase')} onClick={() => run({ type: 'order.updateLine', orderId: order.orderId, lineId: l.lineId, changes: { quantity: qty + 1 } })}>
+                      <button type="button" disabled={busy || qty >= 99} className="h-12 w-12 rounded-lg bg-gray-700" aria-label={t('pos.order.increase')} onClick={() => run({ type: 'order.updateLine', orderId: order.orderId, lineId: l.lineId, changes: { quantity: qty + 1 } })}>
                         +
                       </button>
-                      <button type="button" disabled={busy} className="h-10 rounded-lg bg-gray-700 px-3" onClick={() => run({ type: 'order.holdLines', orderId: order.orderId, lineIds: [l.lineId], held: l.kitchen !== 'HELD' })}>
+                      <button type="button" disabled={busy} className="h-12 rounded-lg bg-gray-700 px-3" onClick={() => run({ type: 'order.holdLines', orderId: order.orderId, lineIds: [l.lineId], held: l.kitchen !== 'HELD' })}>
                         {l.kitchen === 'HELD' ? t('pos.order.release') : t('pos.order.hold')}
                       </button>
                     </>
                   ) : null}
                   {sent && qty > 0 ? (
-                    <button type="button" disabled={busy} className="h-10 rounded-lg bg-red-900 px-3" onClick={() => setDialog({ kind: 'void', line: l })}>
+                    <button type="button" disabled={busy} className="h-12 rounded-lg bg-red-900 px-3" onClick={() => setDialog({ kind: 'void', line: l })}>
                       {t('pos.order.void')}
                     </button>
                   ) : null}

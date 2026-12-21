@@ -612,7 +612,9 @@
       "pending": "{n} en attente d’envoi",
       "rejected": "{n} refusé(s) – à vérifier",
       "allSent": "Tout est envoyé",
-      "clockSkew": "Horloge décalée de {minutes} min"
+      "clockSkew": "Horloge décalée de {minutes} min",
+      "printersOk": "Imprimantes OK",
+      "printerError": "Erreur imprimante : {names}"
     },
     "floor": {
       "title": "Plan de salle",

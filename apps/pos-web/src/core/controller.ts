@@ -1,5 +1,5 @@
 import { ORDER_SCHEMA_VERSION, uuidv7, type Command, type CommandEnvelope, type LocationState } from '@boho/domain';
-import { BridgeClient, BridgeError, NetworkError, type BridgeMessage, type BridgeState, type PinSession, type PosCatalog } from './bridge-client.js';
+import { BridgeClient, BridgeError, NetworkError, type BridgeMessage, type BridgeState, type PinSession, type PosCatalog, type PrinterInfo } from './bridge-client.js';
 import { createDeviceKeys, publicKeyPem, signDeviceAssertion, type DeviceIdentity } from './device-key.js';
 import type { KeyValueStore } from './kv.js';
 import { Outbox, type FlushOutcome, type OutboxEntry } from './outbox.js';
@@ -13,6 +13,8 @@ export interface PosSnapshot {
   /** bestätigter Zustand plus ausstehende Befehle (vorläufige Anzeige) */
   view: LocationState | null;
   session: PinSession | null;
+  /** Drucker mit Fehlern bzw. Warteschlange (POS-023); leer ohne Anmeldung */
+  printers: PrinterInfo[];
   staff: { employeeId: string; displayName: string }[];
   outbox: readonly OutboxEntry[];
   /** Echtzeitverbindung zur Bridge steht */
@@ -31,7 +33,7 @@ export const CLOCK_WARN_MS = 120_000;
  * Echtzeitverbindung und vorläufige Anzeige. React liest nur `getSnapshot()`.
  */
 export class PosController {
-  private snap: PosSnapshot = { phase: 'loading', catalog: null, bridge: null, view: null, session: null, staff: [], outbox: [], connected: false, blocked: null, clockOffsetMs: null, error: null };
+  private snap: PosSnapshot = { phase: 'loading', catalog: null, bridge: null, view: null, session: null, printers: [], staff: [], outbox: [], connected: false, blocked: null, clockOffsetMs: null, error: null };
   private readonly listeners = new Set<() => void>();
   private client: BridgeClient | null = null;
   private outbox: Outbox | null = null;
@@ -104,6 +106,7 @@ export class PosController {
       const session = await this.client!.pinLogin(employeeId, pin);
       this.set({ session, phase: 'ready', error: null });
       void this.flush();
+      void this.refresh(false);
       return null;
     } catch (e) {
       return codeOf(e);
@@ -113,7 +116,7 @@ export class PosController {
   async logout(): Promise<void> {
     await this.flush(); // ausstehende Befehle möglichst vor dem Abmelden senden
     await this.client?.logout();
-    this.set({ session: null, phase: this.identity ? 'login' : 'unpaired' });
+    this.set({ session: null, printers: [], phase: this.identity ? 'login' : 'unpaired' });
   }
 
   /** baut einen Befehl, prüft ihn vorab und reiht ihn dauerhaft ein (OFF-003, NFR-007) */
@@ -160,7 +163,7 @@ export class PosController {
 
   /** Bedienung zählt als Aktivität; die Sitzung der Bridge läuft sonst ab (AUTH-013) */
   sessionExpired() {
-    this.set({ session: null, phase: 'login', error: 'SESSION_EXPIRED' });
+    this.set({ session: null, printers: [], phase: 'login', error: 'SESSION_EXPIRED' });
   }
 
   private async flush() {
@@ -187,7 +190,7 @@ export class PosController {
 
   private onMessage(m: BridgeMessage) {
     if (m.type === 'masterData') void this.refresh(true);
-    else if (m.type === 'journal' || m.type === 'soldOut' || m.type === 'cloud' || m.type === 'hello') this.scheduleRefresh();
+    else if (m.type === 'journal' || m.type === 'soldOut' || m.type === 'cloud' || m.type === 'hello' || m.type === 'print.status') this.scheduleRefresh();
   }
   private scheduleRefresh() {
     if (this.refreshTimer) return;
@@ -202,7 +205,8 @@ export class PosController {
     if (!client || !this.identity) return;
     try {
       const [bridge, catalog, staff] = await Promise.all([client.state(), withCatalog || !this.snap.catalog ? client.catalog() : Promise.resolve(this.snap.catalog), withCatalog || this.snap.staff.length === 0 ? client.staff().then((r) => r.items) : Promise.resolve(this.snap.staff)]);
-      this.set({ bridge, catalog, staff, clockOffsetMs: client.clockOffsetMs });
+      const printers = this.snap.session ? await client.printers().catch(() => this.snap.printers) : [];
+      this.set({ bridge, catalog, staff, printers, clockOffsetMs: client.clockOffsetMs });
       await this.outbox?.prune(bridge.cloud.cloudAckedSeq);
     } catch (e) {
       if (e instanceof BridgeError && (e.code === 'DEVICE_REVOKED' || e.code === 'DEVICE_ASSERTION_INVALID')) return this.forget();

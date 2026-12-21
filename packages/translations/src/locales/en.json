@@ -612,7 +612,9 @@
       "pending": "{n} waiting to be sent",
       "rejected": "{n} rejected – please check",
       "allSent": "Everything sent",
-      "clockSkew": "Clock off by {minutes} min"
+      "clockSkew": "Clock off by {minutes} min",
+      "printersOk": "Printers OK",
+      "printerError": "Printer error: {names}"
     },
     "floor": {
       "title": "Floor plan",

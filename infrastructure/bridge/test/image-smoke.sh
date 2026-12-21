@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# [TST-052] [OPS-007] [SEC-003] Rauchtest des Bridge-Images: startet den Container so eingeschränkt wie
+# [TST-052] [OPS-007] [OPS-008] [SEC-003] Rauchtest des Bridge-Images: startet den Container so eingeschränkt wie
 # compose.yml (schreibgeschützt, ohne Capabilities) mit TLS und fiktiven Stammdaten und prüft
 # Selbstprüfung (healthy), Kassen-App mit CSP, Metriken mit Token und die erste Sicherung.
 #   bash infrastructure/bridge/test/image-smoke.sh boho-os-bridge:ci
@@ -42,6 +42,8 @@ c "https://localhost:$PORT/lan/v1/health" | grep -q '"ready":true' || fail "heal
 c -D - -o /dev/null "https://localhost:$PORT/" | grep -qi "content-security-policy: default-src 'none'" || fail "Kassen-App ohne CSP"
 c -o /dev/null -w '%{http_code}' "https://localhost:$PORT/lan/v1/metrics" | grep -q 401 || fail "Metriken ohne Token erreichbar"
 c -H "Authorization: Bearer $TOKEN" "https://localhost:$PORT/lan/v1/metrics" | grep -q '^boho_bridge_ready 1$' || fail "Metriken fehlen"
+# versionierte Auslieferung der Kassen-App (OPS-008): Version des Images ist abrufbar
+[[ -z "${EXPECT_VERSION:-}" ]] || [[ "$(c "https://localhost:$PORT/version.txt")" == "$EXPECT_VERSION" ]] || fail "Version der Kassen-App stimmt nicht"
 ls "$W/backup" | grep -qE '^bridge-[0-9T]+Z\.db$' || fail "keine Sicherung beim Start"
 [[ "$(ls "$W/backup" | wc -l)" -eq 2 ]] || fail "unerwartete Dateien im Sicherungsverzeichnis: $(ls "$W/backup")"
 echo "image-smoke: alle Prüfungen bestanden"

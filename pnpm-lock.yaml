@@ -161,6 +161,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@boho/local-bridge':
+        specifier: workspace:*
+        version: link:../local-bridge
       '@boho/test-utils':
         specifier: workspace:*
         version: link:../../packages/test-utils

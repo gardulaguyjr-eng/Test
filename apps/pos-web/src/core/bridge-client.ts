@@ -2,6 +2,16 @@ import type { CommandEnvelope, DomainEvent, LocationState } from '@boho/domain';
 import type { MasterDataSnapshot } from '@boho/validation';
 
 /** Katalog ohne Geheimnisse, wie ihn `GET /lan/v1/catalog` liefert (Modul 2.10) */
+/** Druckerzustand an der Bridge (ohne Adressen) */
+export interface PrinterInfo {
+  printerId: string;
+  name: string;
+  queued: number;
+  lastPrintedAt: string | null;
+  lastError: string | null;
+  lastErrorAt: string | null;
+}
+
 export type PosCatalog = Pick<MasterDataSnapshot, 'version' | 'locationId' | 'timeZone' | 'defaultLocale' | 'tables' | 'courses' | 'products' | 'modifierGroups' | 'priceLists'> & {
   stations: { id: string; name: Record<'fr' | 'de' | 'en', string> }[];
   display: NonNullable<MasterDataSnapshot['display']> | null;
@@ -129,6 +139,10 @@ export class BridgeClient {
   }
   command(envelope: CommandEnvelope, approval?: { employeeId: string; pin: string }): Promise<CommandResult> {
     return this.call('POST', '/lan/v1/commands', approval ? { command: envelope, approval } : { command: envelope }, this.requireSession()) as Promise<CommandResult>;
+  }
+  /** Druckerzustand (POS-023): nur mit PIN-Sitzung */
+  async printers(): Promise<PrinterInfo[]> {
+    return ((await this.call('GET', '/lan/v1/printers', undefined, this.requireSession())) as { items: PrinterInfo[] }).items;
   }
   async setSoldOut(productId: string, soldOut: boolean): Promise<void> {
     await this.call('POST', '/lan/v1/sold-out', { productId, soldOut }, this.requireSession());

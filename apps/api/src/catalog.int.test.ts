@@ -289,3 +289,25 @@ describe('[TST-043] [CAT-016] POS-Tastenlayouts', () => {
     expect(unknown.status).toBe(400);
   });
 });
+
+describe('[TST-053] [NFR-004] Artikelsuche', () => {
+  it('[NFR-004] Suche nach Name oder SKU in 300 zusätzlichen Artikeln: p95 unter 500 ms', async () => {
+    const base = { categoryId: cat.categoryIds.FOOD!, kitchenName: 'PERF', taxClassId: cat.taxClassIds.FOOD! };
+    for (let i = 0; i < 300; i++) {
+      const r = await owner.post('/catalog/products', { ...base, name: t(`Perf Artikel ${i}`), sku: `PERF-${String(i).padStart(4, '0')}` });
+      expect(r.status).toBe(201);
+    }
+    const terms = ['perf', 'artikel 1', 'PERF-0042', 'burger', 'zzz-nicht-vorhanden'];
+    const ms: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      const t0 = performance.now();
+      const r = await owner.get(`/catalog/products?q=${encodeURIComponent(terms[i % terms.length]!)}`);
+      ms.push(performance.now() - t0);
+      expect(r.status).toBe(200);
+    }
+    expect((await owner.get('/catalog/products?q=PERF-0042')).body.items).toHaveLength(1);
+    const p95 = [...ms].sort((a, b) => a - b)[Math.ceil(ms.length * 0.95) - 1]!;
+    console.warn(`[NFR-004] Artikelsuche p95 ${p95.toFixed(1)} ms (n=${ms.length}, ${300} zusätzliche Artikel)`);
+    expect(p95).toBeLessThan(500);
+  });
+});

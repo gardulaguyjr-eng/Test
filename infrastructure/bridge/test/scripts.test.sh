@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# [TST-052] [OPS-007] [OPS-015] Tests für install.sh und update.sh mit Ersatzbefehlen für docker, curl
+# [TST-052] [OPS-007] [OPS-015] [OFF-024] Tests für install.sh und update.sh mit Ersatzbefehlen für docker, curl
 # und cosign. Echte Schlüssel und Zertifikate werden mit openssl in einem Wegwerfverzeichnis erzeugt.
 #   bash infrastructure/bridge/test/scripts.test.sh
 set -uo pipefail

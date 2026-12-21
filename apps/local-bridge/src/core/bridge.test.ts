@@ -83,7 +83,7 @@ describe('[TST-048] [SEC-003] [AUTH-013] [AUTH-014] [AUTH-016] Geräte und Mitar
   });
 });
 
-describe('[TST-048] [OFF-003] [OFF-005] [OFF-019] [PERM-005] Befehle an der Bridge', () => {
+describe('[TST-048] [OFF-002] [OFF-003] [OFF-005] [OFF-019] [OFF-026] [PERM-005] Befehle an der Bridge', () => {
   it('[OFF-005] angenommen mit locationSeq, dauerhaft im Journal; Wiederholung wirkt nicht doppelt', async () => {
     const h = await harness();
     const s = await login(h);

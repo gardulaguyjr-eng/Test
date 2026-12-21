@@ -23,14 +23,24 @@ export function StatusBar({ s, onLogout, onOutbox }: { s: PosSnapshot; onLogout?
           {cloud.online ? t('pos.status.cloudOnline') : cloud.since ? t('pos.status.cloudOfflineSince', { time: formatTime(cloud.since, locale) }) : t('pos.status.cloudOffline')}
         </span>
       ) : null}
-      <button type="button" onClick={onOutbox} className={`${pill(pending === 0 && rejected === 0)} min-h-9`} data-testid="status-outbox">
+      <button type="button" onClick={onOutbox} className={`${pill(pending === 0 && rejected === 0)} min-h-12`} data-testid="status-outbox">
         {rejected > 0 ? t('pos.status.rejected', { n: rejected }) : pending > 0 ? t('pos.status.pending', { n: pending }) : t('pos.status.allSent')}
       </button>
+      {(() => {
+        // Drucker mit Fehler nach dem letzten erfolgreichen Druck (POS-023, PRT-018)
+        const failing = s.printers.filter((p) => p.lastError !== null);
+        if (s.session === null || s.printers.length === 0) return null;
+        return (
+          <span className={pill(failing.length === 0)} data-testid="status-printers">
+            {failing.length === 0 ? t('pos.status.printersOk') : t('pos.status.printerError', { names: failing.map((p) => p.name).join(', ') })}
+          </span>
+        );
+      })()}
       {skew ? <span className={pill(false)}>{t('pos.status.clockSkew', { minutes: Math.round(Math.abs(s.clockOffsetMs!) / 60_000) })}</span> : null}
       <span className="ml-auto" />
       {s.session ? <span className="text-gray-300">{s.session.employee.displayName}</span> : null}
       {onLogout ? (
-        <button type="button" onClick={onLogout} className="min-h-11 rounded-lg bg-gray-800 px-4 active:bg-gray-700">
+        <button type="button" onClick={onLogout} className="min-h-12 rounded-lg bg-gray-800 px-4 active:bg-gray-700">
           {t('pos.login.logout')}
         </button>
       ) : null}

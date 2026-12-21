@@ -40,6 +40,29 @@ for (const file of [...walk(join(ROOT, 'apps')), ...walk(join(ROOT, 'packages'))
   }
 }
 
+// Skripttests (z. B. infrastructure/bridge/test/*.test.sh): IDs in Kommentarzeilen am Dateianfang
+function walkShell(dir, out = []) {
+  for (const f of readdirSync(dir)) {
+    const p = join(dir, f);
+    if (statSync(p).isDirectory()) walkShell(p, out);
+    else if (/(\.test|-smoke)\.sh$/.test(f)) out.push(p);
+  }
+  return out;
+}
+for (const file of walkShell(join(ROOT, 'infrastructure'))) {
+  const rel = relative(ROOT, file);
+  const header = [];
+  for (const line of readFileSync(file, 'utf8').split('\n').slice(1)) {
+    if (!line.startsWith('#')) break;
+    header.push(line.replace(/^#\s?/, ''));
+  }
+  const title = header[0] ?? rel;
+  for (const id of header.join(' ').matchAll(ID)) {
+    if (!reqs.has(id[1])) unknown.push(`${id[1]} (${rel})`);
+    if (!coverage.has(id[1])) coverage.set(id[1], []);
+    coverage.get(id[1]).push(`${rel}: ${title.replace(/\|/g, '/')}`);
+  }
+}
 // Ausnahmen: | ID | Art | Begründung / Nachweis |
 const exceptions = new Map();
 for (const line of readFileSync(join(ROOT, 'docs/testing/traceability-exceptions.md'), 'utf8').split('\n')) {
