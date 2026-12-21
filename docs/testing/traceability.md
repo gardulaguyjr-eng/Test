@@ -40,7 +40,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | AUTH-010 | 1 | Test | 3 Test(s): apps/api/src/auth.int.test.ts |
 | AUTH-011 | 1 | Test | 10 Test(s): apps/api/src/devices.int.test.ts, packages/auth/src/auth.test.ts |
 | AUTH-012 | 1 | Test | 3 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/devices.int.test.ts |
-| AUTH-013 | 1 | Test | 5 Test(s): apps/api/src/devices.int.test.ts, packages/auth/src/auth.test.ts |
+| AUTH-013 | 1 | Test | 8 Test(s): apps/api/src/devices.int.test.ts, apps/local-bridge/src/core/bridge.test.ts, apps/local-bridge/src/http/lan.test.ts, packages/auth/src/auth.test.ts |
 | AUTH-015 | 1 | Test | 3 Test(s): apps/api/src/auth.int.test.ts |
 | AUTH-017 | 1 | Test | 3 Test(s): apps/api/src/auth.int.test.ts |
 | BAK-001 | 1 | Test | 2 Test(s): packages/database/src/backup.int.test.ts |
@@ -102,7 +102,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | PERM-010 | 1 | Test | 3 Test(s): apps/api/src/admin.int.test.ts, packages/database/src/db.int.test.ts |
 | PRV-016 | 1 | Test | 1 Test(s): apps/api/src/api.test.ts |
 | SEC-001 | 1 | Ausnahme (Dokument) | `docs/security/asvs-checklist.md` mit Stand Phase 1. |
-| SEC-002 | 1 | Test | 2 Test(s): apps/api/src/api.test.ts, packages/offline-sync/src/sync.test.ts |
+| SEC-002 | 1 | Test | 3 Test(s): apps/api/src/api.test.ts, apps/local-bridge/src/core/bridge.test.ts, packages/offline-sync/src/sync.test.ts |
 | SEC-004 | 1/4 | Test | 3 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/auth.int.test.ts |
 | SEC-005 | 1 | Test | 4 Test(s): apps/admin-web/src/admin-web.test.ts, apps/api/src/auth.int.test.ts |
 | SEC-006 | 1 | Test | 11 Test(s): apps/api/src/api.test.ts, apps/api/src/auth.int.test.ts, apps/api/src/matrix.int.test.ts, packages/printing/src/codepage.test.ts, packages/validation/src/commands.test.ts, packages/validation/src/validation.test.ts |
@@ -136,4 +136,4 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 
 ## Weitere getestete Anforderungen (andere Prioritäten oder spätere Phasen)
 
-AUD-003, CAT-001, CAT-002, CAT-003, CAT-004, CAT-005, CAT-006, CAT-007, CAT-009, CAT-010, CAT-011, CAT-012, CAT-013, CAT-014, CAT-015, CAT-016, CAT-019, GEN-007, GEN-008, MIG-001, MIG-007, MIG-008, OFF-001, OFF-003, OFF-004, OFF-005, OFF-006, OFF-008, OFF-020, OFF-021, PERM-009, POS-001, POS-003, POS-004, POS-005, POS-006, POS-007, POS-008, POS-009, POS-010, POS-011, POS-012, POS-013, POS-014, POS-015, POS-016, POS-018, POS-019, POS-020, POS-022, PRT-001, PRT-004, PRT-005, PRT-006, PRT-007, PRT-008, PRT-009, PRT-010, PRT-011, PRT-012, PRT-016, PRT-017, PRT-019, PRT-021, PRT-022, PRT-024, PRT-025, PRV-011, SEC-010, SEC-011, SEC-016, SEC-019, TAX-001, TAX-002, TAX-003, TAX-005, TBL-001, TBL-002, TBL-003, TBL-004, TBL-005, TBL-006, TBL-007, TEN-005, TST-010, TST-011, TST-013, TST-030, TST-042, TST-043, TST-044, TST-045, TST-046, TST-047
+ARC-006, ARC-007, AUD-003, AUTH-014, AUTH-016, CAT-001, CAT-002, CAT-003, CAT-004, CAT-005, CAT-006, CAT-007, CAT-009, CAT-010, CAT-011, CAT-012, CAT-013, CAT-014, CAT-015, CAT-016, CAT-019, GEN-007, GEN-008, MIG-001, MIG-007, MIG-008, NFR-003, OFF-001, OFF-003, OFF-004, OFF-005, OFF-006, OFF-008, OFF-017, OFF-019, OFF-020, OFF-021, OFF-023, PERM-005, PERM-009, POS-001, POS-003, POS-004, POS-005, POS-006, POS-007, POS-008, POS-009, POS-010, POS-011, POS-012, POS-013, POS-014, POS-015, POS-016, POS-018, POS-019, POS-020, POS-022, PRT-001, PRT-004, PRT-005, PRT-006, PRT-007, PRT-008, PRT-009, PRT-010, PRT-011, PRT-012, PRT-016, PRT-017, PRT-018, PRT-019, PRT-021, PRT-022, PRT-024, PRT-025, PRV-011, SEC-003, SEC-010, SEC-011, SEC-015, SEC-016, SEC-019, TAX-001, TAX-002, TAX-003, TAX-005, TBL-001, TBL-002, TBL-003, TBL-004, TBL-005, TBL-006, TBL-007, TEN-005, TST-010, TST-011, TST-013, TST-030, TST-042, TST-043, TST-044, TST-045, TST-046, TST-047, TST-048

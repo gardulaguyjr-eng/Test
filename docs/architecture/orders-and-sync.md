@@ -73,3 +73,5 @@ das Recht des Freigebenden geprüft; reicht auch das nicht: `APPROVAL_INSUFFICIE
 - Persistenz (SQLite auf der Bridge, PostgreSQL in der Cloud), Transport (LAN/TLS, WebSocket) und Broadcast.
 - Die Bridge setzt die **fachliche Zeit** (`issuedAt`) beim Eingang (OFF-019); Tablet-Uhren werden nicht vertraut.
 - Die Bridge prüft den Preis-Snapshot gegen den Katalog und ergänzt Stationsname, Druckerroute und Bonsprache.
+
+Umgesetzt in Modul 2.8 (`docs/architecture/local-bridge.md`). Offene Artikel dürfen auf eine Katalogvorlage verweisen (`productId` einer Artikelart „offen“, DEC-059).

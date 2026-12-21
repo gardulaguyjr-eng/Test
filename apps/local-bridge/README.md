@@ -1,6 +1,12 @@
 # apps/local-bridge
 
-Platzhalter. Lokaler Dienst im Restaurant (NestJS standalone + SQLite): Betrieb bei Internetausfall, Druck, Sync, OFF-*/PRT-*.
+Lokaler Dienst im Restaurant (NestJS + SQLite): Betrieb bei Internetausfall, Druck, Echtzeitverteilung.
+Beschreibung: `docs/architecture/local-bridge.md`.
 
-Umsetzung in Phase 2 laut `docs/ROADMAP.md`. Phase 1 legt nur den Ordner an; es gibt bewusst noch kein Paket,
-keine Abhängigkeiten und keinen Code, damit keine ungeprüften Bibliotheken (ARC-020) aufgenommen werden.
+```bash
+pnpm --filter @boho/local-bridge test        # Unit- und LAN-Tests (TST-048)
+BRIDGE_TENANT_ID=… BRIDGE_LOCATION_ID=… BRIDGE_MASTER_DATA_FILE=./md.json pnpm --filter @boho/local-bridge start
+```
+
+Konfiguration: `src/config.ts`. Außerhalb von Entwicklung/Test sind `BRIDGE_TLS_CERT_FILE` und
+`BRIDGE_TLS_KEY_FILE` Pflicht (SEC-003). Die Datenbank liegt unter `BRIDGE_DB_PATH` (Standard `./data/bridge.db`).

@@ -9,6 +9,7 @@ onlyBuiltDependencies:
   - "@node-rs/argon2"
   - "sharp"
   - "unrs-resolver"
+  - "better-sqlite3"
 ignoredBuiltDependencies:
   - "msgpackr-extract"
 # Sicherheitskorrekturen transitiver Abhängigkeiten (SEC-013), gleiche Hauptversion:

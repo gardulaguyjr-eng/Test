@@ -116,6 +116,24 @@ DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
   (Internet fällt aus) und Szenario 7 (zwei Geräte an einem Tisch).
 - Doku: `docs/architecture/orders-and-sync.md`.
 
+**Modul 2.8 – Local Bridge** (abgeschlossen)
+- `apps/local-bridge` (bisher nur README): NestJS mit SQLite (`better-sqlite3`, WAL, `synchronous = FULL`),
+  versionierte Migrationen, Journal und Audit append-only.
+- Geräteanmeldung mit signierter Behauptung, PIN-Anmeldung mit Sperre, Abmeldung nach 60 s Inaktivität,
+  Rechte-Schnappschuss mit 72-h-Grenze, Manager-Freigabe per PIN für genau eine Aktion.
+- Befehle: Duplikaterkennung auch nach Neustart, fachliche Zeit durch die Bridge, Katalogprüfung (Preis,
+  Bereichspreis, Steuerklasse, Station, Verfügbarkeit, Modifier, Tische), Journal + Druckaufträge + Audit in
+  einer Transaktion.
+- Druck: Route je Station und Bereich, Einzel-/Sammelbon, Bonsprache je Station, persistente Warteschlange,
+  Wiederholung, Ersatzdrucker mit Alarm, WIEDERHOLUNG nach unbekanntem Ausgang oder Absturz, Testseite,
+  Druckstatus und -protokoll.
+- LAN-Schnittstelle `/lan/v1` mit WebSocket, Security-Headern, Größenlimit; TLS-Pflicht außerhalb von
+  Entwicklung/Test; „ausverkauft“ in unter 1 s auf allen Geräten.
+- `packages/validation`: Stammdaten-Schnappschuss für die Bridge. `packages/auth`: Zielgruppe der
+  Gerätebehauptung wählbar (Standard unverändert). `packages/domain`: offene Artikel dürfen auf eine
+  Katalogvorlage verweisen. `packages/test-utils`: Einstieg `./device`.
+- Tests: 31 (TST-048), Abdeckung Bridge 97 % Zeilen / 89 % Zweige. Doku: `docs/architecture/local-bridge.md`.
+
 ## 2026-12-19 – Phase 1: Fundament
 
 Nur Phase 1; keine Funktionen späterer Phasen. Alle Daten fiktiv (Testrestaurant „Bistro Démo“).

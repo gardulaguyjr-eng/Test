@@ -15,5 +15,12 @@ Liste und Routen (`apps/api/src/api.test.ts`).
 | `POST /devices/pair` | Gerät hat noch keine Identität | nur mit Kopplungscode (10 Minuten, einmalig, von berechtigter Person erzeugt); Rate Limit |
 | `POST /devices/token` | Gerät meldet sich an | signierte Geräte-Assertion (Ed25519, 60 s, Replay-Schutz); widerrufene Geräte abgelehnt |
 
+## Local Bridge (LAN, Modul 2.8)
+
+| Endpunkt | Warum ohne Anmeldung | Schutz |
+|---|---|---|
+| `GET /lan/v1/health` | Erreichbarkeitsprüfung im LAN | nur Status und „eingerichtet ja/nein“, keine Betriebsdaten |
+| `POST /lan/v1/device/token` | Gerät meldet sich an der Bridge an | signierte Geräte-Assertion (Ed25519, Zielgruppe `boho-bridge:<Standort>`, Replay-Schutz); nur aktive Geräte aus den Stammdaten |
+
 Öffentliche Endpunkte späterer Phasen (Reservierungs-Widget, Gutscheinshop, Gruppenanfrage,
 Self-Service-Links) werden hier mit ihrem Schutz ergänzt, bevor sie freigeschaltet werden (DEC-015).

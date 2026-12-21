@@ -498,7 +498,7 @@ function validateDiscount(d: Discount, gross: number) {
 function validateNewLine(n: NewLine) {
   if (!isQty(n.quantity)) reject('VALIDATION', { field: 'quantity' });
   if (!Number.isSafeInteger(n.product.unitPriceCents) || n.product.unitPriceCents < 0) reject('VALIDATION', { field: 'unitPriceCents' });
-  if (n.product.openItem && n.product.productId !== null) reject('VALIDATION', { field: 'productId' });
+  // offene Artikel dürfen auf eine Vorlage des Katalogs verweisen (Steuerklasse, Station); Pflicht prüft die Bridge
   if (!n.product.openItem && n.product.productId === null) reject('VALIDATION', { field: 'productId' });
   checkText('note', n.note);
   checkText('kitchenNote', n.kitchenNote);

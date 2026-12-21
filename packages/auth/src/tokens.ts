@@ -84,11 +84,13 @@ export async function verifyDeviceAssertion(
   publicKeyPem: string,
   deviceId: string,
   maxAgeSeconds = 120,
+  /** Empfänger: Cloud-API (Standard) oder Local Bridge eines Standorts */
+  audience: string = AUDIENCE,
 ): Promise<JWTPayload> {
   const key = await importSPKI(publicKeyPem, 'EdDSA');
   const { payload } = await jwtVerify(assertion, key, {
     issuer: deviceId,
-    audience: AUDIENCE,
+    audience,
     algorithms: ['EdDSA'],
     maxTokenAge: `${maxAgeSeconds}s`,
   });

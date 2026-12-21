@@ -19,7 +19,7 @@ DECISION_LOG.md, OPEN_QUESTIONS.md und der Code-Stand von Commit 27cf6c2.
 
 Jedes Modul wird mit Tests, Migration (falls nötig), Dokumentation und eigenem Commit abgeschlossen.
 
-**Stand:** Modul 2.1 abgeschlossen (Commit d961366), Modul 2.2 abgeschlossen (Commit 3fb04fa), Modul 2.3 abgeschlossen (Commit b1343e5), Modul 2.4–2.5 abgeschlossen (Commit 58b3401), Modul 2.6 abgeschlossen (Commit 6e0b3b3), Modul 2.7 abgeschlossen; nächstes Modul 2.8–2.9.
+**Stand:** Modul 2.1 abgeschlossen (Commit d961366), Modul 2.2 abgeschlossen (Commit 3fb04fa), Modul 2.3 abgeschlossen (Commit b1343e5), Modul 2.4–2.5 abgeschlossen (Commit 58b3401), Modul 2.6 abgeschlossen (Commit 6e0b3b3), Modul 2.7 abgeschlossen (Commit 0376ade), Modul 2.8 abgeschlossen; nächstes Modul 2.9.
 
 | # | Modul | Anforderungen | Ergebnis |
 |---|---|---|---|
