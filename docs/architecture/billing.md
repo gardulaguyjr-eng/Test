@@ -74,3 +74,31 @@ eine Kette, in der jede nachträgliche Änderung auffällt.
 Python mit `decimal`; der Test `tax-catalog.test.ts` vergleicht sie mit `@boho/domain`. Lesbare Fassung
 für den Fiduciaire mit Feld zum Abhaken: `docs/compliance/tax-test-catalog.md`. Nach einer Änderung der
 Fälle: `python3 scripts/tax-catalog/generate.py`.
+
+## 7. Zahlungen (Modul 3.2)
+
+Code: `packages/domain/src/finance/payment.ts`.
+
+| Regel | Umsetzung |
+|---|---|
+| Zahlungsarten (PAY-004) | `CASH`, `CARD`, `CARD_MANUAL`, `VOUCHER`, `DEPOSIT`, `TRANSFER`, `EXTERNAL`; ohne Internet nur `CASH`, `CARD_MANUAL`, `EXTERNAL` (PAY-015, DEC-016) |
+| Zustände (PAY-005) | `CREATED → PENDING → SUCCEEDED / FAILED / CANCELLED`, `UNKNOWN` bei unklarem Ausgang, `SUCCEEDED → PARTIALLY_REFUNDED → REFUNDED` |
+| Nur vorwärts (PAY-008) | Eine ältere oder doppelte Meldung wird ignoriert (`STALE`, `SAME`). Ein Widerspruch zweier Endzustände (z. B. `FAILED`, dann `SUCCEEDED`) wird abgewiesen und muss geklärt werden. |
+| Deckung (PAY-009, INV-020) | Bezahlt = Summe der Zahlungen mit Geldbewegung; ein Beleg ist abschließbar, wenn er gedeckt ist und kein Versuch mehr offen ist. |
+| Trinkgeld (PAY-010) | getrennt vom Belegbetrag; bei Bar aus dem gegebenen Betrag, der Rest ist Rückgeld. |
+| Erstattung (PAY-011) | höchstens gezahlter Betrag inkl. Trinkgeld abzüglich bisheriger Erstattungen. |
+
+## 8. Kasse und Berichte (Modul 3.2)
+
+Code: `packages/domain/src/finance/cash.ts`, `report.ts`.
+
+Erwarteter Bestand = Anfangsbestand + Barverkäufe − Bar-Erstattungen + Einlagen − Ausgaben −
+Trinkgeld-Auszahlungen − Abschöpfungen ± Korrekturen (CASH-006, CASH-009, CASH-014). Einlage, Ausgabe,
+Abschöpfung, Korrektur und Öffnen ohne Verkauf brauchen einen Grund. Gezählt wird nach Stückelung
+(Euro-Münzen und -Scheine, je Mandant änderbar); Differenz = gezählt − erwartet.
+
+`dayReport` bildet den Inhalt von X- und Z-Bericht (CASH-008, CASH-012) aus den Belegen des
+Geschäftstags. Gäste zählen je Bestellung einmal, auch bei mehreren Teilbelegen. Stornos und Retouren
+vor Belegausgabe kommen aus den Bestellungen (`voidStats`). Gleiche Grunddaten ergeben in jeder
+Reihenfolge denselben Bericht (RPT-009). Fortlaufende Z-Nummer, Snapshot und Hash setzt die Bridge
+(Modul 3.9).

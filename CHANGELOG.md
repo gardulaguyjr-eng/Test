@@ -18,6 +18,16 @@
   Fiduciaire `docs/compliance/tax-test-catalog.md`.
 - Beschreibung: `docs/architecture/billing.md`. Neue Einschränkungen K-51, K-52.
 
+**Modul 3.2 – Zahlungs- und Kassenlogik** (abgeschlossen)
+- `packages/domain/src/finance`: Zahlungsarten (offline nur Bar, Karte manuell, extern), Zustandsautomat
+  mit Vorwärtsregel (veraltete Meldungen werden ignoriert, widersprüchliche Endzustände abgewiesen),
+  Deckung und Rest eines Belegs, Barzahlung mit Rückgeld und Trinkgeld, Erstattungsgrenze.
+- Kassenbestand aus Bewegungen (Verkauf, Erstattung, Einlage, Ausgabe, Trinkgeld-Auszahlung, Abschöpfung,
+  Öffnen ohne Verkauf, Korrektur) mit Grundpflicht; Zählung nach Euro-Stückelung; Differenz.
+- Inhalt von X- und Z-Bericht: Umsatz je Satz, Gutschriften, Rabatte, Zahlungsarten, Erstattungen,
+  Trinkgeld, Stornos und Retouren, Kassendifferenzen, Gäste, Belegnummernbereiche; Schulungsbelege
+  ausgeschlossen; unabhängig von der Reihenfolge der Grunddaten.
+
 ## 2026-12-21 – Entscheidung Steuerrundung und Menüaufteilung
 
 - DEC-063: Der Fiduciaire bestätigt die Vorschläge zu Q-LEG-04 (Steuerrundung je Beleg und Steuersatz) und

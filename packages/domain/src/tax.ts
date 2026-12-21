@@ -30,7 +30,10 @@ export type DomainErrorCode =
   | 'MODIFIER_GROUP_INVALID'
   | 'MENU_INVALID'
   | 'SPLIT_INVALID'
-  | 'CANONICAL_INVALID';
+  | 'CANONICAL_INVALID'
+  | 'PAYMENT_INVALID'
+  | 'PAYMENT_TRANSITION_INVALID'
+  | 'CASH_INVALID';
 
 /** Fachlicher Fehler der Domänenlogik mit stabilem Code (für Übersetzung und API-Antworten). */
 export class DomainError extends Error {
