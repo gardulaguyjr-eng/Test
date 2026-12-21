@@ -403,3 +403,16 @@ Modul 3.6b (Migration `20261227000000_voucher_sales`, nur hinzufügend):
 
 Offene Verkäufe stehen auf der Bridge im Kassenzustand (`voucherSales`, aus dem Journal), nicht in einer
 eigenen Tabelle.
+
+## 15. Umsetzungsstand Phase 3 – Modul 3.7 Anzahlungen
+
+Migration `20261228000000_deposits` (nur hinzufügend):
+
+| Tabelle | Inhalt | Schutz |
+|---|---|---|
+| `deposits` | Anzahlung je Mandant: Referenz `AZ-XXXX-XXXX` (eindeutig, mit Prüfzeichen), geforderter Betrag, Frist, Gastname, E-Mail, Notiz, optional Standort und später Reservierung, Idempotenzschlüssel der Anlage | RLS; Rechte: anlegen, nur Gastname, E-Mail und Notiz änderbar; kein Löschen (Trigger) |
+| `deposit_entries` | jede Wertänderung als Buchung: Art (RECEIVE, APPLY, REVERSE_APPLY, REFUND, CANCEL, FORFEIT), Betrag mit Vorzeichen, Zahlungsart bei Eingang/Erstattung, externe Referenz, Idempotenzschlüssel, Bezug, Standort, Zahlung der Kasse, Grund | RLS; nur anfügen (Trigger); Vorzeichen- und Zahlungsartprüfung; Trigger verhindert negatives Guthaben; Bericht nur lesend |
+
+Guthaben und Status stehen nirgends als Feld, sondern werden aus den Buchungen berechnet (DEP-008).
+`FORFEIT` ist vorbereitet; Verfall und No-show-Gebühr folgen mit Phase 4 (DEP-007).
+

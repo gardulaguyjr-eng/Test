@@ -60,10 +60,11 @@ h3{font-size:16px;margin:16px 0 8px}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .bill{border:2px dashed var(--teal);border-radius:10px;padding:12px;margin-top:12px}
-.paper{background:var(--paper);color:var(--paper-ink);font:13px/1.35 "JetBrains Mono",ui-monospace,monospace;padding:18px 14px 26px;border-radius:4px;box-shadow:0 1px 0 #0001,0 8px 18px #0002;overflow-x:auto;position:relative;max-width:420px;margin:0 auto}
+#paper{container-type:inline-size}
+.paper{background:var(--paper);color:var(--paper-ink);font:13px/1.35 "JetBrains Mono",ui-monospace,monospace;font-size:min(13px,calc((100cqi - 30px) / 29.5));padding:18px 14px 26px;border-radius:4px;box-shadow:0 1px 0 #0001,0 8px 18px #0002;overflow-x:auto;position:relative;max-width:420px;margin:0 auto}
 .paper::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:linear-gradient(-45deg,transparent 6px,var(--paper) 0) 0 0/12px 8px,linear-gradient(45deg,transparent 6px,var(--paper) 0) 0 0/12px 8px}
 .paper div{white-space:pre;min-height:1.35em}
-.paper .b{font-weight:700}.paper .tall{font-size:17px;font-weight:700;line-height:1.5}.paper .large,.paper .wide{font-size:18px;font-weight:700}
+.paper .b{font-weight:700}.paper .tall{font-size:1.3em;font-weight:700;line-height:1.5}.paper .large,.paper .wide{font-size:1.38em;font-weight:700}
 .paper .inv{background:var(--paper-ink);color:var(--paper)}
 .paper .center{text-align:center}.paper .right{text-align:right}
 .empty{color:var(--mute);padding:24px 8px;text-align:center}
@@ -185,7 +186,7 @@ h3{font-size:16px;margin:16px 0 8px}
 <script>
 {
 // ------------------------------------------------------------------ Fortschritt (je Modul aktualisiert)
-const STAND = '3.6';
+const STAND = '3.7';
 const PHASES = [
   ['0', 'Planung', 1], ['1', 'Grundlagen', 1], ['2', 'Kasse und Druck', 1], ['3', 'Rechnungen und Geld', 4 / 12],
   ['4', 'Reservierungen', 0], ['5', 'Küchenmonitor, Events', 0], ['6', 'Lager, Rezepturen', 0], ['7', 'Offline-Betrieb', 0],
@@ -206,14 +207,14 @@ const MODULES = [
   ['3.4', 'Finanzdaten in der Cloud, Lückencheck', 'done', ''],
   ['3.5', 'Kartenzahlung (Simulator)', 'done', 'Karte am Terminal: bezahlt, abgelehnt, Antwort verloren'],
   ['3.6', 'Gutscheine', 'done', 'Gutschein verkaufen (Gutscheinbon) und damit bezahlen'],
-  ['3.7', 'Anzahlungen', 'next', ''],
+  ['3.7', 'Anzahlungen', 'done', 'Anzahlung über die Referenz mit der Rechnung verrechnen'],
   ['3.8', 'Firmenrechnungen, PDF, E-Mail', 'next', ''],
   ['3.9', 'Tagesabschluss, Z-Bericht', 'next', ''],
   ['3.10', 'Berichte und Export', 'next', ''],
   ['3.11', 'Oberflächen für Kasse und Backoffice', 'next', ''],
   ['3.12', 'Fiskal-Schnittstelle, Abnahme', 'next', ''],
 ];
-const TESTS = { total: '894', ci: 'grün' };
+const TESTS = { total: '926', ci: 'grün' };
 
 // ------------------------------------------------------------------ Fiktive Stammdaten
 const B = window.Boho;
@@ -250,7 +251,7 @@ const AUTH = {
 };
 
 // ------------------------------------------------------------------ Zustand
-let st, journal, invoices, ui, vouchers;
+let st, journal, invoices, ui, vouchers, deposits;
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(16).slice(2) + Date.now().toString(16));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const money = (c) => B.formatMoney(c, 'de');
@@ -259,6 +260,8 @@ function reset() {
   journal = [];
   invoices = {};
   vouchers = {}; // nachgebildete Cloud: Code → Restwert (Modul 3.6)
+  // nachgebildete Cloud: Anzahlungen mit Referenz → Gast und Guthaben (Modul 3.7), fiktive Gäste
+  deposits = { 'AZ-GAST-2HKW': { depositId: uid(), guestName: 'Gast Beispiel', balanceCents: 3000, paid: true }, 'AZ-GRUP-7EVJ': { depositId: uid(), guestName: 'Gruppe Démo', balanceCents: 20000, paid: false } };
   ui = { table: TABLES[0].id, cat: 'food', role: 'manager', training: false, bill: null, paper: null, lastInvoice: null, given: '', tip: '', split: 'ALL', parts: 2, code: '' };
   run({ type: 'cash.open', cashSessionId: uid(), openingFloatCents: 10000 }, { quiet: true });
 }
@@ -269,7 +272,7 @@ const LABEL = {
   'order.open': 'Tisch geöffnet', 'order.addLine': 'Artikel', 'order.removeLine': 'Artikel entfernt', 'order.send': 'An Küche/Bar gesendet', 'order.voidLine': 'Storno',
   'bill.open': 'Rechnung begonnen', 'bill.cancel': 'Rechnung verworfen', 'bill.provisional': 'Zwischenrechnung', 'payment.add': 'Zahlung', 'bill.issue': 'Beleg ausgestellt',
   'order.close': 'Tisch geschlossen', 'invoice.credit': 'Gutschrift', 'invoice.duplicate': 'Duplikat', 'cash.open': 'Kasse geöffnet', 'cash.movement': 'Kassenbewegung',
-  'cash.close': 'Kasse abgeschlossen', 'table.setStatus': 'Tischstatus', 'payment.card.start': 'Kartenzahlung gestartet', 'payment.voucher': 'Gutscheinzahlung', 'voucher.issued': 'Gutschein ausgegeben (Cloud)', 'payment.card.status': 'Kartenstatus (Bridge)',
+  'cash.close': 'Kasse abgeschlossen', 'table.setStatus': 'Tischstatus', 'payment.card.start': 'Kartenzahlung gestartet', 'payment.voucher': 'Gutscheinzahlung', 'payment.deposit': 'Anzahlung verrechnet', 'voucher.issued': 'Gutschein ausgegeben (Cloud)', 'payment.card.status': 'Kartenstatus (Bridge)',
 };
 const ERR = {
   FORBIDDEN: 'Keine Berechtigung für diese Aktion', CASH_SESSION_REQUIRED: 'Keine offene Kassensitzung', CASH_INSUFFICIENT: 'Nicht genug Bargeld in der Kasse',
@@ -407,6 +410,8 @@ function renderOrder() {
       <div><label for="tip">Trinkgeld in €</label><input id="tip" inputmode="decimal" value="${esc(ui.tip)}" placeholder="0"></div></div>
       ${card ? terminalBox(card) : `<div class="actions" style="margin-top:8px"><button class="primary" id="pay-cash">Bar kassieren</button><button class="primary" id="pay-terminal">Karte am Terminal</button><button id="pay-card">Karte (separates Terminal)</button><button id="bill-cancel">Verwerfen</button></div>
       <div class="two" style="margin-top:8px;align-items:end"><div><label for="vcode">Gutscheincode</label><input id="vcode" autocomplete="off" value="${esc(ui.code)}" placeholder="XXXX-XXXX-XXXX-XXXX"></div><div><button id="pay-voucher">Mit Gutschein bezahlen</button></div></div>
+      <div class="two" style="margin-top:8px;align-items:end"><div><label for="dref">Anzahlung (Referenz)</label><input id="dref" autocomplete="off" value="${esc(ui.dref ?? '')}" placeholder="AZ-XXXX-XXXX"></div><div><button id="pay-deposit">Anzahlung verrechnen</button></div></div>
+      <p class="note">Demo-Anzahlungen: ${Object.entries(deposits).map(([r, d]) => `${esc(r)} (${esc(d.guestName)}, ${d.paid ? `Guthaben ${money(d.balanceCents)}` : 'noch nicht bezahlt'})`).join(' · ')}</p>
       ${Object.keys(vouchers).length ? `<p class="note">Demo-Gutscheine zum Ausprobieren: ${Object.entries(vouchers).map(([c, v]) => `${esc(c.replace(/(.{4})(?=.)/g, '$1-'))} (Rest ${money(v.balanceCents)})`).join(' · ')}</p>` : ''}`}
       ${failedCard ? `<p class="note">Letzter Kartenversuch: ${esc(CARD_LABEL[failedCard.status])}. Neu versuchen oder anders zahlen.</p>` : ''}</div>`;
   } else if (o.lines.length && !bs.fullyBilled) {
@@ -538,6 +543,26 @@ document.addEventListener('click', (ev) => {
       v.balanceCents -= amountCents;
       ui.code = '';
       toast(`Gutschein: ${money(amountCents)} eingelöst, Rest ${money(v.balanceCents)}`);
+      if (B.billCoverage(r.state.register.bills[bill.billId]).payableCents === 0) run({ type: 'bill.issue', billId: bill.billId, invoiceId: uid(), customer: null });
+      break;
+    }
+    case 'pay-deposit': {
+      const bill = openBillOf(o.orderId); const payable = B.billCoverage(bill).payableCents;
+      ui.dref = $('dref').value;
+      if (ui.training) { toast('Im Schulungsmodus wird keine Anzahlung verrechnet', true); return; }
+      const ref = B.isValidDepositReference(ui.dref || '') ? B.formatDepositReference(ui.dref) : null;
+      const d = ref ? deposits[ref] : null;
+      if (!d) { toast('Anzahlung nicht gefunden', true); return; }
+      if (!d.paid) { toast(`Anzahlung von ${d.guestName} ist noch nicht eingegangen`, true); return; }
+      if (d.balanceCents <= 0) { toast('Anzahlung bereits vollständig verrechnet', true); return; }
+      // echte Kasse: Name zur Bestätigung anzeigen, dann verrechnen
+      if (!confirm(`Anzahlung von ${d.guestName} (Guthaben ${money(d.balanceCents)}) verrechnen?`)) return;
+      const amountCents = Math.min(d.balanceCents, payable);
+      const r = run({ type: 'payment.deposit', billId: bill.billId, paymentId: uid(), amountCents }, { stamp: { deposit: { depositId: d.depositId, reference: ref, amountCents, balanceAfterCents: d.balanceCents - amountCents } }, info: ref });
+      if (!r) return;
+      d.balanceCents -= amountCents;
+      ui.dref = '';
+      toast(`Anzahlung: ${money(amountCents)} verrechnet, Rest ${money(d.balanceCents)}`);
       if (B.billCoverage(r.state.register.bills[bill.billId]).payableCents === 0) run({ type: 'bill.issue', billId: bill.billId, invoiceId: uid(), customer: null });
       break;
     }

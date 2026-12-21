@@ -3,11 +3,11 @@
 Automatisch erzeugt von `node scripts/check-licenses.mjs` (Regel 30, ARC-020). Nicht von Hand bearbeiten.
 Die Pflegeprüfung (aktive Wartung) ist in `docs/compliance/dependency-review.md` dokumentiert.
 
-## Übersicht (544 Pakete inkl. transitiver)
+## Übersicht (543 Pakete inkl. transitiver)
 
 | Lizenz | Anzahl |
 |---|---|
-| MIT | 420 |
+| MIT | 419 |
 | Apache-2.0 | 59 |
 | ISC | 32 |
 | BlueOak-1.0.0 | 7 |

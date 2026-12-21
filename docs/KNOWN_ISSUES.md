@@ -104,3 +104,9 @@ verfälscht. Die Einträge sind Einschränkungen, offene Abhängigkeiten oder be
 | K-74 | Code im Druckauftrag | Der vollständige Code steht im Druckauftrag der Bridge (verschlüsselte Festplatte, OPS-Härtung), bis der Auftrag aufgeräumt wird. Ein Nachdruck nach Absturz zeigt denselben Code als Duplikat. | 3.11 |
 | K-75 | Ausgabe auf Wort der Bridge | Die Cloud gibt den Gutschein auf Meldung der Bridge aus; der Abgleich mit dem später synchronisierten Beleg (Betrag, Position) folgt mit der nächtlichen Prüfung in 3.9. | 3.9 |
 | K-76 | Gutscheinkauf in der Kassen-App | Verkauf und Einlösung funktionieren über die LAN-Schnittstelle; Eingabe des Codes und des freien Werts in der Kassen-App folgt mit den Oberflächen. | 3.11 |
+| K-77 | Zahlungseingang von Anzahlungen | Eingänge werden im Backoffice manuell zugeordnet (Überweisung, externe Zahlung). Kartenzahlung über den Anbieter mit automatischer Zuordnung (DEP-004) folgt mit Phase 4; Barannahme ist bewusst nicht möglich, weil Bargeld außerhalb der Kassenlade den Kassenabgleich verfälschen würde. | 4 |
+| K-78 | Erstattung von Anzahlungen | Die Erstattung wird als Buchung erfasst und muss selbst überwiesen werden; Erstattung über den Anbieter folgt mit Phase 4, ein Erstattungsbeleg/PDF mit 3.8. | 3.8 / 4 |
+| K-79 | Steuerliche Behandlung | Nur „Besteuerung über die Endrechnung“ ist umgesetzt (DEC-065). Falls der Fiduciaire eine Besteuerung bei Eingang verlangt, ist eine Erweiterung nötig (DEP-013, Q-LEG-03). | Fiduciaire |
+| K-80 | Referenz ist kein Geheimnis | Die Referenz steht im Verwendungszweck der Überweisung. Die Kasse zeigt vor der Verrechnung den Namen des Gastes zur Bestätigung; eine Sperre nach Fehlversuchen wie bei Gutscheinen gibt es nicht. | – |
+| K-81 | Anzahlungen in Oberflächen | Backoffice-Seiten und die Eingabe an der Kassen-App folgen mit den Oberflächen; Verfall, Fristen und Reservierungsbezug mit Phase 4. | 3.11 / 4 |
+

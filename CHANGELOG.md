@@ -79,6 +79,25 @@
 - Behoben: CI-Schritt Rückverfolgbarkeit schlug fehl, weil Testnamen Entscheidungs-IDs (DEC-064/065) statt
   Anforderungs-IDs trugen; Migration fehlte die Transaktionsklammer (vom Migrationstest erkannt).
 
+
+**Modul 3.7 – Anzahlungen** (abgeschlossen)
+- `packages/domain/src/deposit`: Ledger je Anzahlung (Eingang, Verrechnung, Rückbuchung, Erstattung,
+  Aufhebung; Stand und Status nur aus Buchungen, idempotent über Schlüssel), offene Anzahlungen zum Stichtag,
+  Zahlungsreferenz `AZ-XXXX-XXXX` mit Prüfzeichen (gleiches Alphabet wie Gutscheine).
+- Kasse: Zahlungsart `DEPOSIT` über die Systembefehle `payment.deposit` (Fakt der Cloud im Stempel) und
+  `payment.deposit.reversed`; Storno einer Anzahlungszahlung erzeugt eine Rückbuchung. Belege mit
+  Gutscheinverkauf nehmen keine Anzahlung an.
+- Migration `20261228000000_deposits` (nur hinzufügend): `deposits`, `deposit_entries` mit Prüfung von Referenz,
+  Vorzeichen und Zahlungsart, Guthaben-Trigger, nur anfügen, RLS und Spaltenrechten.
+- API: `/deposits` (anlegen idempotent, Liste, Detail, Eingang, Erstattung mit Rollengrenze, Aufhebung,
+  Gastangaben), `/deposits/liability`; Bridge-Routen `/sync/deposits/lookup`, `/sync/deposits/applications`
+  (idempotent über die Zahlungs-ID), Stand und Rückbuchung. Jede Änderung im Audit ohne Personendaten.
+- Bridge: `DepositCoordinator` mit Ausgleich (übersteht Neustart) und Rückbuchung nach Storno; LAN-Routen
+  `payments/deposit/lookup` und `payments/deposit`.
+- Einstellung `deposit.taxTreatment` (nur `ON_FINAL_INVOICE`, DEC-065). Fehlercodes `DEPOSIT_*` (fr/de/en).
+- Seed: eine fiktive, bezahlte Anzahlung im Testrestaurant.
+- Sicherheit: Override `mysql2 >=3.25.0` (GHSA-f763-mv98-7rv9, transitiv über Prisma; nicht genutzt).
+- Tests TST-062. Neue Einschränkungen K-77 bis K-81. Bildschirmfotos der Kassen-App in `docs/user-guides/screenshots`.
 **Modul 3.6a – Gutschein-Ledger in der Cloud** (abgeschlossen)
 - Domäne `voucher/`: Codes mit 16 Zeichen aus 31 eindeutigen Zeichen (ohne 0/1/I/L/O) und Prüfzeichen
   (gewichtete Summe mod 31: erkennt jede Einzelvertauschung und jede Vertauschung benachbarter Zeichen);

@@ -15,6 +15,8 @@ ignoredBuiltDependencies:
 # Sicherheitskorrekturen transitiver Abhängigkeiten (SEC-013), gleiche Hauptversion:
 #  effect  GHSA-7589-6fvf-x4pw (über prisma → @prisma/config)
 #  semver  ReDoS (über bullmq)
+#  mysql2  GHSA-f763-mv98-7rv9 (über prisma; BOHO OS nutzt nur PostgreSQL)
 overrides:
   "effect@<3.22.1": "^3.22.1"
   "semver@>=7.0.0 <7.8.6": "^7.8.6"
+  "mysql2@<3.25.0": "^3.25.0"
