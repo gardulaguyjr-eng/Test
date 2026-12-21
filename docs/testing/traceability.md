@@ -228,7 +228,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | TAX-001 | 2 | Test | 7 Test(s): apps/admin-web/src/admin-web.test.ts, apps/api/src/catalog.int.test.ts, packages/database/src/db.int.test.ts, packages/domain/src/pricing.test.ts |
 | TAX-002 | 2 | Test | 3 Test(s): apps/api/src/catalog.int.test.ts, packages/domain/src/pricing.test.ts |
 | TAX-003 | 2 | Test | 2 Test(s): packages/database/src/db.int.test.ts, packages/domain/src/pricing.test.ts |
-| TAX-005 | 2/3 | Test | 1 Test(s): packages/domain/src/pricing.test.ts |
+| TAX-005 | 2/3 | Test | 3 Test(s): packages/domain/src/billing/billing.test.ts, packages/domain/src/billing/tax-catalog.test.ts, packages/domain/src/pricing.test.ts |
 | TBL-001 | 2 | Test | 5 Test(s): apps/api/src/floor.int.test.ts, packages/database/src/db.int.test.ts |
 | TBL-002 | 2 | Test | 9 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/floor.int.test.ts, packages/database/src/db.int.test.ts |
 | TBL-003 | 2 | Test | 3 Test(s): apps/api/src/floor.int.test.ts |
@@ -269,4 +269,4 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 
 ## Weitere getestete Anforderungen (andere Prioritäten oder spätere Phasen)
 
-AUD-003, BAK-008, CAT-019, GEN-008, MIG-001, PERM-009, POS-022, PRT-022, SEC-010, SEC-015, SEC-016, SEC-019, TEN-005, TST-052, TST-053
+AUD-003, BAK-008, CAT-019, GEN-008, INV-002, INV-003, INV-009, INV-010, INV-011, MIG-001, PERM-009, POS-022, PRT-022, SEC-010, SEC-015, SEC-016, SEC-019, TAX-004, TAX-006, TAX-009, TAX-010, TAX-011, TEN-005, TST-041, TST-052, TST-053, TST-054

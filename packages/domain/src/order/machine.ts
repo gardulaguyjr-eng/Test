@@ -123,7 +123,8 @@ function requirePermission(ctx: ApplyContext, key: string) {
   if (!ctx.actor.has(key)) reject('FORBIDDEN', { permission: key });
 }
 
-function lineGross(l: OrderLine, qty = activeQuantity(l)): number {
+/** Bruttobetrag der aktiven Menge vor Rabatt */
+export function lineGross(l: OrderLine, qty = activeQuantity(l)): number {
   if (qty <= 0) return 0;
   const mods = l.modifiers.reduce((s, m) => s + m.priceDeltaCents * m.quantity, 0);
   const comps = (l.components ?? []).reduce((s, c) => s + c.surchargeCents + c.modifiers.reduce((x, m) => x + m.priceDeltaCents * m.quantity, 0), 0);
@@ -485,7 +486,8 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
   }
 }
 
-function lineDiscountCents(l: OrderLine): number {
+/** Positionsrabatt auf die aktive Menge */
+export function lineDiscountCents(l: OrderLine): number {
   return l.discount ? discountAmount(lineGross(l), l.discount.discount) : 0;
 }
 

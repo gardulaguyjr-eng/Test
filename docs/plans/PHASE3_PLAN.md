@@ -41,7 +41,7 @@ der Bridge übereinstimmen (sonst Konflikt, OFF-008).
 
 Jedes Modul wird mit Tests, Migration (falls nötig), Dokumentation und eigenem Commit abgeschlossen.
 
-**Stand:** Plan erstellt, noch kein Modul begonnen.
+**Stand:** Modul 3.1 abgeschlossen.
 
 | # | Modul | Anforderungen | Ergebnis |
 |---|---|---|---|

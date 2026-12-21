@@ -2,7 +2,7 @@
   "name": "@boho/receipt-engine",
   "version": "0.1.0",
   "private": true,
-  "description": "Platzhalter – Umsetzung in späterer Phase",
+  "description": "Fassade der Beleglogik (INV-*): Teilen, Beleg-Snapshot, Gutschrift, kanonisches JSON",
   "type": "module",
   "exports": {
     ".": {
@@ -15,5 +15,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src"
+  },
+  "dependencies": {
+    "@boho/domain": "workspace:*"
   }
 }

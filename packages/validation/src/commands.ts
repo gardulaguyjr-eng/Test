@@ -47,6 +47,8 @@ export const productSnapshotSchema = z.strictObject({
   priceListId: uuidSchema.nullable(),
   openItem: z.boolean(),
   manualPrice: z.boolean(),
+  /** nur bei Menüs: Verfahren der Steueraufteilung (TAX-005); fehlt es, gilt der Standard (DEC-063) */
+  menuTaxSplit: z.enum(['PROPORTIONAL_REFERENCE_PRICE', 'MENU_TAX_CLASS']).optional(),
 });
 
 export const componentSnapshotSchema = z.strictObject({
@@ -57,6 +59,8 @@ export const componentSnapshotSchema = z.strictObject({
   taxClassId: uuidSchema,
   stationId: uuidSchema.nullable(),
   allergenKeys: z.array(allergenKeySchema).max(14),
+  /** Einzelpreis des Bestandteils als Gewicht der Steueraufteilung (TAX-005) */
+  referencePriceCents: nonNegCents.optional(),
 });
 
 const modifiers = z.array(modifierSnapshotSchema).max(50);

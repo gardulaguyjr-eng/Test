@@ -1,4 +1,4 @@
-import type { Discount } from '../pricing.js';
+import type { Discount, MenuTaxSplitMethod } from '../pricing.js';
 
 /**
  * Bestell-Domäne (POS-001…022, TBL-005…007): Datentypen. Positionen tragen einen Snapshot von Name,
@@ -25,6 +25,8 @@ export interface ProductSnapshot {
   priceListId: string | null;
   openItem: boolean;
   manualPrice: boolean;
+  /** nur bei Menüs (TAX-005); fehlt es, gilt `PROPORTIONAL_REFERENCE_PRICE` (DEC-063) */
+  menuTaxSplit?: MenuTaxSplitMethod;
 }
 export interface ModifierSnapshot {
   optionId: string;
@@ -43,6 +45,8 @@ export interface ComponentSnapshot {
   taxClassId: string;
   stationId: string | null;
   allergenKeys: string[];
+  /** Einzelpreis des Bestandteils, Gewicht der Steueraufteilung (TAX-005); fehlt er bei einem Bestandteil, gilt für das ganze Menü die Steuerklasse des Menüartikels */
+  referencePriceCents?: number;
 }
 /** Bestandteil eines Menüs (POS-013): eigener Gang und eigener Küchenzustand */
 export interface MenuComponent {

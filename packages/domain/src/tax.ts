@@ -28,7 +28,9 @@ export type DomainErrorCode =
   | 'QUANTITY_INVALID'
   | 'DISCOUNT_INVALID'
   | 'MODIFIER_GROUP_INVALID'
-  | 'MENU_INVALID';
+  | 'MENU_INVALID'
+  | 'SPLIT_INVALID'
+  | 'CANONICAL_INVALID';
 
 /** Fachlicher Fehler der Domänenlogik mit stabilem Code (für Übersetzung und API-Antworten). */
 export class DomainError extends Error {

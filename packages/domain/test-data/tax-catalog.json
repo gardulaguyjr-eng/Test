@@ -1,0 +1,3403 @@
+{
+ "version": 1,
+ "generatedBy": "scripts/tax-catalog/generate.py",
+ "rules": [
+  {
+   "taxClassId": "K03",
+   "saleContext": "ANY",
+   "rateBp": 300,
+   "validFrom": "2000-01-01"
+  },
+  {
+   "taxClassId": "K08",
+   "saleContext": "ANY",
+   "rateBp": 800,
+   "validFrom": "2000-01-01",
+   "validTo": "2022-12-31"
+  },
+  {
+   "taxClassId": "K08",
+   "saleContext": "ANY",
+   "rateBp": 700,
+   "validFrom": "2023-01-01",
+   "validTo": "2023-12-31"
+  },
+  {
+   "taxClassId": "K08",
+   "saleContext": "ANY",
+   "rateBp": 800,
+   "validFrom": "2024-01-01"
+  },
+  {
+   "taxClassId": "K14",
+   "saleContext": "ANY",
+   "rateBp": 1400,
+   "validFrom": "2000-01-01",
+   "validTo": "2022-12-31"
+  },
+  {
+   "taxClassId": "K14",
+   "saleContext": "ANY",
+   "rateBp": 1300,
+   "validFrom": "2023-01-01",
+   "validTo": "2023-12-31"
+  },
+  {
+   "taxClassId": "K14",
+   "saleContext": "ANY",
+   "rateBp": 1400,
+   "validFrom": "2024-01-01"
+  },
+  {
+   "taxClassId": "K17",
+   "saleContext": "ANY",
+   "rateBp": 1700,
+   "validFrom": "2000-01-01",
+   "validTo": "2022-12-31"
+  },
+  {
+   "taxClassId": "K17",
+   "saleContext": "ANY",
+   "rateBp": 1600,
+   "validFrom": "2023-01-01",
+   "validTo": "2023-12-31"
+  },
+  {
+   "taxClassId": "K17",
+   "saleContext": "ANY",
+   "rateBp": 1700,
+   "validFrom": "2024-01-01"
+  },
+  {
+   "taxClassId": "KVA",
+   "saleContext": "DINE_IN",
+   "rateBp": 300,
+   "validFrom": "2000-01-01"
+  },
+  {
+   "taxClassId": "KVA",
+   "saleContext": "TAKEAWAY",
+   "rateBp": 800,
+   "validFrom": "2000-01-01"
+  }
+ ],
+ "cases": [
+  {
+   "id": "A01",
+   "category": "Einzelposition",
+   "title": "18.50 € in Klasse 3 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1850,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1850,
+        "netCents": 1796,
+        "taxCents": 54
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "A02",
+   "category": "Einzelposition",
+   "title": "1.03 € in Klasse 3 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 103,
+     "qty": 1,
+     "taxClass": "K03"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 103,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 103,
+        "netCents": 100,
+        "taxCents": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "A03",
+   "category": "Einzelposition",
+   "title": "15.45 € in Klasse 3 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1545,
+     "qty": 1,
+     "taxClass": "K03"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1545,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1545,
+        "netCents": 1500,
+        "taxCents": 45
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "A04",
+   "category": "Einzelposition",
+   "title": "24.00 € in Klasse 17 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 2400,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 2400,
+        "netCents": 2051,
+        "taxCents": 349
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "A05",
+   "category": "Einzelposition",
+   "title": "1.17 € in Klasse 17 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 117,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 117,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 117,
+        "netCents": 100,
+        "taxCents": 17
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "A06",
+   "category": "Einzelposition",
+   "title": "6.50 € in Klasse 8 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 650,
+     "qty": 1,
+     "taxClass": "K08"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 650,
+      "taxSummary": [
+       {
+        "rateBp": 800,
+        "grossCents": 650,
+        "netCents": 602,
+        "taxCents": 48
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "A07",
+   "category": "Einzelposition",
+   "title": "10.00 € in Klasse 14 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1000,
+     "qty": 1,
+     "taxClass": "K14"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1000,
+      "taxSummary": [
+       {
+        "rateBp": 1400,
+        "grossCents": 1000,
+        "netCents": 877,
+        "taxCents": 123
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "A08",
+   "category": "Einzelposition",
+   "title": "0.01 € in Klasse 17 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 1,
+        "netCents": 1,
+        "taxCents": 0
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "A09",
+   "category": "Einzelposition",
+   "title": "999.99 € in Klasse 17 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 99999,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 99999,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 99999,
+        "netCents": 85469,
+        "taxCents": 14530
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "A10",
+   "category": "Einzelposition",
+   "title": "0.05 € in Klasse 3 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 5,
+     "qty": 1,
+     "taxClass": "K03"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 5,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 5,
+        "netCents": 5,
+        "taxCents": 0
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B01",
+   "category": "Mehrere Sätze",
+   "title": "Speise 3 % und Wein 17 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 2,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 6100,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 3700,
+        "netCents": 3592,
+        "taxCents": 108
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 2400,
+        "netCents": 2051,
+        "taxCents": 349
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B02",
+   "category": "Mehrere Sätze",
+   "title": "vier Sätze",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1250,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 790,
+     "qty": 1,
+     "taxClass": "K08"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 1500,
+     "qty": 1,
+     "taxClass": "K14"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 3300,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 6840,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1250,
+        "netCents": 1214,
+        "taxCents": 36
+       },
+       {
+        "rateBp": 800,
+        "grossCents": 790,
+        "netCents": 731,
+        "taxCents": 59
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 1500,
+        "netCents": 1316,
+        "taxCents": 184
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 3300,
+        "netCents": 2821,
+        "taxCents": 479
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B03",
+   "category": "Mehrere Sätze",
+   "title": "viele kleine Beträge 17 %",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 333,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 333,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 333,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 333,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l5",
+     "name": "Artikel 5",
+     "price": 333,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l6",
+     "name": "Artikel 6",
+     "price": 333,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1998,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 1998,
+        "netCents": 1708,
+        "taxCents": 290
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B04",
+   "category": "Mehrere Sätze",
+   "title": "Menge 7 zu 2,85 €",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 285,
+     "qty": 7,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 450,
+     "qty": 3,
+     "taxClass": "K03"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 3345,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1350,
+        "netCents": 1311,
+        "taxCents": 39
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 1995,
+        "netCents": 1705,
+        "taxCents": 290
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B05",
+   "category": "Mehrere Sätze",
+   "title": "großer Beleg (Gruppe)",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 3900,
+     "qty": 24,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 3600,
+     "qty": 9,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 350,
+     "qty": 30,
+     "taxClass": "K03"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 136500,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 104100,
+        "netCents": 101068,
+        "taxCents": 3032
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 32400,
+        "netCents": 27692,
+        "taxCents": 4708
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B06",
+   "category": "Mehrere Sätze",
+   "title": "0-€-Position (Wasser offert per Preis 0)",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 0,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1850,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1850,
+        "netCents": 1796,
+        "taxCents": 54
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "C01",
+   "category": "Rundungsverfahren",
+   "title": "sechs Positionen 0,35 € zu 17 %, PER_RATE",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l5",
+     "name": "Artikel 5",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l6",
+     "name": "Artikel 6",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 210,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 210,
+        "netCents": 179,
+        "taxCents": 31
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "C03",
+   "category": "Rundungsverfahren",
+   "title": "drei Positionen 1,03 € zu 3 %, PER_RATE",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 103,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 103,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 103,
+     "qty": 1,
+     "taxClass": "K03"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 309,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 309,
+        "netCents": 300,
+        "taxCents": 9
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "C02",
+   "category": "Rundungsverfahren",
+   "title": "sechs Positionen 0,35 € zu 17 %, PER_LINE",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_LINE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l5",
+     "name": "Artikel 5",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l6",
+     "name": "Artikel 6",
+     "price": 35,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 210,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 210,
+        "netCents": 180,
+        "taxCents": 30
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "C04",
+   "category": "Rundungsverfahren",
+   "title": "drei Positionen 1,03 € zu 3 %, PER_LINE",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_LINE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 103,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 103,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 103,
+     "qty": 1,
+     "taxClass": "K03"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 309,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 309,
+        "netCents": 300,
+        "taxCents": 9
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D01",
+   "category": "Positionsrabatt",
+   "title": "10 % auf Speise",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03",
+     "discount": {
+      "percentBp": 1000
+     }
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1665,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1665,
+        "netCents": 1617,
+        "taxCents": 48
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D02",
+   "category": "Positionsrabatt",
+   "title": "15 % auf 3 × 4,50 €",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 450,
+     "qty": 3,
+     "taxClass": "K17",
+     "discount": {
+      "percentBp": 1500
+     }
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1147,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 1147,
+        "netCents": 980,
+        "taxCents": 167
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D03",
+   "category": "Positionsrabatt",
+   "title": "2,00 € auf Wein",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17",
+     "discount": {
+      "amount": 200
+     }
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 4050,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1850,
+        "netCents": 1796,
+        "taxCents": 54
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 2200,
+        "netCents": 1880,
+        "taxCents": 320
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D04",
+   "category": "Positionsrabatt",
+   "title": "33,33 % auf 10,00 €",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1000,
+     "qty": 1,
+     "taxClass": "K14",
+     "discount": {
+      "percentBp": 3333
+     }
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 667,
+      "taxSummary": [
+       {
+        "rateBp": 1400,
+        "grossCents": 667,
+        "netCents": 585,
+        "taxCents": 82
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D05",
+   "category": "Positionsrabatt",
+   "title": "Betragsrabatt höher als Position wird begrenzt",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 300,
+     "qty": 1,
+     "taxClass": "K03",
+     "discount": {
+      "amount": 500
+     }
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 700,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 700,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 700,
+        "netCents": 598,
+        "taxCents": 102
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D06",
+   "category": "Positionsrabatt",
+   "title": "Rabatt auf eine von zwei Klassen",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 2,
+     "taxClass": "K03",
+     "discount": {
+      "percentBp": 2000
+     }
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 5360,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 2960,
+        "netCents": 2874,
+        "taxCents": 86
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 2400,
+        "netCents": 2051,
+        "taxCents": 349
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "E01",
+   "category": "Bestellrabatt",
+   "title": "10 % auf Speise und Wein",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 2,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "orderDiscount": {
+    "percentBp": 1000
+   },
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 5490,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 3330,
+        "netCents": 3233,
+        "taxCents": 97
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 2160,
+        "netCents": 1846,
+        "taxCents": 314
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "E02",
+   "category": "Bestellrabatt",
+   "title": "5,00 € auf drei Sätze",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 3700,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2160,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 900,
+     "qty": 1,
+     "taxClass": "K14"
+    }
+   ],
+   "orderDiscount": {
+    "amount": 500
+   },
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 6260,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 3426,
+        "netCents": 3326,
+        "taxCents": 100
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 834,
+        "netCents": 732,
+        "taxCents": 102
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 2000,
+        "netCents": 1709,
+        "taxCents": 291
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "E03",
+   "category": "Bestellrabatt",
+   "title": "1 Cent auf zwei Sätze",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 100,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 100,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "orderDiscount": {
+    "amount": 1
+   },
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 199,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 99,
+        "netCents": 96,
+        "taxCents": 3
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 100,
+        "netCents": 85,
+        "taxCents": 15
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "E04",
+   "category": "Bestellrabatt",
+   "title": "Positions- und Bestellrabatt zusammen",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 2,
+     "taxClass": "K03",
+     "discount": {
+      "percentBp": 1000
+     }
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "orderDiscount": {
+    "amount": 300
+   },
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 5430,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 3156,
+        "netCents": 3064,
+        "taxCents": 92
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 2274,
+        "netCents": 1944,
+        "taxCents": 330
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "E05",
+   "category": "Bestellrabatt",
+   "title": "7 % auf vier Sätze",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1250,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 790,
+     "qty": 1,
+     "taxClass": "K08"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 1500,
+     "qty": 1,
+     "taxClass": "K14"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 3300,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "orderDiscount": {
+    "percentBp": 700
+   },
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 6361,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1162,
+        "netCents": 1128,
+        "taxCents": 34
+       },
+       {
+        "rateBp": 800,
+        "grossCents": 735,
+        "netCents": 681,
+        "taxCents": 54
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 1395,
+        "netCents": 1224,
+        "taxCents": 171
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 3069,
+        "netCents": 2623,
+        "taxCents": 446
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "E06",
+   "category": "Bestellrabatt",
+   "title": "Bestellrabatt höher als Summe wird begrenzt",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 500,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 500,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "orderDiscount": {
+    "amount": 5000
+   },
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 0,
+      "taxSummary": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "F01",
+   "category": "Offert",
+   "title": "Position offert (100 %)",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 850,
+     "qty": 1,
+     "taxClass": "K17",
+     "discount": {
+      "percentBp": 10000
+     }
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1850,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1850,
+        "netCents": 1796,
+        "taxCents": 54
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "F02",
+   "category": "Offert",
+   "title": "ganze Bestellung offert",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 850,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03"
+    }
+   ],
+   "orderDiscount": {
+    "percentBp": 10000
+   },
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 0,
+      "taxSummary": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "G01",
+   "category": "Menü",
+   "title": "Menü 45 € mit Wein, anteilig",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Menü 1",
+     "price": 4500,
+     "qty": 1,
+     "taxClass": "K03",
+     "menu": {
+      "split": "PROPORTIONAL",
+      "components": [
+       {
+        "name": "Vorspeise",
+        "taxClass": "K03",
+        "ref": 1200
+       },
+       {
+        "name": "Hauptgang",
+        "taxClass": "K03",
+        "ref": 2800
+       },
+       {
+        "name": "Wein",
+        "taxClass": "K17",
+        "ref": 1000
+       }
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 4500,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 3600,
+        "netCents": 3495,
+        "taxCents": 105
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 900,
+        "netCents": 769,
+        "taxCents": 131
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "G02",
+   "category": "Menü",
+   "title": "Mittagsmenü 19,50 € mit Getränk",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Menü 1",
+     "price": 1950,
+     "qty": 1,
+     "taxClass": "K03",
+     "menu": {
+      "split": "PROPORTIONAL",
+      "components": [
+       {
+        "name": "Hauptgang",
+        "taxClass": "K03",
+        "ref": 1850
+       },
+       {
+        "name": "Softdrink",
+        "taxClass": "K03",
+        "ref": 350
+       },
+       {
+        "name": "Kaffee",
+        "taxClass": "K03",
+        "ref": 280
+       }
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1950,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1950,
+        "netCents": 1893,
+        "taxCents": 57
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "G03",
+   "category": "Menü",
+   "title": "Menü mit Bier, ungerade Gewichte",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Menü 1",
+     "price": 1999,
+     "qty": 1,
+     "taxClass": "K03",
+     "menu": {
+      "split": "PROPORTIONAL",
+      "components": [
+       {
+        "name": "Burger",
+        "taxClass": "K03",
+        "ref": 1850
+       },
+       {
+        "name": "Bier",
+        "taxClass": "K17",
+        "ref": 450
+       }
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1999,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1608,
+        "netCents": 1561,
+        "taxCents": 47
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 391,
+        "netCents": 334,
+        "taxCents": 57
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "G04",
+   "category": "Menü",
+   "title": "2 Menüs mit Weinbegleitung",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Menü 1",
+     "price": 8900,
+     "qty": 2,
+     "taxClass": "K03",
+     "menu": {
+      "split": "PROPORTIONAL",
+      "components": [
+       {
+        "name": "Vorspeise",
+        "taxClass": "K03",
+        "ref": 1600
+       },
+       {
+        "name": "Hauptgang",
+        "taxClass": "K03",
+        "ref": 3400
+       },
+       {
+        "name": "Dessert",
+        "taxClass": "K03",
+        "ref": 1100
+       },
+       {
+        "name": "Weinbegleitung",
+        "taxClass": "K17",
+        "ref": 3600
+       }
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 17800,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 11194,
+        "netCents": 10868,
+        "taxCents": 326
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 6606,
+        "netCents": 5646,
+        "taxCents": 960
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "G05",
+   "category": "Menü",
+   "title": "Menü mit 10 % Rabatt",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Menü 1",
+     "price": 4500,
+     "qty": 1,
+     "taxClass": "K03",
+     "menu": {
+      "split": "PROPORTIONAL",
+      "components": [
+       {
+        "name": "Vorspeise",
+        "taxClass": "K03",
+        "ref": 1200
+       },
+       {
+        "name": "Hauptgang",
+        "taxClass": "K03",
+        "ref": 2800
+       },
+       {
+        "name": "Wein",
+        "taxClass": "K17",
+        "ref": 1000
+       }
+      ]
+     },
+     "discount": {
+      "percentBp": 1000
+     }
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 4050,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 3240,
+        "netCents": 3146,
+        "taxCents": 94
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 810,
+        "netCents": 692,
+        "taxCents": 118
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "G06",
+   "category": "Menü",
+   "title": "Menü ganz zur Klasse des Menüs (Alternative)",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Menü 1",
+     "price": 4500,
+     "qty": 1,
+     "taxClass": "K03",
+     "menu": {
+      "split": "MENU_TAX_CLASS",
+      "components": [
+       {
+        "name": "Vorspeise",
+        "taxClass": "K03",
+        "ref": 1200
+       },
+       {
+        "name": "Wein",
+        "taxClass": "K17",
+        "ref": 1000
+       }
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 4500,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 4500,
+        "netCents": 4369,
+        "taxCents": 131
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "H01",
+   "category": "Verkaufsart",
+   "title": "Klasse KVA vor Ort",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1250,
+     "qty": 1,
+     "taxClass": "KVA"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 450,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1700,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1250,
+        "netCents": 1214,
+        "taxCents": 36
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 450,
+        "netCents": 385,
+        "taxCents": 65
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "H02",
+   "category": "Verkaufsart",
+   "title": "Klasse KVA Take-away",
+   "serviceType": "TAKEAWAY",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1250,
+     "qty": 1,
+     "taxClass": "KVA"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 450,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1700,
+      "taxSummary": [
+       {
+        "rateBp": 800,
+        "grossCents": 1250,
+        "netCents": 1157,
+        "taxCents": 93
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 450,
+        "netCents": 385,
+        "taxCents": 65
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "H03",
+   "category": "Verkaufsart",
+   "title": "Theke = vor Ort",
+   "serviceType": "COUNTER",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1250,
+     "qty": 1,
+     "taxClass": "KVA"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 1250,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1250,
+        "netCents": 1214,
+        "taxCents": 36
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "H04",
+   "category": "Verkaufsart",
+   "title": "Take-away mit Rabatt",
+   "serviceType": "TAKEAWAY",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1250,
+     "qty": 3,
+     "taxClass": "KVA"
+    }
+   ],
+   "orderDiscount": {
+    "percentBp": 1000
+   },
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 3375,
+      "taxSummary": [
+       {
+        "rateBp": 800,
+        "grossCents": 3375,
+        "netCents": 3125,
+        "taxCents": 250
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "I01",
+   "category": "Satzwechsel",
+   "title": "Leistungsdatum 2022-12-31",
+   "serviceType": "TABLE",
+   "serviceDate": "2022-12-31",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 790,
+     "qty": 1,
+     "taxClass": "K08"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 1500,
+     "qty": 1,
+     "taxClass": "K14"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 6540,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1850,
+        "netCents": 1796,
+        "taxCents": 54
+       },
+       {
+        "rateBp": 800,
+        "grossCents": 790,
+        "netCents": 731,
+        "taxCents": 59
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 1500,
+        "netCents": 1316,
+        "taxCents": 184
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 2400,
+        "netCents": 2051,
+        "taxCents": 349
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "I02",
+   "category": "Satzwechsel",
+   "title": "Leistungsdatum 2023-01-01",
+   "serviceType": "TABLE",
+   "serviceDate": "2023-01-01",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 790,
+     "qty": 1,
+     "taxClass": "K08"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 1500,
+     "qty": 1,
+     "taxClass": "K14"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 6540,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1850,
+        "netCents": 1796,
+        "taxCents": 54
+       },
+       {
+        "rateBp": 700,
+        "grossCents": 790,
+        "netCents": 738,
+        "taxCents": 52
+       },
+       {
+        "rateBp": 1300,
+        "grossCents": 1500,
+        "netCents": 1327,
+        "taxCents": 173
+       },
+       {
+        "rateBp": 1600,
+        "grossCents": 2400,
+        "netCents": 2069,
+        "taxCents": 331
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "I03",
+   "category": "Satzwechsel",
+   "title": "Leistungsdatum 2023-12-31",
+   "serviceType": "TABLE",
+   "serviceDate": "2023-12-31",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 790,
+     "qty": 1,
+     "taxClass": "K08"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 1500,
+     "qty": 1,
+     "taxClass": "K14"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 6540,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1850,
+        "netCents": 1796,
+        "taxCents": 54
+       },
+       {
+        "rateBp": 700,
+        "grossCents": 790,
+        "netCents": 738,
+        "taxCents": 52
+       },
+       {
+        "rateBp": 1300,
+        "grossCents": 1500,
+        "netCents": 1327,
+        "taxCents": 173
+       },
+       {
+        "rateBp": 1600,
+        "grossCents": 2400,
+        "netCents": 2069,
+        "taxCents": 331
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "I04",
+   "category": "Satzwechsel",
+   "title": "Leistungsdatum 2024-01-01",
+   "serviceType": "TABLE",
+   "serviceDate": "2024-01-01",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 790,
+     "qty": 1,
+     "taxClass": "K08"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 1500,
+     "qty": 1,
+     "taxClass": "K14"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 6540,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1850,
+        "netCents": 1796,
+        "taxCents": 54
+       },
+       {
+        "rateBp": 800,
+        "grossCents": 790,
+        "netCents": 731,
+        "taxCents": 59
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 1500,
+        "netCents": 1316,
+        "taxCents": 184
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 2400,
+        "netCents": 2051,
+        "taxCents": 349
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "J01",
+   "category": "Teilung",
+   "title": "nach Sitzplatz 1, dann Rest",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03",
+     "seat": 1
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17",
+     "seat": 2
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 333,
+     "qty": 3,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 450,
+     "qty": 1,
+     "taxClass": "K17",
+     "seat": 1
+    }
+   ],
+   "steps": [
+    {
+     "kind": "seat",
+     "seat": 1
+    },
+    {
+     "kind": "rest"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 2300,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1850,
+        "netCents": 1796,
+        "taxCents": 54
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 450,
+        "netCents": 385,
+        "taxCents": 65
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 3399,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 999,
+        "netCents": 970,
+        "taxCents": 29
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 2400,
+        "netCents": 2051,
+        "taxCents": 349
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "J02",
+   "category": "Teilung",
+   "title": "nach Artikeln",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03",
+     "seat": 1
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17",
+     "seat": 2
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 333,
+     "qty": 3,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 450,
+     "qty": 1,
+     "taxClass": "K17",
+     "seat": 1
+    }
+   ],
+   "steps": [
+    {
+     "kind": "items",
+     "lines": [
+      {
+       "id": "l2"
+      },
+      {
+       "id": "l3",
+       "num": 1,
+       "den": 3
+      }
+     ]
+    },
+    {
+     "kind": "rest"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 2733,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 333,
+        "netCents": 323,
+        "taxCents": 10
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 2400,
+        "netCents": 2051,
+        "taxCents": 349
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 2966,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 2516,
+        "netCents": 2443,
+        "taxCents": 73
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 450,
+        "netCents": 385,
+        "taxCents": 65
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "J03",
+   "category": "Teilung",
+   "title": "Bruchteile 1/3, 1/6, 1/6, 1/3 einer Position",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 999,
+     "qty": 3,
+     "taxClass": "K17"
+    }
+   ],
+   "steps": [
+    {
+     "kind": "items",
+     "lines": [
+      {
+       "id": "l1",
+       "num": 1,
+       "den": 3
+      }
+     ]
+    },
+    {
+     "kind": "items",
+     "lines": [
+      {
+       "id": "l1",
+       "num": 1,
+       "den": 6
+      }
+     ]
+    },
+    {
+     "kind": "items",
+     "lines": [
+      {
+       "id": "l1",
+       "num": 1,
+       "den": 6
+      }
+     ]
+    },
+    {
+     "kind": "items",
+     "lines": [
+      {
+       "id": "l1",
+       "num": 1,
+       "den": 3
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 999,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 999,
+        "netCents": 854,
+        "taxCents": 145
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 500,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 500,
+        "netCents": 427,
+        "taxCents": 73
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 499,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 499,
+        "netCents": 426,
+        "taxCents": 73
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 999,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 999,
+        "netCents": 854,
+        "taxCents": 145
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "J04",
+   "category": "Teilung",
+   "title": "gleichmäßig auf 3 Personen",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 3333,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2000,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 1001,
+     "qty": 1,
+     "taxClass": "K14"
+    }
+   ],
+   "steps": [
+    {
+     "kind": "equal",
+     "persons": 3
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 2112,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1111,
+        "netCents": 1079,
+        "taxCents": 32
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 334,
+        "netCents": 293,
+        "taxCents": 41
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 667,
+        "netCents": 570,
+        "taxCents": 97
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 2111,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1111,
+        "netCents": 1079,
+        "taxCents": 32
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 333,
+        "netCents": 292,
+        "taxCents": 41
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 667,
+        "netCents": 570,
+        "taxCents": 97
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 2111,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1111,
+        "netCents": 1079,
+        "taxCents": 32
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 334,
+        "netCents": 293,
+        "taxCents": 41
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 666,
+        "netCents": 569,
+        "taxCents": 97
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "J05",
+   "category": "Teilung",
+   "title": "gleichmäßig auf 7 Personen",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03",
+     "seat": 1
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17",
+     "seat": 2
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 333,
+     "qty": 3,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 450,
+     "qty": 1,
+     "taxClass": "K17",
+     "seat": 1
+    }
+   ],
+   "steps": [
+    {
+     "kind": "equal",
+     "persons": 7
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 815,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 407,
+        "netCents": 395,
+        "taxCents": 12
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 408,
+        "netCents": 349,
+        "taxCents": 59
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 814,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 407,
+        "netCents": 395,
+        "taxCents": 12
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 407,
+        "netCents": 348,
+        "taxCents": 59
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 814,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 407,
+        "netCents": 395,
+        "taxCents": 12
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 407,
+        "netCents": 348,
+        "taxCents": 59
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 814,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 407,
+        "netCents": 395,
+        "taxCents": 12
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 407,
+        "netCents": 348,
+        "taxCents": 59
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 814,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 407,
+        "netCents": 395,
+        "taxCents": 12
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 407,
+        "netCents": 348,
+        "taxCents": 59
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 814,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 407,
+        "netCents": 395,
+        "taxCents": 12
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 407,
+        "netCents": 348,
+        "taxCents": 59
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 814,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 407,
+        "netCents": 395,
+        "taxCents": 12
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 407,
+        "netCents": 348,
+        "taxCents": 59
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "J06",
+   "category": "Teilung",
+   "title": "frei gewählter Betrag 20,00 €, dann Rest",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 3333,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2000,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 1001,
+     "qty": 1,
+     "taxClass": "K14"
+    }
+   ],
+   "steps": [
+    {
+     "kind": "amount",
+     "cents": 2000
+    },
+    {
+     "kind": "rest"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 2000,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1052,
+        "netCents": 1021,
+        "taxCents": 31
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 316,
+        "netCents": 277,
+        "taxCents": 39
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 632,
+        "netCents": 540,
+        "taxCents": 92
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 4334,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 2281,
+        "netCents": 2215,
+        "taxCents": 66
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 685,
+        "netCents": 601,
+        "taxCents": 84
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 1368,
+        "netCents": 1169,
+        "taxCents": 199
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "J07",
+   "category": "Teilung",
+   "title": "Artikel, dann Rest gleichmäßig auf 2",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 3333,
+     "qty": 1,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2000,
+     "qty": 1,
+     "taxClass": "K17"
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 1001,
+     "qty": 1,
+     "taxClass": "K14"
+    }
+   ],
+   "steps": [
+    {
+     "kind": "items",
+     "lines": [
+      {
+       "id": "l2"
+      }
+     ]
+    },
+    {
+     "kind": "equal",
+     "persons": 2
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 2000,
+      "taxSummary": [
+       {
+        "rateBp": 1700,
+        "grossCents": 2000,
+        "netCents": 1709,
+        "taxCents": 291
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 2167,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1667,
+        "netCents": 1618,
+        "taxCents": 49
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 500,
+        "netCents": 439,
+        "taxCents": 61
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 2167,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1666,
+        "netCents": 1617,
+        "taxCents": 49
+       },
+       {
+        "rateBp": 1400,
+        "grossCents": 501,
+        "netCents": 439,
+        "taxCents": 62
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "J08",
+   "category": "Teilung",
+   "title": "Teilung mit Bestellrabatt",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1850,
+     "qty": 1,
+     "taxClass": "K03",
+     "seat": 1
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 2400,
+     "qty": 1,
+     "taxClass": "K17",
+     "seat": 2
+    },
+    {
+     "id": "l3",
+     "name": "Artikel 3",
+     "price": 333,
+     "qty": 3,
+     "taxClass": "K03"
+    },
+    {
+     "id": "l4",
+     "name": "Artikel 4",
+     "price": 450,
+     "qty": 1,
+     "taxClass": "K17",
+     "seat": 1
+    }
+   ],
+   "orderDiscount": {
+    "percentBp": 1000
+   },
+   "steps": [
+    {
+     "kind": "seat",
+     "seat": 1
+    },
+    {
+     "kind": "equal",
+     "persons": 2
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 2070,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1665,
+        "netCents": 1617,
+        "taxCents": 48
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 405,
+        "netCents": 346,
+        "taxCents": 59
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 1530,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 450,
+        "netCents": 437,
+        "taxCents": 13
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 1080,
+        "netCents": 923,
+        "taxCents": 157
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 1529,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 449,
+        "netCents": 436,
+        "taxCents": 13
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 1080,
+        "netCents": 923,
+        "taxCents": 157
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "J09",
+   "category": "Teilung",
+   "title": "Menü mit Wein, halbiert",
+   "serviceType": "TABLE",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Menü 1",
+     "price": 4500,
+     "qty": 1,
+     "taxClass": "K03",
+     "menu": {
+      "split": "PROPORTIONAL",
+      "components": [
+       {
+        "name": "Vorspeise",
+        "taxClass": "K03",
+        "ref": 1200
+       },
+       {
+        "name": "Hauptgang",
+        "taxClass": "K03",
+        "ref": 2800
+       },
+       {
+        "name": "Wein",
+        "taxClass": "K17",
+        "ref": 1000
+       }
+      ]
+     }
+    }
+   ],
+   "steps": [
+    {
+     "kind": "items",
+     "lines": [
+      {
+       "id": "l1",
+       "num": 1,
+       "den": 2
+      }
+     ]
+    },
+    {
+     "kind": "rest"
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 2250,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1800,
+        "netCents": 1748,
+        "taxCents": 52
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 450,
+        "netCents": 385,
+        "taxCents": 65
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 2250,
+      "taxSummary": [
+       {
+        "rateBp": 300,
+        "grossCents": 1800,
+        "netCents": 1748,
+        "taxCents": 52
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 450,
+        "netCents": 385,
+        "taxCents": 65
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "J10",
+   "category": "Teilung",
+   "title": "gleichmäßig auf 3, Take-away mit KVA",
+   "serviceType": "TAKEAWAY",
+   "serviceDate": "2026-12-21",
+   "rounding": "PER_RATE",
+   "lines": [
+    {
+     "id": "l1",
+     "name": "Artikel 1",
+     "price": 1250,
+     "qty": 2,
+     "taxClass": "KVA"
+    },
+    {
+     "id": "l2",
+     "name": "Artikel 2",
+     "price": 450,
+     "qty": 1,
+     "taxClass": "K17"
+    }
+   ],
+   "steps": [
+    {
+     "kind": "equal",
+     "persons": 3
+    }
+   ],
+   "expected": {
+    "parts": [
+     {
+      "totalGrossCents": 984,
+      "taxSummary": [
+       {
+        "rateBp": 800,
+        "grossCents": 834,
+        "netCents": 772,
+        "taxCents": 62
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 150,
+        "netCents": 128,
+        "taxCents": 22
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 983,
+      "taxSummary": [
+       {
+        "rateBp": 800,
+        "grossCents": 833,
+        "netCents": 771,
+        "taxCents": 62
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 150,
+        "netCents": 128,
+        "taxCents": 22
+       }
+      ]
+     },
+     {
+      "totalGrossCents": 983,
+      "taxSummary": [
+       {
+        "rateBp": 800,
+        "grossCents": 833,
+        "netCents": 771,
+        "taxCents": 62
+       },
+       {
+        "rateBp": 1700,
+        "grossCents": 150,
+        "netCents": 128,
+        "taxCents": 22
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

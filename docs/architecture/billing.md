@@ -1,0 +1,76 @@
+# Beleglogik: Teilen, Beleg-Snapshot, Gutschrift
+
+Stand: Phase 3, Modul 3.1 · Code: `packages/domain/src/billing` (Fassade `@boho/receipt-engine`)
+
+Die Regeln sind reine Funktionen und laufen identisch auf Kasse, Bridge und Cloud (ARC-009). Beträge
+sind ganze Cent (DB-004), Anteile exakte Brüche (DB-006). Belegnummer, Zeitpunkt und Hash setzt die
+Bridge (DEC-064, Modul 3.3).
+
+## 1. Abrechenbare Positionen
+
+`billableLines(order)` liefert je Position mit aktiver Menge (bestellt − storniert − retourniert):
+
+- Betrag vor Rabatt, Rabatt (Positionsrabatt + anteiliger Bestellrabatt, verteilt nach größten Resten,
+  TAX-009), Betrag nach Rabatt;
+- Anteile je Steuerklasse: bei Menüs anteilig nach den Einzelpreisen der Bestandteile (DEC-063) oder
+  ganz zur Klasse des Menüs (`MENU_TAX_CLASS`). Fehlt einem Bestandteil der Einzelpreis, gilt die
+  Klasse des Menüs (K-51).
+
+Die Summe aller Positionen ist exakt die Bestellsumme der Kasse (`orderTotals`).
+
+## 2. Teilen (INV-003)
+
+| Art | Funktion | Verfahren |
+|---|---|---|
+| ganze Rechnung / Rest | `billRemaining` | alle offenen Anteile |
+| Sitzplatz | `billSeat` | alle offenen Positionen des Platzes |
+| Artikel, auch Bruchteile | `billItems` | Anteil je Position als Bruch (z. B. 1/3 = eine von drei Einheiten, 1/6 = halbe Einheit von drei) |
+| gleichmäßig auf N | `equalSplitAmounts` + `billAmount` | offener Rest in N Beträge, Unterschied höchstens 1 Cent |
+| frei gewählter Betrag | `billAmount` | Betrag aus dem offenen Rest |
+
+**Exaktheit.** Bei Positionen werden Betrag und Rabatt je Position *kumulativ* gerundet:
+Anteil = gerundet(Betrag × (bisher + neu)) − gerundet(Betrag × bisher). Die letzte Teilrechnung einer
+Position nimmt den exakten Rest. Die Klassenanteile einer Teilrechnung werden nach dem offenen Rest je
+Klasse verteilt. Bei Teilung nach Betrag wird der Betrag anteilig nach den offenen Beträgen je Klasse
+aufgeteilt (Q-LEG-12, DEC-065). Ergebnis: Über alle Teilbelege stimmt die Summe je Steuerklasse und
+insgesamt auf den Cent; kein Betrag und kein Rabatt wird negativ. Ein Zufallstest mit 2 000 Bestellungen
+und Teilungsfolgen prüft das (TST-054).
+
+**Reihenfolge.** Nach einer Teilrechnung nach Betrag folgen nur noch Teilrechnungen nach Betrag; eine
+Positionsauswahl wäre sonst nicht mehr eindeutig.
+
+**Stand der Abrechnung** (`billingProgress`) wird aus den bereits ausgegebenen, nicht stornierten
+Teilbelegen berechnet, nie separat gespeichert (DB-016). Positionen, die schon teilweise abgerechnet
+sind, darf die Bridge nicht mehr ändern oder stornieren; Korrektur nur über Gutschrift (Modul 3.3).
+
+## 3. Belegzeilen und Steuerzusammenfassung
+
+`invoiceLinesFromPart` erzeugt die Zeilen mit dem Steuersatz je Klasse zum Leistungsdatum und zur
+Verkaufsart (Tisch und Theke = vor Ort, Take-away getrennt; TAX-002, TAX-010). `invoiceTotals` bildet die
+Zusammenfassung je Satz (TAX-006) nach dem eingestellten Verfahren: Standard je Beleg und Satz
+(`PER_RATE`, DEC-063), alternativ je Position (`PER_LINE`).
+
+Der Beleg-Snapshot `InvoiceSnapshot` (Schema 1) enthält zusätzlich Nummer und Nummernkreis, Schulungs-
+kennzeichen, Standort, Geschäftstag, Zeitpunkt, Mitarbeiter, Gerät, Bestellbezug, Teilungsart, Bezug
+einer Gutschrift, Aussteller- und Kundendaten (Q-LEG-02, Q-LEG-11), Zahlungen und Trinkgeld (INV-018) und
+den Hash des vorigen Belegs desselben Kreises. Sichtbare Texte stehen nicht im Snapshot, sondern in den
+Übersetzungen.
+
+## 4. Gutschriften (INV-010, INV-011)
+
+`creditNoteLines(original, bisherigeGutschriften, auswahl)`: voll, je Position (mit Bruchteil) oder über
+einen Betrag. Die Zeilen sind negativ und behalten die Steuersätze des Originals (TAX-010). Die Summe
+aller Gutschriften übersteigt den Beleg nie; eine Gutschrift wird nicht erneut gutgeschrieben.
+
+## 5. Prüfsumme (INV-009)
+
+`canonicalJson` erzeugt eine eindeutige Zeichenkette (Schlüssel sortiert, nur ganze Zahlen, Unicode NFC).
+Bridge und Cloud bilden daraus SHA-256 über `{ previousHash, snapshot }`; so entsteht je Nummernkreis
+eine Kette, in der jede nachträgliche Änderung auffällt.
+
+## 6. Steuer-Testkatalog (TAX-011)
+
+58 Fälle in zehn Bereichen. Die Erwartungswerte rechnet `scripts/tax-catalog/generate.py` unabhängig in
+Python mit `decimal`; der Test `tax-catalog.test.ts` vergleicht sie mit `@boho/domain`. Lesbare Fassung
+für den Fiduciaire mit Feld zum Abhaken: `docs/compliance/tax-test-catalog.md`. Nach einer Änderung der
+Fälle: `python3 scripts/tax-catalog/generate.py`.

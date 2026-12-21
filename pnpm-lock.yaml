@@ -391,7 +391,11 @@ importers:
         specifier: workspace:*
         version: link:../translations
 
-  packages/receipt-engine: {}
+  packages/receipt-engine:
+    dependencies:
+      '@boho/domain':
+        specifier: workspace:*
+        version: link:../domain
 
   packages/shared-types: {}
 

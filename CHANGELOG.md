@@ -5,6 +5,19 @@
 - Phase 2 vom Betreiber freigegeben (manuelle Abschnitte G und I offen, siehe PHASE2_ACCEPTANCE.md).
 - Arbeitsplan `docs/plans/PHASE3_PLAN.md`; Entscheidungen DEC-064 (Verteilung Bridge/Cloud), DEC-065 (vorläufige Standards), DEC-066 (Simulator statt echtem Kartenanbieter).
 
+**Modul 3.1 – Beleglogik** (abgeschlossen)
+- `packages/domain/src/billing`: abrechenbare Positionen (Stornomengen ausgenommen, Bestellrabatt anteilig,
+  Menüs anteilig nach Einzelpreisen); Teilen nach Sitzplatz, Artikeln, Bruchteilen, gleichmäßig und nach
+  Betrag mit exakter Summe je Steuerklasse; Belegzeilen und Steuerzusammenfassung je Beleg mit Satz-Snapshot;
+  Gutschriften voll, je Position und nach Betrag mit den Sätzen des Originals; kanonisches JSON für den
+  Belegs-Hash; Beleg-Snapshot-Typ `InvoiceSnapshot` (Schema 1).
+- Positions-Snapshot um optionale Felder `menuTaxSplit` und `referencePriceCents` ergänzt (rückwärtskompatibel).
+- `@boho/receipt-engine` ist jetzt die Fassade der Beleglogik.
+- Steuer-Testkatalog mit 58 Fällen (TAX-011): Generator `scripts/tax-catalog/generate.py` (unabhängige
+  Rechnung in Python), Daten `packages/domain/test-data/tax-catalog.json`, lesbare Fassung für den
+  Fiduciaire `docs/compliance/tax-test-catalog.md`.
+- Beschreibung: `docs/architecture/billing.md`. Neue Einschränkungen K-51, K-52.
+
 ## 2026-12-21 – Entscheidung Steuerrundung und Menüaufteilung
 
 - DEC-063: Der Fiduciaire bestätigt die Vorschläge zu Q-LEG-04 (Steuerrundung je Beleg und Steuersatz) und

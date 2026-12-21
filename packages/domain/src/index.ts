@@ -7,3 +7,4 @@ export * from './tax.js';
 export * from './pricing.js';
 export * from './catalog.js';
 export * from './order/index.js';
+export * from './billing/index.js';
