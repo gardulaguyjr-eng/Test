@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOHO OS Demo</title>
+<meta name="claude:search" content="Interaktive Vorschau eines Restaurant-Kassensystems: Tische öffnen, Artikel bestellen, Rechnung teilen, bar bezahlen, Belege und Gutschriften als Bondruck-Vorschau, Kassensitzung öffnen und abschließen. Ein zweiter Reiter zeigt den Entwicklungsfortschritt je Phase und Modul. Läuft vollständig im Browser mit fiktiven Daten, ähnlich einer Kassen-App mit Tischplan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#22201d);--ink:light-dark(#161412,#efebe6);--mute:light-dark(#5d5852,#a8a29a);--line:light-dark(#d4d0c9,#3a3632);--brick:#c8371e;--brick-ink:#fff;--teal:light-dark(#0f6e78,#4fb3bd);--ok:light-dark(#1f7a3a,#6ccf8a);--warn:light-dark(#a86200,#f0b14d);--paper:#fbfaf6;--paper-ink:#1b1917}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button.primary{background:var(--brick);border-color:var(--brick);color:var(--brick-ink);font-weight:600}
+button.dark{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);color:var(--ink);width:100%}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+header{background:var(--ink);color:var(--bg);padding:14px max(16px,3vw)}
+header .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;max-width:1400px;margin:0 auto}
+header h1{font-size:28px;line-height:1.05;margin:0;font-weight:700}
+nav{display:flex;gap:8px;margin-left:auto}
+nav a{color:var(--bg);text-decoration:none;padding:10px 14px;border-radius:8px;border:1px solid transparent}
+nav a[aria-current=page]{border-color:var(--bg);font-weight:600}
+.note{font-size:14px;color:var(--mute)}
+header .note{color:light-dark(#c9c3bb,#8c867f);width:100%}
+main{max-width:1400px;margin:0 auto;padding:16px max(16px,3vw) 48px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1100px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.receiptcol{grid-column:1/-1}}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:12px;padding:16px;border:1px solid var(--line)}
+.panel+.panel{margin-top:16px}
+h2{font-size:20px;margin:0 0 12px;line-height:1.2}
+h3{font-size:16px;margin:16px 0 8px}
+.tables{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.table{aspect-ratio:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;border:2px solid var(--line);background:var(--panel);font-weight:700;font-size:18px;padding:4px}
+.table small{font-weight:400;font-size:13px;color:var(--mute)}
+.table.OCCUPIED{background:var(--brick);border-color:var(--brick);color:#fff}.table.OCCUPIED small{color:#ffe1da}
+.table.CLEANING{background:light-dark(#fff1d6,#3a2c12);border-color:var(--warn)}
+.table[aria-pressed=true]{outline:3px solid var(--teal);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:14px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.products button{text-align:left;display:flex;flex-direction:column;align-items:flex-start;min-height:64px}
+.products b{font-weight:600}.products span{font-size:14px;color:var(--mute)}
+.lines{list-style:none;margin:0;padding:0}
+.lines li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.lines li.void{color:var(--mute);text-decoration:line-through}
+.lines .tag{font-size:13px;color:var(--teal)}
+.lines button{min-height:36px;padding:4px 10px;font-size:14px}
+.total{display:flex;justify-content:space-between;font-size:22px;font-weight:700;margin:12px 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.bill{border:2px dashed var(--teal);border-radius:10px;padding:12px;margin-top:12px}
+.paper{background:var(--paper);color:var(--paper-ink);font:13px/1.35 "JetBrains Mono",ui-monospace,monospace;padding:18px 14px 26px;border-radius:4px;box-shadow:0 1px 0 #0001,0 8px 18px #0002;overflow-x:auto;position:relative;max-width:420px;margin:0 auto}
+.paper::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:linear-gradient(-45deg,transparent 6px,var(--paper) 0) 0 0/12px 8px,linear-gradient(45deg,transparent 6px,var(--paper) 0) 0 0/12px 8px}
+.paper div{white-space:pre;min-height:1.35em}
+.paper .b{font-weight:700}.paper .tall{font-size:17px;font-weight:700;line-height:1.5}.paper .large,.paper .wide{font-size:18px;font-weight:700}
+.paper .inv{background:var(--paper-ink);color:var(--paper)}
+.paper .center{text-align:center}.paper .right{text-align:right}
+.empty{color:var(--mute);padding:24px 8px;text-align:center}
+.log{list-style:none;margin:0;padding:0;font-size:14px;max-height:340px;overflow:auto}
+.log li{display:grid;grid-template-columns:3em minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.log .seq{color:var(--mute);font-variant-numeric:tabular-nums}
+.log .bad{color:var(--brick);font-weight:600}
+.log code{font-size:13px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.kv .strong{font-weight:700;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;max-width:min(92vw,560px);z-index:5;box-shadow:0 8px 24px #0004}
+.toast.bad{background:var(--brick);color:#fff}
+.toggles{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+/* Fortschritt */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:center;margin-bottom:24px}
+@media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h2{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 8px}
+.big{display:flex;gap:28px;flex-wrap:wrap}.big div{font-size:15px;color:var(--mute)}.big b{display:block;font-size:40px;line-height:1.05;color:var(--ink)}
+.phases{display:grid;gap:8px}
+.phase{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:12px;align-items:center}
+.bar{height:22px;background:light-dark(#d9d5ce,#33302c);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bar i.part{background:var(--brick)}
+.modules{width:100%;border-collapse:collapse;font-size:15px}
+.modules th,.modules td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.modules th{font-size:14px;color:var(--mute);font-weight:600}
+.st{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.st.done{background:light-dark(#d9f2e0,#1d3a26);color:var(--ok)}.st.now{background:var(--brick);color:#fff}.st.next{background:light-dark(#ece9e4,#2d2a27);color:var(--mute)}
+.try{font-size:14px;color:var(--teal)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>BOHO OS</h1>
+    <nav aria-label="Ansicht">
+      <a href="#kasse" id="nav-kasse">Kasse ausprobieren</a>
+      <a href="#fortschritt" id="nav-fortschritt">Fortschritt</a>
+    </nav>
+    <p class="note" style="margin:0">Vorschau mit fiktiven Daten. Rechnet mit derselben Kassenlogik wie das Projekt (Stand: Modul <span id="stand"></span>), aber ganz in Ihrem Browser: kein Server, kein Drucker, nichts wird gespeichert.</p>
+  </div>
+</header>
+
+<main>
+<section id="view-kasse">
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <h2>Tischplan</h2>
+        <div class="tables" id="tables"></div>
+        <div class="legend"><span style="--c:var(--panel);outline:1px solid var(--line)">frei</span><span style="--c:var(--brick)">belegt</span><span style="--c:var(--warn)">zu reinigen</span></div>
+      </div>
+      <div class="panel">
+        <h2>Kasse „Bar“</h2>
+        <div id="cash"></div>
+      </div>
+      <div class="panel">
+        <h2>Einstellungen der Vorschau</h2>
+        <div class="toggles">
+          <div><label>Angemeldet als</label>
+            <div class="seg" role="group" aria-label="Rolle"><button id="role-manager" aria-pressed="true">Manager</button><button id="role-service" aria-pressed="false">Service</button></div></div>
+          <div><label>Schulungsmodus</label>
+            <div class="seg" role="group" aria-label="Schulungsmodus"><button id="train-off" aria-pressed="true">aus</button><button id="train-on" aria-pressed="false">an</button></div></div>
+        </div>
+        <p class="note">Im Service fehlen Rechte für Storno, Gutschrift und Kassenabschluss. Die Kasse lehnt solche Aktionen ab, wie im echten Betrieb. Im Schulungsmodus erhalten Belege keine Nummer.</p>
+        <button id="reset">Vorschau zurücksetzen</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel" id="order"></div>
+      <div class="panel">
+        <h2>Artikel</h2>
+        <div class="cats" id="cats"></div>
+        <div class="products" id="products"></div>
+        <p class="note">Preise und Steuersätze sind Beispiele (Speisen 3 %, Getränke 17 %). Die echten Sätze bestätigt der Fiduciaire.</p>
+      </div>
+    </div>
+
+    <div class="receiptcol">
+      <div class="panel">
+        <h2 id="paper-title">Bondrucker</h2>
+        <div id="paper"><p class="empty">Hier erscheint der Ausdruck: Beleg, Zwischenrechnung, Gutschrift oder Kassenabschluss, Zeile für Zeile wie auf dem 80-mm-Drucker.</p></div>
+        <div class="actions" id="paper-actions" style="margin-top:16px"></div>
+      </div>
+      <div class="panel">
+        <h2>Protokoll</h2>
+        <p class="note" style="margin-top:0">Jede Aktion ist ein Befehl mit fortlaufender Nummer. Abgelehnte Befehle zeigen den Grund.</p>
+        <ol class="log" id="log"></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="view-fortschritt" hidden>
+  <div class="hero">
+    <div>
+      <h2 id="p-title"></h2>
+      <p id="p-sub"></p>
+      <div class="big" id="p-big"></div>
+    </div>
+    <div class="panel"><h3 style="margin-top:0">Phasen</h3><div class="phases" id="phases"></div></div>
+  </div>
+  <div class="panel">
+    <h2>Module der laufenden und letzten Phase</h2>
+    <div class="scroll"><table class="modules stack" id="modules"><thead><tr><th>Modul</th><th>Inhalt</th><th>Stand</th><th>In der Vorschau</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+<script src="boho-demo.js"></script>
+<script>
+{
+// ------------------------------------------------------------------ Fortschritt (je Modul aktualisiert)
+const STAND = '3.4';
+const PHASES = [
+  ['0', 'Planung', 1], ['1', 'Grundlagen', 1], ['2', 'Kasse und Druck', 1], ['3', 'Rechnungen und Geld', 4 / 12],
+  ['4', 'Reservierungen', 0], ['5', 'Küchenmonitor, Events', 0], ['6', 'Lager, Rezepturen', 0], ['7', 'Offline-Betrieb', 0],
+  ['8', 'Sicherheit, Backup', 0], ['9', 'Parallelbetrieb, Start', 0],
+];
+const MODULES = [
+  ['2.1', 'Preis- und Steuerlogik', 'done', 'Preise und Steuern in jeder Summe'],
+  ['2.2', 'Katalog in der Cloud', 'done', 'Artikel und Kategorien (Beispiele)'],
+  ['2.3', 'Tischplan, Stationen, Drucker', 'done', 'Tischplan links'],
+  ['2.4–2.5', 'Artikelbilder, Import und Export', 'done', ''],
+  ['2.6', 'Druck: Küchenbon, ESC/POS, Warteschlange', 'done', 'Bondrucker rechts (Layout)'],
+  ['2.7', 'Bestellungen und Abgleichsprotokoll', 'done', 'Tisch öffnen, bestellen, senden, Storno'],
+  ['2.8–2.9', 'Restaurant-Server (Bridge) und Cloud-Abgleich', 'done', 'Protokoll rechts'],
+  ['2.10–2.12', 'Kassen-App, Betrieb, Gesamttests', 'done', ''],
+  ['3.1', 'Rechnungslogik: Teilen, Steuer, Prüfwert', 'done', 'Teilen, Steuerzeilen auf dem Beleg'],
+  ['3.2', 'Zahlungs- und Kassenlogik', 'done', 'Rückgeld, Trinkgeld, Kassenbestand'],
+  ['3.3', 'Belege und Bargeld auf der Bridge', 'done', 'Beleg, Gutschrift, Kassenabschluss'],
+  ['3.4', 'Finanzdaten in der Cloud, Lückencheck', 'done', ''],
+  ['3.5', 'Kartenzahlung (Simulator)', 'next', ''],
+  ['3.6', 'Gutscheine', 'next', ''],
+  ['3.7', 'Anzahlungen', 'next', ''],
+  ['3.8', 'Firmenrechnungen, PDF, E-Mail', 'next', ''],
+  ['3.9', 'Tagesabschluss, Z-Bericht', 'next', ''],
+  ['3.10', 'Berichte und Export', 'next', ''],
+  ['3.11', 'Oberflächen für Kasse und Backoffice', 'next', ''],
+  ['3.12', 'Fiskal-Schnittstelle, Abnahme', 'next', ''],
+];
+const TESTS = { total: '726', ci: 'grün' };
+
+// ------------------------------------------------------------------ Fiktive Stammdaten
+const B = window.Boho;
+const TZ = 'Europe/Luxembourg';
+const TABLES = ['1', '2', '3', '4', '5', '6', 'T1', 'T2'].map((n) => ({ id: 'tab-' + n, name: n, area: n.startsWith('T') ? 'Terrasse' : 'Salle' }));
+const RATES = { 'tax-food': 300, 'tax-bev': 1700 };
+const CATS = [['food', 'Speisen'], ['drinks', 'Getränke'], ['dessert', 'Desserts']];
+const PRODUCTS = [
+  ['p-burger', 'Burger Démo', 'BURGER', 'food', 'tax-food', 1850],
+  ['p-salad', 'Salade César', 'CESAR', 'food', 'tax-food', 1400],
+  ['p-soup', 'Soupe du jour', 'SOUPE', 'food', 'tax-food', 750],
+  ['p-fries', 'Frites maison', 'FRITES', 'food', 'tax-food', 450],
+  ['p-fish', 'Filet de cabillaud', 'CABILLAUD', 'food', 'tax-food', 2400],
+  ['p-beer', 'Bière 33 cl', 'BIERE', 'drinks', 'tax-bev', 450],
+  ['p-wine', 'Vin rouge, verre', 'VIN ROUGE', 'drinks', 'tax-bev', 650],
+  ['p-water', 'Eau minérale 50 cl', 'EAU', 'drinks', 'tax-bev', 350],
+  ['p-espresso', 'Espresso', 'ESPRESSO', 'drinks', 'tax-bev', 280],
+  ['p-mousse', 'Mousse au chocolat', 'MOUSSE', 'dessert', 'tax-food', 650],
+  ['p-tarte', 'Tarte du jour', 'TARTE', 'dessert', 'tax-food', 700],
+].map(([id, name, kitchen, cat, tax, price]) => ({ id, name, kitchen, cat, tax, price }));
+const ISSUER = { name: 'Restaurant Démo SARL', addressLines: ['1, rue de l’Exemple', 'L-0000 Démoville'], vatNumber: 'LU00000000', extra: {} };
+const SEQ = { RECEIPT: { sequenceId: 'seq-t', prefix: 'T' }, INVOICE: { sequenceId: 'seq-f', prefix: 'F' }, CREDIT_NOTE: { sequenceId: 'seq-g', prefix: 'G' } };
+const REGISTER = 'reg-bar';
+const EMP = { manager: 'emp-demo-manager', service: 'emp-demo-service' };
+const all = () => true;
+const AUTH = {
+  manager: { has: all, constraintsFor: () => ({}) },
+  service: (() => {
+    const g = { 'order.create': {}, 'order.edit': {}, 'order.cancel': { ownOnly: true, withinMinutes: 5 }, 'payment.create': {}, 'invoice.issue': {}, 'invoice.reprint': {}, 'cash.session.open': {}, 'cash.movement.create': { ownOnly: true } };
+    return { has: (k) => k in g, constraintsFor: (k) => (k in g ? g[k] : null) };
+  })(),
+};
+
+// ------------------------------------------------------------------ Zustand
+let st, journal, invoices, ui;
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(16).slice(2) + Date.now().toString(16));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const money = (c) => B.formatMoney(c, 'de');
+function reset() {
+  st = B.createLocationState('loc-demo', TABLES.map((t) => t.id));
+  journal = [];
+  invoices = {};
+  ui = { table: TABLES[0].id, cat: 'food', role: 'manager', training: false, bill: null, paper: null, lastInvoice: null, given: '', tip: '', split: 'ALL', parts: 2 };
+  run({ type: 'cash.open', cashSessionId: uid(), openingFloatCents: 10000 }, { quiet: true });
+}
+function stamp(extra) {
+  return { tenantId: 'tenant-demo', businessDate: today(), registerId: REGISTER, training: ui.training, locale: 'fr', taxRounding: 'PER_RATE', rates: RATES, issuer: ISSUER, sequences: SEQ, tableAfterClose: 'CLEANING', ...extra };
+}
+const LABEL = {
+  'order.open': 'Tisch geöffnet', 'order.addLine': 'Artikel', 'order.removeLine': 'Artikel entfernt', 'order.send': 'An Küche/Bar gesendet', 'order.voidLine': 'Storno',
+  'bill.open': 'Rechnung begonnen', 'bill.cancel': 'Rechnung verworfen', 'bill.provisional': 'Zwischenrechnung', 'payment.add': 'Zahlung', 'bill.issue': 'Beleg ausgestellt',
+  'order.close': 'Tisch geschlossen', 'invoice.credit': 'Gutschrift', 'invoice.duplicate': 'Duplikat', 'cash.open': 'Kasse geöffnet', 'cash.movement': 'Kassenbewegung',
+  'cash.close': 'Kasse abgeschlossen', 'table.setStatus': 'Tischstatus',
+};
+const ERR = {
+  FORBIDDEN: 'Keine Berechtigung für diese Aktion', CASH_SESSION_REQUIRED: 'Keine offene Kassensitzung', CASH_INSUFFICIENT: 'Nicht genug Bargeld in der Kasse',
+  BILL_NOT_COVERED: 'Rechnung ist noch nicht bezahlt', ORDER_NOT_SETTLED: 'Es ist noch ein Betrag offen', ORDER_IN_BILLING: 'Position ist in einer offenen Rechnung',
+  VALIDATION: 'Ungültige Eingabe', TABLE_OCCUPIED: 'Tisch ist belegt', CASH_SESSION_OPEN: 'Kasse ist bereits geöffnet', REASON_REQUIRED: 'Begründung fehlt',
+  ORDER_HAS_SENT_LINES: 'Bereits gesendete Positionen: bitte stornieren', BILL_EXISTS: 'Rechnung besteht schon', LINE_NOT_SENT: 'Position ist noch nicht gesendet',
+};
+function run(command, o = {}) {
+  const env = { eventId: uid(), schemaVersion: 1, issuedAt: new Date().toISOString(), deviceId: 'tablet-demo', actorId: EMP[ui.role], approvedBy: null, command, stamp: stamp(o.stamp) };
+  let r;
+  try { r = B.applyCommand(st, env, { actor: AUTH[ui.role] }); }
+  catch (e) { r = { ok: false, error: { code: 'VALIDATION', details: { message: String(e.message || e) } } }; }
+  if (!r.ok) {
+    journal.unshift({ seq: '–', label: LABEL[command.type] || command.type, bad: r.error.code });
+    toast(`Abgelehnt: ${ERR[r.error.code] || r.error.code}`, true);
+    render();
+    return null;
+  }
+  st = r.state;
+  journal.unshift({ seq: journal.filter((j) => j.seq !== '–').length + 1, label: LABEL[command.type] || command.type, info: o.info || '' });
+  handleEvents(r.events);
+  if (!o.quiet) render();
+  return r;
+}
+function tableNames(ids) { return ids.map((id) => TABLES.find((t) => t.id === id)?.name ?? id); }
+function handleEvents(events) {
+  for (const e of events) {
+    if (e.type === 'invoice.issued') { invoices[e.invoice.invoiceId] = { snapshot: e.invoice, hash: e.hash }; ui.lastInvoice = e.invoice.invoiceId; }
+    if (e.type === 'drawer.kick') toast('Kassenlade öffnet sich');
+  }
+  for (const e of events) {
+    if (e.type !== 'receipt.print') continue;
+    const opts = { locale: 'fr', timeZone: TZ };
+    if ((e.kind === 'INVOICE' || e.kind === 'DUPLICATE') && invoices[e.invoiceId]) {
+      const inv = invoices[e.invoiceId];
+      ui.paper = { title: e.kind === 'DUPLICATE' ? 'Duplikat' : inv.snapshot.type === 'CREDIT_NOTE' ? 'Gutschrift' : 'Beleg', invoiceId: e.invoiceId,
+        doc: B.buildInvoiceReceipt(inv.snapshot, { ...opts, tableNames: tableNames(inv.snapshot.order?.tableIds ?? []), hash: inv.hash, duplicate: e.kind === 'DUPLICATE' ? { copyNo: e.copyNo ?? null } : null }) };
+    } else if (e.kind === 'PROVISIONAL' && e.provisional) {
+      const p = e.provisional;
+      ui.paper = { title: 'Zwischenrechnung', doc: B.buildProvisionalReceipt({ orderNumber: p.orderNumber, tableNames: tableNames(p.tableIds), count: p.count, totalCents: p.totalCents, openCents: p.openCents, lines: p.lines, at: p.at, issuer: ISSUER }, opts) };
+    } else if (e.kind === 'CASH_CLOSING' && e.cashSessionId) {
+      const s = st.register.cashSessions[e.cashSessionId];
+      ui.paper = { title: 'Kassenabschluss', doc: B.buildCashClosing({ registerName: 'Bar', openedAt: s.openedAt, closedAt: s.closedAt, totals: B.cashTotals(s.openingFloatCents, s.movements), countedCents: s.closing.countedCents, differenceCents: s.closing.differenceCents }, opts) };
+    }
+  }
+}
+
+// ------------------------------------------------------------------ Hilfen
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const $ = (id) => document.getElementById(id);
+let toastTimer;
+function toast(text, bad = false) {
+  const t = $('toast'); t.textContent = text; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3200);
+}
+const openOrderOf = (tableId) => Object.values(st.orders).find((o) => o.status === 'OPEN' && o.tableIds.includes(tableId));
+const openBillOf = (orderId) => Object.values(st.register?.bills ?? {}).find((b) => b.orderId === orderId && b.status === 'OPEN');
+const session = () => { const id = st.register?.openSessionByRegister?.[REGISTER]; return id ? st.register.cashSessions[id] : null; };
+const euroToCents = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };
+function countsFor(cents) {
+  const den = [50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1];
+  const out = {}; let rest = cents;
+  for (const d of den) { const n = Math.floor(rest / d); if (n > 0) { out[String(d)] = n; rest -= n * d; } }
+  return out;
+}
+
+// ------------------------------------------------------------------ Darstellung
+function renderTables() {
+  $('tables').innerHTML = TABLES.map((t) => {
+    const ts = st.tables[t.id]; const o = openOrderOf(t.id);
+    const sub = o ? money(B.orderTotals(o).totalCents) : ts.status === 'CLEANING' ? 'reinigen' : t.area;
+    return `<button class="table ${ts.status}" data-table="${esc(t.id)}" aria-pressed="${ui.table === t.id}">${esc(t.name)}<small>${esc(sub)}</small></button>`;
+  }).join('');
+}
+function renderCash() {
+  const s = session();
+  if (!s) {
+    $('cash').innerHTML = `<p>Kasse ist geschlossen. Barzahlungen sind erst nach dem Öffnen möglich.</p><button class="dark" id="cash-open">Kasse öffnen (100,00 € Wechselgeld)</button>`;
+    return;
+  }
+  const t = B.cashTotals(s.openingFloatCents, s.movements);
+  $('cash').innerHTML = `<dl class="kv">
+    <dt>Wechselgeld</dt><dd>${money(t.openingFloatCents)}</dd>
+    <dt>Barverkäufe inkl. Trinkgeld</dt><dd>${money(t.salesCents)}</dd>
+    <dt>Erstattungen</dt><dd>−${money(t.refundsCents)}</dd>
+    <dt>Einlagen / Entnahmen</dt><dd>${money(t.payInCents)} / −${money(t.payOutCents)}</dd>
+    <dt class="strong">Soll in der Lade</dt><dd class="strong">${money(t.expectedCents)}</dd></dl>
+    <div class="two" style="margin-top:12px"><button id="cash-in">Einlage 20 €</button><button id="cash-out">Entnahme 20 €</button></div>
+    <div style="margin-top:12px"><label for="counted">Gezählter Bestand in €</label>
+    <div class="two"><input id="counted" inputmode="decimal" placeholder="${esc((t.expectedCents / 100).toFixed(2).replace('.', ','))}"><button class="dark" id="cash-close">Kasse abschließen</button></div></div>
+    <p class="note">Weicht die Zählung vom Soll ab, wird ein Grund verlangt; die Vorschau trägt „Demo-Zählung“ ein.</p>`;
+}
+function renderOrder() {
+  const t = TABLES.find((x) => x.id === ui.table); const ts = st.tables[ui.table]; const o = openOrderOf(ui.table);
+  if (!o) {
+    $('order').innerHTML = `<h2>Tisch ${esc(t.name)}</h2>${ts.status === 'CLEANING'
+      ? `<p>Der Tisch wurde abgerechnet und muss noch gereinigt werden.</p><button class="dark" id="table-free">Als gereinigt melden</button>`
+      : `<p>Tisch ist frei.</p><div class="two"><div><label for="guests">Gäste</label><input id="guests" type="number" min="1" max="20" value="2"></div><div><label>&nbsp;</label><button class="primary" id="order-open" style="width:100%">Tisch öffnen</button></div></div>`}`;
+    return;
+  }
+  const totals = B.orderTotals(o); const bs = B.orderBillingState(st, o.orderId); const bill = openBillOf(o.orderId);
+  const unsent = o.lines.filter((l) => !l.sentAt && l.quantity > l.voidedQuantity).length;
+  const lines = o.lines.map((l) => {
+    const live = l.quantity - l.voidedQuantity; const gross = totals.lines.find((x) => x.lineId === l.lineId).grossCents;
+    const action = !l.sentAt ? `<button data-remove="${esc(l.lineId)}" aria-label="Entfernen">Entfernen</button>` : live > 0 ? `<button data-void="${esc(l.lineId)}">Storno</button>` : '';
+    return `<li class="${live === 0 ? 'void' : ''}"><span>${live}×</span><span>${esc(l.product.name)} <span class="tag">${l.sentAt ? 'gesendet' : 'neu'}</span></span><b>${money(gross)}</b>${action}</li>`;
+  }).join('');
+  let pay = '';
+  if (bill) {
+    const cov = B.billCoverage(bill);
+    pay = `<div class="bill"><b>Rechnung ${bill.splitPart ? `${bill.splitPart.index} von ${bill.splitPart.of}` : ''}: zu zahlen ${money(cov.payableCents)}</b>
+      <div class="two" style="margin-top:8px"><div><label for="given">Gegeben in €</label><input id="given" inputmode="decimal" value="${esc(ui.given)}" placeholder="${esc((cov.payableCents / 100).toFixed(2).replace('.', ','))}"></div>
+      <div><label for="tip">Trinkgeld in €</label><input id="tip" inputmode="decimal" value="${esc(ui.tip)}" placeholder="0"></div></div>
+      <div class="actions" style="margin-top:8px"><button class="primary" id="pay-cash">Bar kassieren</button><button id="pay-card">Karte (separates Terminal)</button><button id="bill-cancel">Verwerfen</button></div></div>`;
+  } else if (o.lines.length && !bs.fullyBilled) {
+    pay = `<h3>Bezahlen</h3><div class="seg" role="group" aria-label="Teilen"><button data-split="ALL" aria-pressed="${ui.split === 'ALL'}">Alles</button><button data-split="EQUAL" aria-pressed="${ui.split === 'EQUAL'}">Gleichmäßig</button></div>
+      ${ui.split === 'EQUAL' ? `<div style="margin-top:8px;max-width:200px"><label for="parts">Personen</label><input id="parts" type="number" min="2" max="12" value="${ui.parts}"></div>` : ''}
+      <div class="actions" style="margin-top:8px"><button class="primary" id="bill-open">Rechnung erstellen</button><button id="provisional">Zwischenrechnung</button></div>`;
+  }
+  const issued = bs.bills.filter((b) => b.status === 'ISSUED').length;
+  $('order').innerHTML = `<h2>Tisch ${esc(t.name)} · Bestellung ${o.number} · ${o.guestCount ?? '–'} Gäste</h2>
+    ${o.lines.length ? `<ul class="lines">${lines}</ul>` : '<p class="empty">Noch nichts bestellt. Artikel unten antippen.</p>'}
+    <div class="total"><span>Summe</span><span>${money(totals.totalCents)}</span></div>
+    ${issued ? `<p class="note">Bezahlt: ${issued} Beleg(e). Offen: ${money(bs.openCents)}</p>` : ''}
+    <div class="actions"><button class="dark" id="send" ${unsent ? '' : 'disabled'}>An Küche/Bar senden${unsent ? ` (${unsent})` : ''}</button>
+    ${bs.fullyBilled && o.lines.length ? '<button class="primary" id="order-close">Tisch schließen</button>' : ''}</div>${pay}`;
+}
+function renderProducts() {
+  $('cats').innerHTML = CATS.map(([id, name]) => `<button data-cat="${id}" aria-pressed="${ui.cat === id}">${name}</button>`).join('');
+  $('products').innerHTML = PRODUCTS.filter((p) => p.cat === ui.cat).map((p) => `<button data-product="${p.id}"><b>${esc(p.name)}</b><span>${money(p.price)}</span></button>`).join('');
+}
+function renderPaper() {
+  const p = ui.paper;
+  $('paper-title').textContent = p ? `Bondrucker: ${p.title}` : 'Bondrucker';
+  if (p) {
+    const lines = B.layoutLines(p.doc, { codePage: 'CP858', paperWidthMm: 80 });
+    $('paper').innerHTML = `<div class="paper" aria-label="Druckvorschau">${lines.map((l) => {
+      const c = [l.style.bold ? 'b' : '', l.style.size !== 'normal' ? l.style.size : '', l.style.invert ? 'inv' : '', l.style.align !== 'left' ? l.style.align : ''].filter(Boolean).join(' ');
+      return `<div class="${c}">${esc(l.text) || ' '}</div>`;
+    }).join('')}</div>`;
+  }
+  const inv = ui.lastInvoice && invoices[ui.lastInvoice];
+  const credited = inv && st.register?.invoices?.[inv.snapshot.invoiceId]?.credits?.length;
+  $('paper-actions').innerHTML = inv ? `<button id="dup">Duplikat drucken</button>${inv.snapshot.type !== 'CREDIT_NOTE' && !credited ? '<button id="credit">Gutschrift, bar erstatten</button>' : ''}` : '';
+}
+function renderLog() {
+  $('log').innerHTML = journal.slice(0, 60).map((j) => `<li><span class="seq">${esc(j.seq)}</span><span>${esc(j.label)}${j.info ? ` · ${esc(j.info)}` : ''}${j.bad ? ` · <span class="bad">abgelehnt</span> <code>${esc(j.bad)}</code>` : ''}</span></li>`).join('');
+}
+function renderSettings() {
+  $('role-manager').setAttribute('aria-pressed', ui.role === 'manager'); $('role-service').setAttribute('aria-pressed', ui.role === 'service');
+  $('train-off').setAttribute('aria-pressed', !ui.training); $('train-on').setAttribute('aria-pressed', ui.training);
+}
+function render() { renderTables(); renderCash(); renderOrder(); renderProducts(); renderPaper(); renderLog(); renderSettings(); }
+
+function renderProgress() {
+  $('stand').textContent = STAND;
+  const done = MODULES.filter((m) => m[2] === 'done').length;
+  $('p-title').textContent = `Phase 3 läuft: ${done - 8} von 12 Modulen fertig`;
+  $('p-sub').textContent = 'Phasen 0 bis 2 sind abgeschlossen und freigegeben. In Phase 3 entstehen Rechnungen, Bargeld, Zahlungen und Tagesabschluss. Die Kasse in dieser Vorschau wächst mit jedem Modul.';
+  $('p-big').innerHTML = `<div><b>3 / 10</b>Phasen fertig</div><div><b>${TESTS.total}</b>automatische Tests bestanden</div><div><b>${TESTS.ci}</b>Prüfungen auf GitHub</div>`;
+  $('phases').innerHTML = PHASES.map(([n, name, f]) => `<div class="phase"><span>Phase ${n}<br><span class="note">${esc(name)}</span></span><div class="bar" aria-label="${Math.round(f * 100)} %"><i class="${f > 0 && f < 1 ? 'part' : ''}" style="width:${Math.round(f * 100)}%"></i></div><span>${Math.round(f * 100)} %</span></div>`).join('');
+  const label = { done: 'fertig', now: 'in Arbeit', next: 'geplant' };
+  $('modules').tBodies[0].innerHTML = MODULES.map(([id, what, s, demo]) => `<tr><td><b>${esc(id)}</b></td><td>${esc(what)}</td><td><span class="st ${s}">${label[s]}</span></td><td class="try">${esc(demo)}</td></tr>`).join('');
+}
+
+// ------------------------------------------------------------------ Aktionen
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('button'); if (!el) return;
+  const o = openOrderOf(ui.table);
+  if (el.dataset.table) { ui.table = el.dataset.table; ui.given = ''; ui.tip = ''; render(); return; }
+  if (el.dataset.cat) { ui.cat = el.dataset.cat; renderProducts(); return; }
+  if (el.dataset.split) { ui.split = el.dataset.split; renderOrder(); return; }
+  if (el.dataset.product) {
+    const p = PRODUCTS.find((x) => x.id === el.dataset.product);
+    if (!o) { toast('Bitte zuerst den Tisch öffnen', true); return; }
+    run({ type: 'order.addLine', orderId: o.orderId, line: { lineId: uid(), product: { productId: p.id, variantId: null, sku: p.id.toUpperCase(), name: p.name, kitchenName: p.kitchen, taxClassId: p.tax, stationId: null, allergenKeys: [], unitPriceCents: p.price, priceListId: null, openItem: false, manualPrice: false }, quantity: 1, modifiers: [], note: null, kitchenNote: null, seat: null, courseId: null, hold: false, components: null } }, { info: p.name });
+    return;
+  }
+  if (el.dataset.remove) { run({ type: 'order.removeLine', orderId: o.orderId, lineId: el.dataset.remove }); return; }
+  if (el.dataset.void) { run({ type: 'order.voidLine', orderId: o.orderId, lineId: el.dataset.void, quantity: 1, reason: 'Demo: Gast hat abbestellt' }); return; }
+  switch (el.id) {
+    case 'order-open': run({ type: 'order.open', orderId: uid(), serviceType: 'TABLE', tableIds: [ui.table], guestCount: Math.max(1, Number($('guests').value) || 2), customerName: null, pickupAt: null }); break;
+    case 'table-free': run({ type: 'table.setStatus', tableId: ui.table, status: 'FREE' }); break;
+    case 'send': run({ type: 'order.send', orderId: o.orderId, sendId: uid(), lineIds: null }); break;
+    case 'provisional': run({ type: 'bill.provisional', orderId: o.orderId }); break;
+    case 'bill-open': {
+      const billId = uid();
+      let split = { kind: 'ALL' };
+      if (ui.split === 'EQUAL') {
+        ui.parts = Math.min(12, Math.max(2, Number($('parts')?.value) || 2));
+        const issued = B.orderBillingState(st, o.orderId).bills.filter((b) => b.status === 'ISSUED' && b.splitPart).length;
+        split = { kind: 'EQUAL', index: issued + 1, of: ui.parts };
+      }
+      run({ type: 'bill.open', orderId: o.orderId, billId, split });
+      break;
+    }
+    case 'bill-cancel': run({ type: 'bill.cancel', billId: openBillOf(o.orderId).billId, reason: 'Demo: verworfen' }); break;
+    case 'pay-cash': case 'pay-card': {
+      const bill = openBillOf(o.orderId); const payable = B.billCoverage(bill).payableCents;
+      const tip = euroToCents($('tip').value || '0'); const given = $('given').value ? euroToCents($('given').value) : payable + (tip ?? 0);
+      if (tip === null || given === null) { toast('Bitte Beträge wie 25,50 eingeben', true); return; }
+      const cash = el.id === 'pay-cash';
+      const r = run({ type: 'payment.add', billId: bill.billId, paymentId: uid(), method: cash ? 'CASH' : 'CARD_MANUAL', amountCents: cash ? 0 : payable, givenCents: cash ? given : null, tipCents: tip, reference: cash ? null : 'Demo-Terminal' }, { info: cash ? `gegeben ${money(given)}` : 'Karte' });
+      if (!r) return;
+      const p = r.state.register.bills[bill.billId].payments.at(-1);
+      if (p.changeCents > 0) toast(`Rückgeld: ${money(p.changeCents)}`);
+      ui.given = ''; ui.tip = '';
+      run({ type: 'bill.issue', billId: bill.billId, invoiceId: uid(), customer: null });
+      break;
+    }
+    case 'order-close': run({ type: 'order.close', orderId: o.orderId }); break;
+    case 'dup': run({ type: 'invoice.duplicate', invoiceId: ui.lastInvoice }); break;
+    case 'credit': {
+      const inv = invoices[ui.lastInvoice];
+      const prev = (st.register.invoices[inv.snapshot.invoiceId]?.credits ?? []).map((id) => invoices[id].snapshot);
+      run({ type: 'invoice.credit', originalInvoiceId: inv.snapshot.invoiceId, invoiceId: uid(), selection: { kind: 'FULL' }, reason: 'Demo: Reklamation', refund: { paymentId: uid(), method: 'CASH' } }, { stamp: { original: inv.snapshot, previousCredits: prev } });
+      break;
+    }
+    case 'cash-open': run({ type: 'cash.open', cashSessionId: uid(), openingFloatCents: 10000 }); break;
+    case 'cash-in': run({ type: 'cash.movement', movementId: uid(), movementType: 'PAY_IN', amountCents: 2000, reason: 'Demo: Wechselgeld nachgelegt' }); break;
+    case 'cash-out': run({ type: 'cash.movement', movementId: uid(), movementType: 'PAY_OUT', amountCents: 2000, reason: 'Demo: Einkauf Brot' }); break;
+    case 'cash-close': {
+      const s = session(); const exp = B.cashTotals(s.openingFloatCents, s.movements).expectedCents;
+      const counted = $('counted').value ? euroToCents($('counted').value) : exp;
+      if (counted === null) { toast('Bitte einen Betrag wie 120,00 eingeben', true); return; }
+      run({ type: 'cash.close', cashSessionId: s.cashSessionId, counts: countsFor(counted), reason: counted === exp ? null : 'Demo-Zählung' });
+      break;
+    }
+    case 'role-manager': ui.role = 'manager'; render(); break;
+    case 'role-service': ui.role = 'service'; render(); break;
+    case 'train-off': ui.training = false; render(); break;
+    case 'train-on': ui.training = true; render(); break;
+    case 'reset': reset(); render(); toast('Vorschau zurückgesetzt'); break;
+  }
+});
+document.addEventListener('input', (ev) => { if (ev.target.id === 'given') ui.given = ev.target.value; if (ev.target.id === 'tip') ui.tip = ev.target.value; });
+
+function route() {
+  const v = location.hash === '#fortschritt' ? 'fortschritt' : 'kasse';
+  $('view-kasse').hidden = v !== 'kasse'; $('view-fortschritt').hidden = v !== 'fortschritt';
+  $('nav-kasse').setAttribute('aria-current', v === 'kasse' ? 'page' : 'false');
+  $('nav-fortschritt').setAttribute('aria-current', v === 'fortschritt' ? 'page' : 'false');
+}
+addEventListener('hashchange', route);
+
+// Start in einem realistischen Zustand: Tisch 4 mit Bestellung, Tisch 2 belegt
+reset();
+const seedOrder = (table, guests, items, send) => {
+  ui.table = table;
+  run({ type: 'order.open', orderId: uid(), serviceType: 'TABLE', tableIds: [table], guestCount: guests, customerName: null, pickupAt: null }, { quiet: true });
+  const o = openOrderOf(table);
+  for (const id of items) {
+    const p = PRODUCTS.find((x) => x.id === id);
+    run({ type: 'order.addLine', orderId: o.orderId, line: { lineId: uid(), product: { productId: p.id, variantId: null, sku: p.id.toUpperCase(), name: p.name, kitchenName: p.kitchen, taxClassId: p.tax, stationId: null, allergenKeys: [], unitPriceCents: p.price, priceListId: null, openItem: false, manualPrice: false }, quantity: 1, modifiers: [], note: null, kitchenNote: null, seat: null, courseId: null, hold: false, components: null } }, { quiet: true, info: p.name });
+  }
+  if (send) run({ type: 'order.send', orderId: o.orderId, sendId: uid(), lineIds: null }, { quiet: true });
+};
+seedOrder('tab-2', 3, ['p-salad', 'p-fish', 'p-wine', 'p-water'], true);
+seedOrder('tab-4', 2, ['p-burger', 'p-burger', 'p-beer', 'p-beer'], true);
+renderProgress();
+route();
+render();
+}
+</script>
+</body>
+</html>
