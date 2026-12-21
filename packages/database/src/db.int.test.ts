@@ -522,6 +522,37 @@ describe('[TST-061] [VOU-017] [DB-009] Gutscheine', () => {
   });
 });
 
+describe('[TST-062] [DEP-008] [DB-009] Anzahlungen', () => {
+  const dId = '01900000-0000-7000-8000-000000000d21';
+  const entry = (o: Record<string, unknown>) => withTenant(db.app, A.tenantId, (tx) => tx.depositEntry.create({ data: { tenantId: A.tenantId, depositId: dId, at: new Date(), ...o } as never }));
+  it('[DEP-008] Vorzeichen, Zahlungsart und Referenz geprüft; kein negatives Guthaben; Buchungen unveränderlich', async () => {
+    const mk = (o: Record<string, unknown>) => withTenant(db.app, A.tenantId, (tx) => tx.deposit.create({ data: { tenantId: A.tenantId, requiredCents: 1_000, guestName: 'Gast', createKey: crypto.randomUUID(), ...o } as never }));
+    await expect(mk({ reference: 'AZ-1111-1111' })).rejects.toThrow(/deposits_reference/); // 1 nicht im Alphabet
+    await expect(mk({ reference: 'AZ-2222-2223', requiredCents: 0 })).rejects.toThrow(/deposits_required/);
+    await mk({ id: dId, reference: 'AZ-2222-2224' });
+    await expect(mk({ reference: 'AZ-2222-2224' })).rejects.toThrow(); // Referenz eindeutig
+    await expect(entry({ type: 'RECEIVE', amountCents: 1_000, idempotencyKey: 'r0' })).rejects.toThrow(/deposit_entries_method/); // ohne Zahlungsart
+    await expect(entry({ type: 'REFUND', amountCents: 100, method: 'TRANSFER', idempotencyKey: 'f0' })).rejects.toThrow(/deposit_entries_sign/);
+    await entry({ type: 'RECEIVE', amountCents: 1_000, method: 'TRANSFER', idempotencyKey: 'r1' });
+    await expect(entry({ type: 'APPLY', amountCents: -100, idempotencyKey: 'a0' })).rejects.toThrow(/deposit_entries_payment/);
+    await expect(entry({ type: 'APPLY', amountCents: -1_001, paymentId: crypto.randomUUID(), idempotencyKey: 'a1' })).rejects.toThrow(/negative/);
+    await entry({ type: 'APPLY', amountCents: -600, paymentId: crypto.randomUUID(), idempotencyKey: 'a2' });
+    await expect(entry({ type: 'APPLY', amountCents: -100, paymentId: crypto.randomUUID(), idempotencyKey: 'a2' })).rejects.toThrow(); // Schlüssel einmalig
+    const q = (sql: string) => withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(sql));
+    await expect(q(`UPDATE deposit_entries SET "amountCents" = -1 WHERE "idempotencyKey" = 'a2'`)).rejects.toThrow(/permission denied|immutable/);
+    await expect(q(`DELETE FROM deposit_entries`)).rejects.toThrow(/permission denied/);
+    await expect(q(`DELETE FROM deposits`)).rejects.toThrow(/permission denied/);
+    await expect(q(`UPDATE deposits SET "requiredCents" = 1`)).rejects.toThrow(/permission denied/);
+    expect(await q(`UPDATE deposits SET "guestName" = 'Erika Beispiel' WHERE id = '${dId}'`)).toBe(1);
+  });
+
+  it('[SEC-024] Fremder Mandant sieht keine Anzahlungen; Bericht nur lesend', async () => {
+    expect(await withTenant(db.app, B.tenantId, (tx) => tx.deposit.count())).toBe(0);
+    expect(await withTenant(db.app, B.tenantId, (tx) => tx.depositEntry.count())).toBe(0);
+    await expect(db.report.$executeRawUnsafe(`DELETE FROM deposit_entries`)).rejects.toThrow(/permission denied/);
+  });
+});
+
 describe('[TST-008] [DB-010] Migrationen', () => {
   function tempConfig(migrations: string[], extra?: { name: string; sql: string }): string {
     const dir = mkdtempSync(join(tmpdir(), 'boho-mig-'));

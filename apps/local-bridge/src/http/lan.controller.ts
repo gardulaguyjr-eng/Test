@@ -4,7 +4,8 @@ import type { z } from 'zod';
 import { type BridgeCore } from '../core/bridge.js';
 import type { CardCoordinator } from '../core/card.js';
 import { BridgeError } from '../core/errors.js';
-import { commandBody, deviceTokenBody, idParams, pairBody, pinBody, soldOutBody, testPageBody, voucherRedeemBody } from './schemas.js';
+import { commandBody, deviceTokenBody, idParams, pairBody, pinBody, soldOutBody, testPageBody, voucherRedeemBody, depositApplyBody, depositLookupBody } from './schemas.js';
+import type { DepositCoordinator } from '../core/deposit.js';
 import type { VoucherCoordinator } from '../core/voucher.js';
 
 export const BRIDGE = Symbol('BRIDGE');
@@ -12,6 +13,7 @@ export const PAIRING = Symbol('PAIRING');
 export const OPS = Symbol('OPS');
 export const CARD = Symbol('CARD');
 export const VOUCHER = Symbol('VOUCHER');
+export const DEPOSIT = Symbol('DEPOSIT');
 /** Betrieb (Modul 2.11): Selbstprüfung und Metriken */
 export interface OpsHandler {
   ready(): boolean;
@@ -49,6 +51,7 @@ export class LanController {
     @Inject(OPS) private readonly ops: OpsHandler | null,
     @Inject(CARD) private readonly card: CardCoordinator | null,
     @Inject(VOUCHER) private readonly voucher: VoucherCoordinator | null,
+    @Inject(DEPOSIT) private readonly deposit: DepositCoordinator | null,
   ) {}
 
   /**
@@ -159,6 +162,28 @@ export class LanController {
     const b = parse(voucherRedeemBody, body);
     if (!this.voucher) throw new BridgeError(503, 'VOUCHER_OFFLINE');
     return this.voucher.redeem(session, b);
+  }
+
+  /** Anzahlung nachschlagen (Modul 3.7): Name und Guthaben zur Bestätigung */
+  @Post('payments/deposit/lookup')
+  @HttpCode(200)
+  async lookupDeposit(@Req() req: Request, @Body() body: unknown) {
+    const deviceId = this.bridge.authenticateDevice(bearer(req));
+    const session = this.bridge.authenticateSession(deviceId, sessionHeader(req));
+    const b = parse(depositLookupBody, body);
+    if (!this.deposit) throw new BridgeError(503, 'DEPOSIT_OFFLINE');
+    return this.deposit.lookup(session, b.reference);
+  }
+
+  /** Anzahlung als Zahlung verrechnen (Modul 3.7, DEC-064: nur online) */
+  @Post('payments/deposit')
+  @HttpCode(200)
+  async applyDeposit(@Req() req: Request, @Body() body: unknown) {
+    const deviceId = this.bridge.authenticateDevice(bearer(req));
+    const session = this.bridge.authenticateSession(deviceId, sessionHeader(req));
+    const b = parse(depositApplyBody, body);
+    if (!this.deposit) throw new BridgeError(503, 'DEPOSIT_OFFLINE');
+    return this.deposit.apply(session, b);
   }
 
   /** Beleg aus dem Archiv der Bridge (INV-009); Rechte und Tagesgrenze prüft die Bridge */

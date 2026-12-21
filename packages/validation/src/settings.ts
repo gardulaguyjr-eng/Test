@@ -44,6 +44,8 @@ export const SETTING_DEFINITIONS = {
     schema: z.strictObject({ minCents: z.int().min(100).max(1_000_000), maxCents: z.int().min(100).max(10_000_000) }).refine((v) => v.minCents <= v.maxCents),
     default: { minCents: 1_000, maxCents: 50_000 },
   },
+  /** Anzahlungen (DEP-013, DEC-065): Besteuerung über die Endrechnung; eine Vorab-Besteuerung ist noch nicht umgesetzt (K-79) */
+  'deposit.taxTreatment': { scope: 'tenant', schema: z.enum(['ON_FINAL_INVOICE']), default: 'ON_FINAL_INVOICE' },
 } as const satisfies Record<string, { scope: 'tenant' | 'location'; schema: z.ZodType; default: unknown }>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;

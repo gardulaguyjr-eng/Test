@@ -23,7 +23,7 @@ export function emptyRegister(): RegisterState {
 }
 
 const REGISTER_TYPES: ReadonlySet<string> = new Set<RegisterCommand['type']>([
-  'bill.open', 'bill.cancel', 'bill.provisional', 'bill.issue', 'payment.add', 'payment.void', 'payment.card.start', 'payment.card.status', 'payment.voucher', 'payment.voucher.reversed', 'voucher.issued', 'order.close',
+  'bill.open', 'bill.cancel', 'bill.provisional', 'bill.issue', 'payment.add', 'payment.void', 'payment.card.start', 'payment.card.status', 'payment.voucher', 'payment.voucher.reversed', 'voucher.issued', 'payment.deposit', 'payment.deposit.reversed', 'order.close',
   'invoice.credit', 'invoice.duplicate', 'cash.open', 'cash.movement', 'cash.close',
 ]);
 export const isRegisterCommand = (c: Command): c is RegisterCommand => REGISTER_TYPES.has(c.type);
@@ -48,7 +48,7 @@ const reasonRequired = (r: string | null | undefined) => {
 };
 
 /** Befehle, die nur die Bridge selbst erzeugt; von Geräten abgelehnt (PAY-005) */
-export const SYSTEM_COMMAND_TYPES: ReadonlySet<string> = new Set<RegisterCommand['type']>(['payment.card.status', 'payment.voucher', 'payment.voucher.reversed', 'voucher.issued']);
+export const SYSTEM_COMMAND_TYPES: ReadonlySet<string> = new Set<RegisterCommand['type']>(['payment.card.status', 'payment.voucher', 'payment.voucher.reversed', 'voucher.issued', 'payment.deposit', 'payment.deposit.reversed']);
 
 /** Noch nicht abgeschlossene Kartenerstattungen einer Zahlung (reservieren ihren Betrag) */
 export function pendingCardRefundCents(reg: RegisterState, paymentId: string): number {
@@ -73,6 +73,13 @@ export function voucherWork(state: LocationState): { paymentId: string; voucherI
 }
 
 /** Verkaufte Gutscheine, die die Bridge noch in der Cloud ausgeben und drucken muss */
+/** Stornierte Anzahlungszahlungen, deren Rückbuchung in der Cloud noch aussteht (Modul 3.7) */
+export function depositWork(state: LocationState): { paymentId: string; depositId: string }[] {
+  const out: { paymentId: string; depositId: string }[] = [];
+  for (const b of Object.values(state.register?.bills ?? {})) for (const p of b.payments) if (p.method === 'DEPOSIT' && p.depositReversal === 'PENDING' && p.depositId) out.push({ paymentId: p.paymentId, depositId: p.depositId });
+  return out;
+}
+
 export function voucherSaleWork(state: LocationState): VoucherSale[] {
   return Object.values(state.register?.voucherSales ?? {}).filter((v) => v.status === 'PENDING');
 }
@@ -358,6 +365,34 @@ export function handleRegister(s: LocationState, env: CommandEnvelope, ctx: Appl
       h.audit({ action: 'payment.voucher.reversed', resourceType: 'payment', resourceId: p.paymentId, before: { reversal: 'PENDING' }, after: { reversal: 'DONE', voucherId: p.voucherId, amountCents: p.amountCents }, reason: null });
       return;
     }
+    case 'payment.deposit': {
+      requirePermission(ctx, 'payment.create');
+      const st = stamp();
+      const f = st.deposit ?? reject('STAMP_MISSING', { field: 'deposit' });
+      if (st.training) reject('PAYMENT_NOT_ALLOWED', { training: true });
+      const b = openBill(c.billId);
+      if (findPayment(c.paymentId)) reject('PAYMENT_EXISTS', { paymentId: c.paymentId });
+      if (f.amountCents !== c.amountCents) reject('VALIDATION', { field: 'amountCents' });
+      // Anzahlung nicht in einen Gutschein umwandeln (sonst Erstattungs- und Verfallsregeln umgangen)
+      if (voucherLineIds(h.order(b.orderId)).size > 0) reject('PAYMENT_NOT_ALLOWED', { method: 'DEPOSIT', reason: 'voucher_sale' });
+      // höchstens der offene Betrag; kein Rückgeld, kein Trinkgeld aus der Anzahlung (Rest bleibt Guthaben)
+      assertPaymentAmount(billCoverage(b).payableCents, c.amountCents, 0);
+      const p: Payment = {
+        paymentId: c.paymentId, billId: b.billId, method: 'DEPOSIT', status: 'SUCCEEDED', amountCents: c.amountCents, tipCents: 0, refundedCents: 0,
+        givenCents: null, changeCents: 0, reference: f.reference, cashSessionId: null, at, by: env.actorId, depositId: f.depositId, depositReversal: null,
+      };
+      b.payments.push(p);
+      h.audit({ action: 'payment.deposit', resourceType: 'payment', resourceId: p.paymentId, before: null, after: { depositId: f.depositId, reference: f.reference, amountCents: c.amountCents, balanceAfterCents: f.balanceAfterCents }, reason: null });
+      billChanged(b);
+      return;
+    }
+    case 'payment.deposit.reversed': {
+      const { p } = findPayment(c.paymentId) ?? reject('PAYMENT_NOT_FOUND', { paymentId: c.paymentId });
+      if (p.method !== 'DEPOSIT' || p.depositReversal !== 'PENDING') reject('PAYMENT_NOT_ALLOWED', { method: p.method, reversal: p.depositReversal ?? null });
+      p.depositReversal = 'DONE';
+      h.audit({ action: 'payment.deposit.reversed', resourceType: 'payment', resourceId: p.paymentId, before: { reversal: 'PENDING' }, after: { reversal: 'DONE', depositId: p.depositId, amountCents: p.amountCents }, reason: null });
+      return;
+    }
     case 'payment.void': {
       const found = findPayment(c.paymentId) ?? reject('PAYMENT_NOT_FOUND', { paymentId: c.paymentId });
       const { b, p } = found;
@@ -381,6 +416,11 @@ export function handleRegister(s: LocationState, env: CommandEnvelope, ctx: Appl
         // Betrag geht in der Cloud auf den Gutschein zurück (eigene Buchung, VOU-017)
         p.voucherReversal = 'PENDING';
         events.push({ type: 'voucher.reverse', paymentId: p.paymentId, voucherId: p.voucherId });
+      }
+      if (p.method === 'DEPOSIT' && p.depositId) {
+        // Betrag geht in der Cloud auf die Anzahlung zurück (eigene Buchung, DEP-008)
+        p.depositReversal = 'PENDING';
+        events.push({ type: 'deposit.reverse', paymentId: p.paymentId, depositId: p.depositId });
       }
       // Rücknahme vor Ausstellung des Belegs: die Zahlung zählt nicht mehr (kein Statusübergang des Anbieters)
       p.status = 'CANCELLED';

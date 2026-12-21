@@ -205,6 +205,13 @@ export const financeStampSchema = z.strictObject({
     .optional(),
   voucher: z
     .strictObject({ voucherId: uuidSchema, codeLast4: z.string().regex(/^[A-Z0-9]{4}$/), amountCents: z.int().min(1).max(10_000_000), balanceAfterCents: z.int().min(0).max(100_000_000) })
+    .optional(),  deposit: z
+    .strictObject({
+      depositId: uuidSchema,
+      reference: z.string().regex(/^AZ-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/),
+      amountCents: z.int().min(1).max(10_000_000),
+      balanceAfterCents: z.int().min(0).max(100_000_000),
+    })
     .optional(),
 });
 export const commandSchema = z.discriminatedUnion('type', [
@@ -262,6 +269,8 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('payment.voucher'), billId: uuidSchema, paymentId: uuidSchema, amountCents: nonNegCents }),
   z.strictObject({ type: z.literal('payment.voucher.reversed'), paymentId: uuidSchema }),
   z.strictObject({ type: z.literal('voucher.issued'), saleKey: z.string().min(10).max(120) }),
+  z.strictObject({ type: z.literal('payment.deposit'), billId: uuidSchema, paymentId: uuidSchema, amountCents: nonNegCents }),
+  z.strictObject({ type: z.literal('payment.deposit.reversed'), paymentId: uuidSchema }),
   z.strictObject({ type: z.literal('order.close'), ...order }),
   z.strictObject({
     type: z.literal('invoice.credit'),

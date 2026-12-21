@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_LOCKOUT_POLICY, getDummyHash, isLocked, randomToken, registerFailure, verifyDeviceAssertion, verifySecret } from '@boho/auth';
-import { businessDate, createLocationState, ORDER_SCHEMA_VERSION, SYSTEM_COMMAND_TYPES, type ApplyContext, type CardStatusFact, type CommandEnvelope, type DomainEvent, type LocationState, type VoucherRedemptionFact } from '@boho/domain';
+import { businessDate, createLocationState, ORDER_SCHEMA_VERSION, SYSTEM_COMMAND_TYPES, type ApplyContext, type CardStatusFact, type CommandEnvelope, type DomainEvent, type LocationState, type VoucherRedemptionFact, type DepositApplicationFact } from '@boho/domain';
 import { Journal, parseEnvelope, type ContextResolver, type JournalEntry } from '@boho/offline-sync';
 import { PermissionSet, type PermissionKey } from '@boho/permissions';
 import type { Locale } from '@boho/translations';
@@ -431,6 +431,18 @@ export class BridgeCore {
    */
   submitVoucherPayment(session: EmployeeSession, cmd: { billId: string; paymentId: string; amountCents: number }, fact: VoucherRedemptionFact): CommandResult {
     return this.submitSystem(session.employeeId, session.deviceId, { type: 'payment.voucher', ...cmd }, { voucher: fact });
+  }
+
+  /** Anzahlungsverrechnung ins Journal (Modul 3.7), nachdem die Cloud sie gebucht hat */
+  submitDepositPayment(session: EmployeeSession, cmd: { billId: string; paymentId: string; amountCents: number }, fact: DepositApplicationFact): CommandResult {
+    return this.submitSystem(session.employeeId, session.deviceId, { type: 'payment.deposit', ...cmd }, { deposit: fact });
+  }
+
+  /** Rückbuchung einer stornierten Anzahlungsverrechnung in der Cloud bestätigt (Modul 3.7) */
+  submitDepositReversed(paymentId: string): CommandResult {
+    const payment = Object.values(this.journal.state.register?.bills ?? {}).flatMap((b) => b.payments).find((p) => p.paymentId === paymentId);
+    if (!payment) return { status: 'rejected', eventId: null, duplicate: false, error: { code: 'PAYMENT_NOT_FOUND' } };
+    return this.submitSystem(payment.by, this.opts.deviceId ?? LOCAL_BRIDGE_DEVICE_ID, { type: 'payment.deposit.reversed', paymentId }, {});
   }
 
   /** Rückbuchung in der Cloud bestätigt (Modul 3.6b) */

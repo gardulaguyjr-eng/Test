@@ -88,7 +88,16 @@
     "VOUCHER_IDEMPOTENCY_MISMATCH": "Dieser Schlüssel wurde bereits für einen anderen Vorgang verwendet.",
     "VOUCHER_REDEMPTION_NOT_FOUND": "Einlösung des Gutscheins nicht gefunden.",
     "CATALOG_VOUCHER_INVALID": "Ein Gutscheinartikel muss ein einfacher oder offener Artikel ohne Varianten und Optionen sein.",
-    "VOUCHER_CODE_UNAVAILABLE": "Es konnte kein Gutscheincode erzeugt werden. Bitte erneut versuchen."
+    "VOUCHER_CODE_UNAVAILABLE": "Es konnte kein Gutscheincode erzeugt werden. Bitte erneut versuchen.",
+    "DEPOSIT_NOT_FOUND": "Anzahlung nicht gefunden.",
+    "DEPOSIT_CANCELLED": "Die Anzahlung ist storniert.",
+    "DEPOSIT_NOT_PAID": "Die Anzahlung ist noch nicht eingegangen.",
+    "DEPOSIT_INSUFFICIENT": "Das Guthaben der Anzahlung reicht nicht aus.",
+    "DEPOSIT_AMOUNT_INVALID": "Ungültiger Betrag für die Anzahlung.",
+    "DEPOSIT_USED": "Die Anzahlung wurde bereits verwendet.",
+    "DEPOSIT_IDEMPOTENCY_MISMATCH": "Diese Anfrage wurde bereits mit anderen Angaben gesendet.",
+    "DEPOSIT_APPLICATION_NOT_FOUND": "Verrechnung der Anzahlung nicht gefunden.",
+    "DEPOSIT_REFERENCE_UNAVAILABLE": "Es konnte keine Zahlungsreferenz erzeugt werden. Bitte erneut versuchen."
   },
   "roles": {
     "title": "Rollen",

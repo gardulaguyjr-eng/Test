@@ -34,6 +34,9 @@ export interface Payment {
   /** nur Gutschein (Modul 3.6b): Gutschein und Stand der Rückbuchung nach Storno vor Ausstellung */
   voucherId?: string | null;
   voucherReversal?: 'PENDING' | 'DONE' | null;
+  /** nur Anzahlung (Modul 3.7): Anzahlung und Stand der Rückbuchung nach Storno vor Ausstellung */
+  depositId?: string | null;
+  depositReversal?: 'PENDING' | 'DONE' | null;
 }
 
 /**
@@ -168,6 +171,15 @@ export interface FinanceStamp {
   voucher?: VoucherRedemptionFact;
   /** Gutschein in der Cloud ausgegeben, nur von der Bridge (Modul 3.6b) */
   voucherIssue?: { voucherId: string; codeLast4: string; validUntil: string };
+  /** Verrechnung einer Anzahlung in der Cloud bestätigt, nur von der Bridge (DEP-005, DEC-064) */
+  deposit?: DepositApplicationFact;
+}
+
+export interface DepositApplicationFact {
+  depositId: string;
+  reference: string;
+  amountCents: number;
+  balanceAfterCents: number;
 }
 
 export interface VoucherRedemptionFact {
@@ -214,6 +226,8 @@ export type RegisterCommand =
   | { type: 'payment.voucher'; billId: string; paymentId: string; amountCents: number }
   /** Rückbuchung einer stornierten Gutscheinzahlung in der Cloud bestätigt; nur von der Bridge */
   | { type: 'payment.voucher.reversed'; paymentId: string }
+  | { type: 'payment.deposit'; billId: string; paymentId: string; amountCents: number }
+  | { type: 'payment.deposit.reversed'; paymentId: string }
   /** Gutschein aus einem Verkauf in der Cloud ausgegeben; nur von der Bridge (Modul 3.6b) */
   | { type: 'voucher.issued'; saleKey: string }
   | { type: 'order.close'; orderId: string }
@@ -245,6 +259,7 @@ export type RegisterEvent =
   | { type: 'card.changed'; kind: 'PAYMENT' | 'REFUND'; paymentId: string; status: PaymentStatus }
   /** Gutscheinzahlung storniert: die Bridge bucht den Betrag in der Cloud zurück (Modul 3.6b) */
   | { type: 'voucher.reverse'; paymentId: string; voucherId: string }
+  | { type: 'deposit.reverse'; paymentId: string; depositId: string }
   /** Gutschein verkauft: die Bridge lässt ihn in der Cloud ausgeben und druckt ihn (Modul 3.6b) */
   | { type: 'voucher.sale'; saleKey: string };
 

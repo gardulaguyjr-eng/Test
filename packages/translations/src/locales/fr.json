@@ -88,7 +88,16 @@
     "VOUCHER_IDEMPOTENCY_MISMATCH": "Cette clé a déjà été utilisée pour une autre opération.",
     "VOUCHER_REDEMPTION_NOT_FOUND": "Utilisation du bon introuvable.",
     "CATALOG_VOUCHER_INVALID": "Un article bon d'achat doit être un article simple ou ouvert, sans variantes ni options.",
-    "VOUCHER_CODE_UNAVAILABLE": "Aucun code de bon n'a pu être généré. Veuillez réessayer."
+    "VOUCHER_CODE_UNAVAILABLE": "Aucun code de bon n'a pu être généré. Veuillez réessayer.",
+    "DEPOSIT_NOT_FOUND": "Acompte introuvable.",
+    "DEPOSIT_CANCELLED": "L'acompte a été annulé.",
+    "DEPOSIT_NOT_PAID": "L'acompte n'a pas encore été reçu.",
+    "DEPOSIT_INSUFFICIENT": "Le solde de l'acompte est insuffisant.",
+    "DEPOSIT_AMOUNT_INVALID": "Montant d'acompte invalide.",
+    "DEPOSIT_USED": "L'acompte a déjà été utilisé.",
+    "DEPOSIT_IDEMPOTENCY_MISMATCH": "Cette demande a déjà été envoyée avec d'autres données.",
+    "DEPOSIT_APPLICATION_NOT_FOUND": "Imputation de l'acompte introuvable.",
+    "DEPOSIT_REFERENCE_UNAVAILABLE": "Aucune référence de paiement n'a pu être générée. Veuillez réessayer."
   },
   "roles": {
     "title": "Rôles",

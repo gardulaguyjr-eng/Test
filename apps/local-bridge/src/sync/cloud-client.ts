@@ -6,7 +6,7 @@ import {
   masterDataPullResponseSchema,
   pairDeviceResponseSchema,
   syncPushResponseSchema,
-  syncVoucherRedemptionSchema, syncVoucherSaleSchema,
+  syncVoucherRedemptionSchema, syncVoucherSaleSchema, syncDepositApplicationSchema, syncDepositLookupSchema,
   type MasterDataSnapshot,
 } from '@boho/validation';
 import type { z } from 'zod';
@@ -55,6 +55,15 @@ export interface CardCloudApi {
 export type VoucherRedemption = z.infer<typeof syncVoucherRedemptionSchema>;
 export type VoucherIssued = z.infer<typeof syncVoucherSaleSchema>;
 /** Gutscheine über die Cloud (Modul 3.6b, DEC-064: nur online) */
+export type DepositApplication = z.infer<typeof syncDepositApplicationSchema>;
+export type DepositLookup = z.infer<typeof syncDepositLookupSchema>;
+
+export interface DepositCloudApi {
+  depositLookup(reference: string): Promise<DepositLookup>;
+  depositApply(body: { paymentId: string; billId: string; employeeId: string; reference: string; amountCents: number }): Promise<DepositApplication>;
+  depositReverse(paymentId: string): Promise<DepositApplication>;
+}
+
 export interface VoucherCloudApi {
   voucherRedeem(body: { paymentId: string; billId: string; employeeId: string; code: string; amountCents: number }): Promise<VoucherRedemption>;
   voucherRedemption(paymentId: string): Promise<VoucherRedemption>;
@@ -88,7 +97,7 @@ export interface CloudClientOptions {
  * Gerätebehauptung an (AUTH-011) und hält das kurzlebige Gerätetoken nur im Speicher.
  * Antworten werden gegen dieselben Schemas geprüft wie in der API.
  */
-export class CloudClient implements CloudApi, CardCloudApi, VoucherCloudApi {
+export class CloudClient implements CloudApi, CardCloudApi, VoucherCloudApi, DepositCloudApi {
   private readonly key: KeyObject;
   private readonly fetchImpl: typeof fetch;
   private readonly timeoutMs: number;
@@ -135,6 +144,15 @@ export class CloudClient implements CloudApi, CardCloudApi, VoucherCloudApi {
   }
   async voucherRedemption(paymentId: string) {
     return syncVoucherRedemptionSchema.parse(await this.request('GET', `/sync/vouchers/redemptions/${encodeURIComponent(paymentId)}`));
+  }
+  async depositLookup(reference: string) {
+    return syncDepositLookupSchema.parse(await this.request('POST', '/sync/deposits/lookup', { reference }));
+  }
+  async depositApply(body: { paymentId: string; billId: string; employeeId: string; reference: string; amountCents: number }) {
+    return syncDepositApplicationSchema.parse(await this.request('POST', '/sync/deposits/applications', body));
+  }
+  async depositReverse(paymentId: string) {
+    return syncDepositApplicationSchema.parse(await this.request('POST', `/sync/deposits/applications/${encodeURIComponent(paymentId)}/reverse`, {}));
   }
   async voucherReverse(paymentId: string) {
     return syncVoucherRedemptionSchema.parse(await this.request('POST', `/sync/vouchers/redemptions/${encodeURIComponent(paymentId)}/reverse`, {}));

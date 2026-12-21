@@ -12,9 +12,10 @@ import { BridgeError } from '../core/errors.js';
 import { bridgeMetrics, tokenMatches, WsStats } from '../ops/metrics.js';
 import { selfCheck } from '../ops/self-check.js';
 import type { SnapshotService } from '../ops/snapshots.js';
-import { BRIDGE, CARD, VOUCHER, LanController, OPS, PAIRING, type OpsHandler, type PairingHandler } from './lan.controller.js';
+import { BRIDGE, CARD, DEPOSIT, VOUCHER, LanController, OPS, PAIRING, type OpsHandler, type PairingHandler } from './lan.controller.js';
 import type { CardCoordinator } from '../core/card.js';
 import type { VoucherCoordinator } from '../core/voucher.js';
+import type { DepositCoordinator } from '../core/deposit.js';
 import { findCardData } from '@boho/validation';
 
 @Catch()
@@ -33,7 +34,7 @@ class ErrorFilter implements ExceptionFilter {
 
 @Module({})
 class LanModule {
-  static register(bridge: BridgeCore, pairing: PairingHandler | null, ops: OpsHandler, card: CardCoordinator | null, voucher: VoucherCoordinator | null): DynamicModule {
+  static register(bridge: BridgeCore, pairing: PairingHandler | null, ops: OpsHandler, card: CardCoordinator | null, voucher: VoucherCoordinator | null, deposit: DepositCoordinator | null): DynamicModule {
     return {
       module: LanModule,
       controllers: [LanController],
@@ -43,6 +44,7 @@ class LanModule {
         { provide: OPS, useValue: ops },
         { provide: CARD, useValue: card },
         { provide: VOUCHER, useValue: voucher },
+        { provide: DEPOSIT, useValue: deposit },
       ],
     };
   }
@@ -67,6 +69,8 @@ export interface BridgeAppOptions {
   /** Kartenzahlung über die Cloud (Modul 3.5); ohne Cloud null */
   card?: CardCoordinator | null;
   voucher?: VoucherCoordinator | null;
+  /** Anzahlungen über die Cloud (Modul 3.7); ohne Cloud null */
+  deposit?: DepositCoordinator | null;
 }
 
 /**
@@ -86,7 +90,7 @@ export async function createBridgeApp(bridge: BridgeCore, options: BridgeAppOpti
     metricsAuthorized: (token) => (options.metricsToken ? tokenMatches(options.metricsToken, token) : null),
     metrics: () => bridgeMetrics({ bridge, ws, snapshots, check: check(), now: bridge.now(), auditBacklog: Math.max(0, bridge.lastAuditSeq - Number(bridge.getMeta('cloud_audit_seq') ?? 0)) }),
   };
-  const app = await NestFactory.create<NestExpressApplication>(LanModule.register(bridge, options.pairing ?? null, ops, options.card ?? null, options.voucher ?? null), { logger: false, bodyParser: false, abortOnError: false, httpsOptions: options.https });
+  const app = await NestFactory.create<NestExpressApplication>(LanModule.register(bridge, options.pairing ?? null, ops, options.card ?? null, options.voucher ?? null, options.deposit ?? null), { logger: false, bodyParser: false, abortOnError: false, httpsOptions: options.https });
   app.disable('x-powered-by');
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');

@@ -6,7 +6,7 @@ import { sha256Hex } from '../billing/sha256.js';
 import type { Command, CommandEnvelope, NewLine } from '../order/commands.js';
 import { applyCommand, createLocationState, type ApplyContext, type Authorizer } from '../order/machine.js';
 import type { DomainEvent, LocationState } from '../order/types.js';
-import { cardWork, formatInvoiceNumber, invoiceHash, orderBillingState, pendingCardRefundCents, SYSTEM_COMMAND_TYPES, voucherSaleWork, voucherWork } from './machine.js';
+import { cardWork, formatInvoiceNumber, invoiceHash, orderBillingState, pendingCardRefundCents, SYSTEM_COMMAND_TYPES, voucherSaleWork, depositWork, voucherWork } from './machine.js';
 import type { FinanceStamp } from './types.js';
 
 // ------------------------------------------------------------------ Hilfen (fiktive Daten)
@@ -610,6 +610,41 @@ describe('[TST-061] [VOU-005] [VOU-006] [VOU-017] Gutschein als Zahlungsart', ()
     expect(no(done.state, { type: 'payment.voucher.reversed', paymentId: 'nope' })).toMatchObject({ code: 'PAYMENT_NOT_FOUND' });
     expect(SYSTEM_COMMAND_TYPES.has('payment.voucher')).toBe(true);
     expect(SYSTEM_COMMAND_TYPES.has('payment.voucher.reversed')).toBe(true);
+  });
+});
+
+describe('[TST-062] [DEP-005] Anzahlung als Zahlungsart', () => {
+  const CASHIER = auth({ 'order.create': {}, 'order.edit': {}, 'payment.create': {}, 'invoice.issue': {} });
+  const fact = (amountCents: number) => ({ stamp: { deposit: { depositId: 'd-1', reference: 'AZ-K7QZ-2B4D', amountCents, balanceAfterCents: 0 } } });
+  const apply = (s: LocationState, amountCents: number, paymentId = 'dp-1') => ok(s, { type: 'payment.deposit', billId: 'b1', paymentId, amountCents }, { actor: CASHIER }, fact(amountCents));
+
+  it('[DEP-005] Teilverrechnung plus Barzahlung; Beleg führt die Anzahlung mit Referenz', () => {
+    const r = apply(openAll(), 2_500);
+    expect(r.state.register!.bills.b1!.payments[0]).toMatchObject({ method: 'DEPOSIT', amountCents: 2_500, tipCents: 0, reference: 'AZ-K7QZ-2B4D', depositId: 'd-1', depositReversal: null });
+    const s = ok(r.state, { type: 'payment.add', billId: 'b1', paymentId: 'cash-1', method: 'CASH', amountCents: 2_100, givenCents: 2_100, tipCents: 0, reference: null }).state;
+    const inv = invoices(ok(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-d1', customer: null }).events)[0]!.invoice;
+    expect(inv.payments).toEqual([expect.objectContaining({ method: 'DEPOSIT', amountCents: 2_500, reference: 'AZ-K7QZ-2B4D' }), expect.objectContaining({ method: 'CASH', amountCents: 2_100 })]);
+  });
+
+  it('[DEP-005] höchstens der offene Betrag; Fakt, Schulung, Doppel und manuelle Zahlungsart geprüft', () => {
+    const s = openAll();
+    expect(no(s, { type: 'payment.deposit', billId: 'b1', paymentId: 'dp-1', amountCents: 5_000 }, { actor: CASHIER }, fact(5_000))).toMatchObject({ code: 'VALIDATION' });
+    expect(no(s, { type: 'payment.deposit', billId: 'b1', paymentId: 'dp-1', amountCents: 1_000 }, { actor: CASHIER })).toMatchObject({ code: 'STAMP_MISSING' });
+    expect(no(s, { type: 'payment.deposit', billId: 'b1', paymentId: 'dp-1', amountCents: 1_000 }, { actor: CASHIER }, fact(999))).toMatchObject({ code: 'VALIDATION' });
+    expect(no(s, { type: 'payment.deposit', billId: 'b1', paymentId: 'dp-1', amountCents: 1_000 }, { actor: CASHIER }, { stamp: { training: true, deposit: fact(1_000).stamp.deposit } })).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED' });
+    expect(no(s, { type: 'payment.add', billId: 'b1', paymentId: 'x', method: 'DEPOSIT' as 'CASH', amountCents: 1_000, givenCents: null, tipCents: 0, reference: null }, { actor: CASHIER })).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED' });
+    const once = apply(s, 1_000).state;
+    expect(no(once, { type: 'payment.deposit', billId: 'b1', paymentId: 'dp-1', amountCents: 1_000 }, { actor: CASHIER }, fact(1_000))).toMatchObject({ code: 'PAYMENT_EXISTS' });
+    expect(SYSTEM_COMMAND_TYPES.has('payment.deposit')).toBe(true);
+  });
+
+  it('[DEP-008] Storno vor Ausstellung stößt die Rückbuchung an, die Bridge bestätigt', () => {
+    const v = ok(apply(openAll(), 2_000).state, { type: 'payment.void', paymentId: 'dp-1', reason: 'falsche Anzahlung' }, { actor: MANAGER });
+    expect(v.events).toContainEqual({ type: 'deposit.reverse', paymentId: 'dp-1', depositId: 'd-1' });
+    expect(depositWork(v.state)).toEqual([{ paymentId: 'dp-1', depositId: 'd-1' }]);
+    const done = ok(v.state, { type: 'payment.deposit.reversed', paymentId: 'dp-1' });
+    expect(depositWork(done.state)).toEqual([]);
+    expect(no(done.state, { type: 'payment.deposit.reversed', paymentId: 'dp-1' })).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED' });
   });
 });
 

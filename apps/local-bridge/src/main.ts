@@ -12,6 +12,7 @@ import { CloudClient } from './sync/cloud-client.js';
 import { CloudSync } from './sync/cloud-sync.js';
 import { CardCoordinator } from './core/card.js';
 import { VoucherCoordinator } from './core/voucher.js';
+import { DepositCoordinator } from './core/deposit.js';
 import { createPairingHandler } from './sync/pairing.js';
 
 try {
@@ -40,13 +41,15 @@ try {
     : null;
   const card = cloud ? new CardCoordinator({ bridge, cloud, log }) : null;
   const voucher = cloud ? new VoucherCoordinator({ bridge, cloud, log }) : null;
+  const deposit = cloud ? new DepositCoordinator({ bridge, cloud, log }) : null;
   const pairing = cloud && sync ? createPairingHandler({ pairDevice: (b) => cloud.pairDevice(b), refresh: () => sync.runOnce(), locationId: config.BRIDGE_LOCATION_ID }) : null;
   const snapshots = config.BRIDGE_BACKUP_DIR ? new SnapshotService({ db, dir: config.BRIDGE_BACKUP_DIR, clock: systemClock, keep: config.BRIDGE_SNAPSHOT_KEEP, log }) : null;
-  const { app, close } = await createBridgeApp(bridge, { https: tls, posDir: config.BRIDGE_POS_DIR, pairing, snapshots, card, voucher, metricsToken: config.BRIDGE_METRICS_TOKEN ?? null });
+  const { app, close } = await createBridgeApp(bridge, { https: tls, posDir: config.BRIDGE_POS_DIR, pairing, snapshots, card, voucher, deposit, metricsToken: config.BRIDGE_METRICS_TOKEN ?? null });
   bridge.spooler.start();
   sync?.start();
   card?.start();
   voucher?.start();
+  deposit?.start();
   // erste Sicherung gleich beim Start (Selbstprüfung verlangt eine höchstens 2 h alte), danach im Intervall (BAK-008)
   await snapshots?.run().catch(() => undefined);
   snapshots?.start(config.BRIDGE_SNAPSHOT_INTERVAL_MINUTES * 60_000);
@@ -57,6 +60,7 @@ try {
     await sync?.stop();
     card?.stop();
     voucher?.stop();
+    deposit?.stop();
     await snapshots?.stop();
     await bridge.spooler.stop();
     await close();

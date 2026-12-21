@@ -61,6 +61,7 @@ beforeAll(async () => {
       data: { id: '01900000-0000-7000-8000-00000000f001', tenantId: B.tenantId, locationId: B.locationId, type: 'RECEIPT', training: true, businessDate: new Date('2026-12-21T00:00:00Z'), totalGrossCents: 0, totalNetCents: 0, totalTaxCents: 0, tipCents: 0, hash: 'c'.repeat(64), snapshot: {}, locationSeq: 1, issuedAt: new Date() },
     })).id;
     foreignIds.voucher = (await tx.voucher.create({ data: { tenantId: B.tenantId, codeHash: 'e'.repeat(64), codeEnc: 'v1:x', codeLast4: 'WXYZ', kind: 'FIXED', purpose: 'MULTI', source: 'IMPORT' } })).id;
+    foreignIds.deposit = (await tx.deposit.create({ data: { tenantId: B.tenantId, reference: 'AZ-2222-2222', requiredCents: 100, guestName: 'Fremd', createKey: '0190a0a0-0000-7000-8000-0000000000d0' } })).id;
     foreignIds.importRun = (await tx.importRun.create({ data: { tenantId: B.tenantId, kind: 'CATALOG_PRODUCTS', format: 'csv', sourceSha256: 'b'.repeat(64), rowCount: 0, status: 'PREVIEWED', summary: {}, planHash: 'x' } })).id;
   });
   foreignIds.taxRate = (await h.db.app.$transaction(async (tx) => {
@@ -90,7 +91,12 @@ function authorized(r: RouteDef): Client {
 /** Ein Prinzipal, der die Route nicht verwenden darf. */
 function unauthorized(r: RouteDef): Client | null {
   const a = r.auth as string[];
-  if (r.permission && a.includes('user')) return routeKey(r) === 'POST /vouchers/lookup' ? clients.compta! : clients.host!;
+  if (r.permission && a.includes('user')) {
+    if (routeKey(r) === 'POST /vouchers/lookup') return clients.compta!;
+    // alle Rollen des Testrestaurants dürfen Anzahlungen verwalten; Plattform-Benutzer ohne Mitgliedschaft nicht
+    if (r.permission === 'deposit.manage') return clients.platform!;
+    return clients.host!;
+  }
   if (!a.includes('user')) return clients.host!;
   if (!a.includes('device')) return clients.device!;
   return null;
@@ -183,6 +189,11 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       'POST /vouchers/:id/refund': { idempotencyKey: '0190a0a0-0000-7000-8000-0000000000e3', amountCents: 1, reason: 'fremder Mandant' },
       'POST /vouchers/:id/block': { idempotencyKey: '0190a0a0-0000-7000-8000-0000000000e4', block: true, reason: 'fremder Mandant' },
       'PATCH /vouchers/:id/party': { recipientName: 'Fremd' },
+      'GET /deposits/:id': undefined,
+      'POST /deposits/:id/receive': { idempotencyKey: '0190a0a0-0000-7000-8000-0000000000d1', amountCents: 1, method: 'TRANSFER' },
+      'POST /deposits/:id/refund': { idempotencyKey: '0190a0a0-0000-7000-8000-0000000000d2', amountCents: 1, method: 'TRANSFER', reason: 'fremder Mandant' },
+      'POST /deposits/:id/cancel': { idempotencyKey: '0190a0a0-0000-7000-8000-0000000000d3', reason: 'fremder Mandant' },
+      'PATCH /deposits/:id/party': { guestName: 'Fremd' },
     };
     const idFor = (r: RouteDef): string => {
       const p = r.path;
@@ -211,6 +222,7 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       if (p.startsWith('/finance/registers')) return foreignIds.register!;
       if (p.startsWith('/finance/invoices')) return foreignIds.invoice!;
       if (p.startsWith('/vouchers')) return foreignIds.voucher!;
+      if (p.startsWith('/deposits')) return foreignIds.deposit!;
       throw new Error(`keine fremde ID für ${routeKey(r)}`);
     };
     const idRoutes = protectedRoutes().filter((r) => r.path.includes(':id'));

@@ -88,7 +88,16 @@
     "VOUCHER_IDEMPOTENCY_MISMATCH": "This key was already used for a different operation.",
     "VOUCHER_REDEMPTION_NOT_FOUND": "Voucher redemption not found.",
     "CATALOG_VOUCHER_INVALID": "A voucher product must be a simple or open item without variants or modifiers.",
-    "VOUCHER_CODE_UNAVAILABLE": "No voucher code could be generated. Please try again."
+    "VOUCHER_CODE_UNAVAILABLE": "No voucher code could be generated. Please try again.",
+    "DEPOSIT_NOT_FOUND": "Deposit not found.",
+    "DEPOSIT_CANCELLED": "The deposit has been cancelled.",
+    "DEPOSIT_NOT_PAID": "The deposit has not been received yet.",
+    "DEPOSIT_INSUFFICIENT": "The deposit balance is not sufficient.",
+    "DEPOSIT_AMOUNT_INVALID": "Invalid deposit amount.",
+    "DEPOSIT_USED": "The deposit has already been used.",
+    "DEPOSIT_IDEMPOTENCY_MISMATCH": "This request was already sent with different details.",
+    "DEPOSIT_APPLICATION_NOT_FOUND": "Deposit application not found.",
+    "DEPOSIT_REFERENCE_UNAVAILABLE": "No payment reference could be generated. Please try again."
   },
   "roles": {
     "title": "Roles",
