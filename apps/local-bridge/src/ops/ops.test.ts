@@ -47,6 +47,12 @@ describe('[TST-052] [BAK-008] Stündliche Sicherung der Bridge-Datenbank', () =>
     const r = await s.run();
     expect(r.file).toMatch(/bridge-20261221T110000Z\.db$/);
     expect(readdirSync(dir).sort()).toEqual(['bridge-20261221T110000Z.db', 'bridge-20261221T110000Z.db.sha256']);
+    // dateibasierte Quelle im WAL-Modus: die Kopie bleibt eine einzelne Datei
+    const fileDb = openDatabase(join(tmp(), 'src.db'));
+    const d2 = tmp();
+    await new SnapshotService({ db: fileDb, dir: d2, clock: h.clock }).run();
+    expect(readdirSync(d2).sort()).toEqual(['bridge-20261221T110000Z.db', 'bridge-20261221T110000Z.db.sha256']);
+    fileDb.close();
     expect(readFileSync(`${r.file}.sha256`, 'utf8')).toBe(`${r.sha256}  bridge-20261221T110000Z.db\n`);
     const v = verifySnapshot(r.file);
     expect(v).toMatchObject({ ok: true, journalSeq: h.bridge.lastSeq });

@@ -94,6 +94,13 @@ export class SnapshotService {
     try {
       mkdirSync(dir, { recursive: true, mode: 0o700 });
       await db.backup(tmp);
+      // Kopie in den Rollback-Journal-Modus setzen: eine einzelne, eigenständige Datei ohne -wal/-shm
+      const copy = new Database(tmp, { fileMustExist: true });
+      try {
+        copy.pragma('journal_mode = DELETE');
+      } finally {
+        copy.close();
+      }
       const userVersion = db.pragma('user_version', { simple: true }) as number;
       const check = verifySnapshot(tmp, { expectedUserVersion: userVersion, requireChecksum: false });
       if (!check.ok) throw new Error(`snapshot verification failed: ${check.reason}`);
@@ -108,7 +115,7 @@ export class SnapshotService {
     } catch (e) {
       this.status.failures++;
       try {
-        rmSync(tmp, { force: true });
+        for (const f of [tmp, `${tmp}-wal`, `${tmp}-shm`]) rmSync(f, { force: true });
       } catch {
         // Zielpfad unbrauchbar (z. B. kein Verzeichnis): es gibt nichts aufzuräumen
       }

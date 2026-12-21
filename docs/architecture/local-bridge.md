@@ -69,7 +69,8 @@ Cloud-Kontakt gilt der Schnappschuss 72 Stunden (einstellbar); danach melden sic
 
 | Endpunkt | Zugang |
 |---|---|
-| `GET /lan/v1/health` | öffentlich, nur Status, „eingerichtet ja/nein“ und Uhrzeit der Bridge |
+| `GET /lan/v1/health` | öffentlich, nur Status, „eingerichtet ja/nein“, Selbstprüfung `ready` (Modul 2.11) und Uhrzeit der Bridge |
+| `GET /lan/v1/metrics` | eigenes Metrik-Token `BRIDGE_METRICS_TOKEN` (≥ 32 Zeichen, zeitkonstanter Vergleich); ohne Konfiguration 404; Prometheus-Format ohne Personendaten (Modul 2.11) |
 | `POST /lan/v1/device/token` | signierte Gerätebehauptung |
 | `POST /lan/v1/device/pair` | öffentlich, Kopplungscode wird an die Cloud weitergereicht; 10 Versuche/Minute (Modul 2.10) |
 | `GET /lan/v1/catalog` | Gerätetoken; Katalog ohne PIN-Hashes, Geräteschlüssel und Druckeradressen (Modul 2.10) |
@@ -92,3 +93,17 @@ Umgesetzt in `src/sync/` (Ablauf: `docs/architecture/orders-and-sync.md` §6). K
 
 Stammdaten aus einer Datei (`BRIDGE_MASTER_DATA_FILE`) bleiben für Entwicklung und Test möglich, in Produktion
 verboten. Der Rechte-Schnappschuss gilt ab dem letzten Cloud-Kontakt 72 Stunden (AUTH-014).
+
+## 8. Betrieb (Modul 2.11)
+
+- **Sicherung (BAK-008):** `SnapshotService` (`src/ops/snapshots.ts`) erstellt beim Start und danach stündlich
+  (`BRIDGE_SNAPSHOT_INTERVAL_MINUTES`) eine Online-Kopie der SQLite-Datei nach `BRIDGE_BACKUP_DIR`
+  (zweiter Datenträger), setzt sie in den Rollback-Journal-Modus, prüft sie (`integrity_check`,
+  Schemaversion, Journalstand), legt eine SHA-256-Datei daneben und benennt erst dann atomar um. Es bleiben
+  `BRIDGE_SNAPSHOT_KEEP` (48) Stände. Außerhalb von Entwicklung/Test ist `BRIDGE_BACKUP_DIR` Pflicht.
+- **Selbstprüfung (OPS-007):** `src/ops/self-check.ts` – Datenbank (`quick_check`), Stammdaten, Journal
+  geladen, Druckdienst läuft, letzte Sicherung ≤ 2 h. Ergebnis als `ready` in `/lan/v1/health`; der
+  Container-Healthcheck (`src/ops/healthcheck.ts`) und `update.sh` warten darauf.
+- **Metriken (MON-004…007):** `src/ops/metrics.ts`, Abruf über `/lan/v1/metrics` mit eigenem Token.
+- **Image und Skripte:** `infrastructure/docker/bridge.Dockerfile`, `infrastructure/bridge/install.sh`,
+  `update.sh`; Anleitung `docs/operations/bridge-installation.md`.

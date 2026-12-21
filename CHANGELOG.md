@@ -116,6 +116,23 @@ DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
   (Internet fällt aus) und Szenario 7 (zwei Geräte an einem Tisch).
 - Doku: `docs/architecture/orders-and-sync.md`.
 
+**Modul 2.11 – Betrieb der Bridge im Restaurant** (abgeschlossen)
+- Bridge: stündliche, geprüfte Sicherung der SQLite-Datei auf einen zweiten Datenträger mit Prüfsumme und
+  48 Ständen (BAK-008); Selbstprüfung als `ready` in `/lan/v1/health` (OPS-007); Metriken im
+  Prometheus-Format unter `/lan/v1/metrics` mit eigenem Token (MON-004…007); Echtzeitverbindungen werden
+  gezählt. Neue Einstellungen `BRIDGE_BACKUP_DIR` (außerhalb von Entwicklung/Test Pflicht),
+  `BRIDGE_SNAPSHOT_KEEP`, `BRIDGE_SNAPSHOT_INTERVAL_MINUTES`, `BRIDGE_METRICS_TOKEN`.
+- Container-Image `infrastructure/docker/bridge.Dockerfile` mit ausgelieferter Kassen-App und Healthcheck;
+  läuft schreibgeschützt ohne Capabilities. In der CI: Bau, Rauchtest, Image-Scan.
+- `infrastructure/bridge/install.sh` (Schlüssel, Kopplung, lokale CA und Zertifikat, Konfiguration, Start)
+  und `update.sh` (Wartungsfenster, Digest, cosign-Signatur, Sicherung, Selbstprüfung, Rückkehr zur
+  Vorversion) mit Tests über Ersatzbefehle (OPS-007, OPS-015).
+- Anleitung `docs/operations/bridge-installation.md` inkl. Härtung (SEC-020), Tablets/MDM/Kiosk (SEC-021),
+  versionierter Auslieferung der Kassen-App (OPS-008) und Notfall.
+- Behoben: K-34, K-38. Neu: K-44 (Signieren wartet auf Hosting), K-45 (Image-Größe), K-46 (Einsammeln der
+  Metriken), K-47 (OPS-012 zurückgestellt), K-48 (Datenstand nach fehlgeschlagenem Update).
+- Entscheidung DEC-062, Tests TST-052.
+
 **Modul 2.10 – Kassen-App (POS)** (abgeschlossen)
 - `apps/pos-web` (bisher nur README): installierbare Web-App mit Vite + React (DEC-061), Tailwind, von der
   Bridge ausgeliefert. Einrichtung per Kopplungscode, PIN-Anmeldung mit automatischer Abmeldung, Tischplan

@@ -80,6 +80,9 @@ jobs:
       - name: End-to-End-Tests (TST-009)
         run: pnpm test:e2e
 
+      - name: Skripte der Bridge-Installation und -Updates (TST-052)
+        run: bash infrastructure/bridge/test/scripts.test.sh
+
       - name: Rückverfolgbarkeitsmatrix (TST-002)
         run: node scripts/traceability.mjs --phase 1 --check
 
@@ -126,12 +129,22 @@ jobs:
     needs: verify
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: API/Worker-Image bauen
         run: docker build -f infrastructure/docker/api.Dockerfile -t boho-os-api:ci .
       - name: Backoffice-Image bauen
         run: docker build -f infrastructure/docker/admin-web.Dockerfile -t boho-os-admin-web:ci .
+      - name: Bridge-Image bauen (mit Kassen-App)
+        run: docker build --build-arg BOHO_VERSION=${{ github.sha }} -f infrastructure/docker/bridge.Dockerfile -t boho-os-bridge:ci .
+      - name: Rauchtest Bridge-Image (TST-052)
+        run: bash infrastructure/bridge/test/image-smoke.sh boho-os-bridge:ci
       - name: Image-Scan (SEC-013)
         run: |
-          for img in boho-os-api:ci boho-os-admin-web:ci; do
+          for img in boho-os-api:ci boho-os-admin-web:ci boho-os-bridge:ci; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.0 image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$img"
           done

@@ -11,7 +11,8 @@
     "lint": "eslint src",
     "test": "vitest run",
     "test:unit": "vitest run",
-    "demo": "tsx --conditions=source src/test/demo-server.ts"
+    "demo": "tsx --conditions=source src/test/demo-server.ts",
+    "test:master-data": "tsx --conditions=source src/test/write-master-data.ts"
   },
   "dependencies": {
     "@boho/auth": "workspace:*",
