@@ -116,6 +116,26 @@ DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
   (Internet fällt aus) und Szenario 7 (zwei Geräte an einem Tisch).
 - Doku: `docs/architecture/orders-and-sync.md`.
 
+**Modul 2.9 – Abgleich Bridge ↔ Cloud** (abgeschlossen)
+- Migration `20261223000000_sync` (additiv): `master_data_versions`, `domain_events` (append-only per
+  Trigger), `sync_cursors`, `sync_conflicts`, `bridge_heartbeats`, `orders` (abgeleitete Bestellsicht);
+  neue Spalten mit Standardwert `printers.statusQuery`, `production_stations.locale`. RLS und Rechte wie bisher.
+- API `/sync/*`: Stammdaten-Schnappschuss aus der Datenbank (Version steigt nur bei geändertem Inhalt),
+  Upload von Journal (lückenlos, jede eventId einmal, Nachspielen mit derselben Domänenlogik), Audit der
+  Bridge (eigene Kette, ursprünglicher Zeitpunkt) und „ausverkauft“ (letzter Schreiber nach fachlicher Zeit),
+  Lebenszeichen; Backoffice-Endpunkte für Bridge-Übersicht und Konfliktliste mit auditierter Klärung.
+  Nur Geräte vom Typ BRIDGE dürfen abgleichen.
+- Bridge: `CloudClient` (Anmeldung mit signierter Gerätebehauptung, Token nur im Speicher) und `CloudSync`
+  (Lebenszeichen → Stammdaten → Upload bis nichts offen ist; Quittungen dauerhaft; exponentielles Warten nach
+  Fehlern; Abweichung hält nur den Journal-Upload an). Cloud-Status und Quittungsstand gehen per WebSocket an
+  die Geräte (OFF-004, OFF-010). Außerhalb von Entwicklung/Test ist der Abgleich Pflicht (nur HTTPS).
+- `packages/offline-sync`: `receiveBatch` meldet übernommene Einträge (optionaler Rückruf, kompatibel).
+  `packages/auth`: `signDeviceAssertion`. `packages/validation`: Schemas für den Abgleich; Station mit
+  Bonsprache, Drucker mit Statusabfrage, Stammdaten mit Änderungszeitpunkt von „ausverkauft“.
+- Backoffice: Seite „Synchronisation“ (Bridges, Rückstand, Drucker, Uhrabweichung, Konflikte); bei Stationen
+  Bonsprache, bei Druckern „Status vor dem Druck abfragen“.
+- Tests: 13 API-Integrationstests, 12 Bridge-Tests, Rechte-Matrix und Browser-Test erweitert (TST-049).
+
 **Modul 2.8 – Local Bridge** (abgeschlossen)
 - `apps/local-bridge` (bisher nur README): NestJS mit SQLite (`better-sqlite3`, WAL, `synchronous = FULL`),
   versionierte Migrationen, Journal und Audit append-only.

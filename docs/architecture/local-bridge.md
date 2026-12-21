@@ -75,8 +75,16 @@ Cloud-Kontakt gilt der Schnappschuss 72 Stunden (einstellbar); danach melden sic
 | `POST /lan/v1/commands`, `GET /lan/v1/printers`, `POST /lan/v1/printers/:id/test`, `POST /lan/v1/sold-out` | Gerätetoken und PIN-Sitzung; Recht je Aktion |
 | `WS /lan/v1/ws` | Gerätetoken als Subprotokoll (nicht in der URL) |
 
-## 7. Was Modul 2.9 ergänzt
+## 7. Abgleich mit der Cloud (Modul 2.9)
 
-Stammdaten aus der Cloud (`/sync/pull`), Übertragung von Journal, Audit und Ausverkauft-Änderungen zur Cloud
-(`/sync/push`, Replikation aus `@boho/offline-sync`), Heartbeat. Bis dahin werden Stammdaten in Entwicklung
-und Test aus einer Datei geladen (`BRIDGE_MASTER_DATA_FILE`, in Produktion verboten).
+Umgesetzt in `src/sync/` (Ablauf: `docs/architecture/orders-and-sync.md` §6). Konfiguration:
+
+| Variable | Bedeutung |
+|---|---|
+| `BRIDGE_CLOUD_URL` | Basis-URL der API (`…/api/v1`); außerhalb von Entwicklung/Test Pflicht und nur HTTPS |
+| `BRIDGE_DEVICE_ID` | Geräte-ID der gekoppelten Bridge (Gerätetyp BRIDGE) |
+| `BRIDGE_DEVICE_KEY_FILE` | privater Ed25519-Schlüssel (PKCS#8-PEM); nur auf der Bridge, nie in Git |
+| `BRIDGE_SYNC_INTERVAL_SECONDS` | Abstand der Durchläufe (Standard 5 s; nach Fehlern exponentiell bis 60 s) |
+
+Stammdaten aus einer Datei (`BRIDGE_MASTER_DATA_FILE`) bleiben für Entwicklung und Test möglich, in Produktion
+verboten. Der Rechte-Schnappschuss gilt ab dem letzten Cloud-Kontakt 72 Stunden (AUTH-014).

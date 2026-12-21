@@ -75,9 +75,9 @@ model Tenant {
   tableCombos    TableCombination[]
   stations       ProductionStation[]
   printers       Printer[]
-  files       StoredFile[]
-  importRuns  ImportRun[]
-  importRows  ImportRow[]
+  files          StoredFile[]
+  importRuns     ImportRun[]
+  importRows     ImportRow[]
 
   @@map("tenants")
 }
@@ -96,16 +96,22 @@ model Location {
   version           Int       @default(1)
   archivedAt        DateTime? @db.Timestamptz(3)
 
-  tenant          Tenant                @relation(fields: [tenantId], references: [id])
-  devices         Device[]
-  pairingCodes    DevicePairingCode[]
-  roleAssignments RoleAssignment[]
-  productStates   ProductAvailability[]
-  posLayouts      PosLayout[]
-  areas           Area[]
-  diningTables    DiningTable[]
-  tableCombos     TableCombination[]
-  printers        Printer[]
+  tenant            Tenant                @relation(fields: [tenantId], references: [id])
+  devices           Device[]
+  pairingCodes      DevicePairingCode[]
+  roleAssignments   RoleAssignment[]
+  productStates     ProductAvailability[]
+  posLayouts        PosLayout[]
+  areas             Area[]
+  diningTables      DiningTable[]
+  tableCombos       TableCombination[]
+  printers          Printer[]
+  masterDataVersion MasterDataVersion?
+  domainEvents      DomainEvent[]
+  syncCursors       SyncCursor[]
+  syncConflicts     SyncConflict[]
+  bridgeHeartbeats  BridgeHeartbeat[]
+  orders            OrderProjection[]
 
   @@unique([tenantId, id])
   @@index([tenantId, name])
@@ -616,7 +622,7 @@ model Product {
   defaultCourseId     String?       @db.Uuid
   /// Produktionsstation (CAT-013, PRT-006); null = kein Küchenbon
   /// Artikelbild (SEC-011, nur geprüfte Dateien)
-  imageFileId         String?   @db.Uuid
+  imageFileId         String?       @db.Uuid
   productionStationId String?       @db.Uuid
   allergenKeys        String[]      @default([])
   labelKeys           String[]      @default([])
@@ -642,7 +648,7 @@ model Product {
   taxClass        TaxClass               @relation(fields: [tenantId, taxClassId], references: [tenantId, id])
   defaultCourse   Course?                @relation(fields: [tenantId, defaultCourseId], references: [tenantId, id])
   station         ProductionStation?     @relation(fields: [tenantId, productionStationId], references: [tenantId, id])
-  imageFile StoredFile? @relation(fields: [tenantId, imageFileId], references: [tenantId, id])
+  imageFile       StoredFile?            @relation(fields: [tenantId, imageFileId], references: [tenantId, id])
   variants        ProductVariant[]
   modifierGroups  ProductModifierGroup[]
   menuSlots       MenuSlot[]             @relation("MenuSlots")
@@ -1000,6 +1006,8 @@ model ProductionStation {
   type       StationType
   output     StationOutput @default(PRINTER)
   ticketMode TicketMode    @default(COLLECTIVE)
+  /// Bonsprache der Station (K-28); null = Standardsprache des Mandanten
+  locale     String?
   sortOrder  Int           @default(0)
   createdAt  DateTime      @default(now()) @db.Timestamptz(3)
   createdBy  String?       @db.Uuid
@@ -1030,6 +1038,8 @@ model Printer {
   paperWidthMm      Int       @default(80)
   /// Ersatzdrucker nach wiederholtem Fehlschlag (PRT-005)
   fallbackPrinterId String?   @db.Uuid
+  /// Vorab-Statusabfrage vor dem Druck (PRT-022); aus für Modelle ohne Rückkanal (K-27)
+  statusQuery       Boolean   @default(true)
   active            Boolean   @default(true)
   createdAt         DateTime  @default(now()) @db.Timestamptz(3)
   createdBy         String?   @db.Uuid
@@ -1180,4 +1190,130 @@ model ImportRow {
 
   @@unique([tenantId, runId, rowNumber])
   @@map("import_rows")
+}
+
+// =============================================================================================
+// Phase 2, Modul 2.9: Abgleich Bridge ↔ Cloud (OFF-004…OFF-008, OFF-023, AUD-006, MON-007)
+// =============================================================================================
+
+/// Stammdatenstand je Standort für die Bridge (OFF-007): Version steigt nur, wenn sich der Inhalt ändert.
+model MasterDataVersion {
+  tenantId    String   @db.Uuid
+  locationId  String   @db.Uuid
+  version     Int
+  contentHash String
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@id([tenantId, locationId])
+  @@map("master_data_versions")
+}
+
+/// Von der Bridge angenommene Befehle, lückenlos je Standort (OFF-003, OFF-005). Append-only:
+/// die maßgebliche Quelle für Bestellungen in der Cloud; `orders` ist eine daraus abgeleitete Sicht.
+model DomainEvent {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  tenantId       String   @db.Uuid
+  locationId     String   @db.Uuid
+  locationSeq    Int
+  eventId        String   @db.Uuid
+  commandType    String
+  orderId        String?  @db.Uuid
+  actorId        String   @db.Uuid
+  approvedBy     String?  @db.Uuid
+  deviceId       String   @db.Uuid
+  envelope       Json
+  deviceIssuedAt DateTime @db.Timestamptz(3)
+  acceptedAt     DateTime @db.Timestamptz(3)
+  receivedAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, eventId])
+  @@unique([tenantId, locationId, locationSeq])
+  @@index([tenantId, orderId])
+  @@map("domain_events")
+}
+
+/// Fortschritt des Abgleichs je Standort und Datenstrom ('journal', 'audit').
+model SyncCursor {
+  tenantId   String   @db.Uuid
+  locationId String   @db.Uuid
+  stream     String
+  lastSeq    Int      @default(0)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@id([tenantId, locationId, stream])
+  @@map("sync_cursors")
+}
+
+/// Abweichung zwischen Bridge und Cloud, die ein Mensch klären muss (OFF-008, OFF-023).
+model SyncConflict {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @db.Uuid
+  locationId String    @db.Uuid
+  kind       String
+  stream     String
+  atSeq      Int
+  details    Json
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  resolvedAt DateTime? @db.Timestamptz(3)
+  resolvedBy String?   @db.Uuid
+  resolution String?
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, locationId, stream, atSeq])
+  @@index([tenantId, resolvedAt])
+  @@map("sync_conflicts")
+}
+
+/// Letztes Lebenszeichen einer Bridge (MON-007, OFF-026).
+model BridgeHeartbeat {
+  deviceId          String   @id @db.Uuid
+  tenantId          String   @db.Uuid
+  locationId        String   @db.Uuid
+  lastSeenAt        DateTime @db.Timestamptz(3)
+  bridgeTime        DateTime @db.Timestamptz(3)
+  appVersion        String?
+  journalSeq        Int
+  cloudAckedSeq     Int
+  auditBacklog      Int
+  masterDataVersion Int?
+  printers          Json     @default("[]")
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@index([tenantId, locationId])
+  @@map("bridge_heartbeats")
+}
+
+/// Sicht auf Bestellungen, abgeleitet aus `domain_events` (jederzeit neu aufbaubar). Keine Rechnung:
+/// Rechnungen und Zahlungen folgen in Phase 3 als eigene, unveränderliche Datensätze.
+model OrderProjection {
+  id             String   @id @db.Uuid
+  tenantId       String   @db.Uuid
+  locationId     String   @db.Uuid
+  number         Int
+  serviceType    String
+  status         String
+  tableIds       String[] @db.Uuid
+  guestCount     Int?
+  ownerId        String   @db.Uuid
+  openedAt       DateTime @db.Timestamptz(3)
+  lastActivityAt DateTime @db.Timestamptz(3)
+  lineCount      Int
+  totalCents     Int
+  state          Json
+  lastSeq        Int
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  location Location @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@index([tenantId, locationId, status])
+  @@map("orders")
 }

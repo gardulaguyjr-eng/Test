@@ -53,6 +53,7 @@ beforeAll(async () => {
   await h.db.app.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.tenant_id', ${B.tenantId}, true)`;
     foreignIds.file = (await tx.storedFile.create({ data: { tenantId: B.tenantId, purpose: 'PRODUCT_IMAGE', status: 'CLEAN', mimeType: 'image/png', sizeBytes: 1, sha256: 'a'.repeat(64), storageKey: `${B.tenantId}/x.png`, scanEngine: 'test' } })).id;
+    foreignIds.syncConflict = (await tx.syncConflict.create({ data: { tenantId: B.tenantId, locationId: B.locationId, kind: 'JOURNAL_DIVERGED', stream: 'journal', atSeq: 1, details: {} } })).id;
     foreignIds.importRun = (await tx.importRun.create({ data: { tenantId: B.tenantId, kind: 'CATALOG_PRODUCTS', format: 'csv', sourceSha256: 'b'.repeat(64), rowCount: 0, status: 'PREVIEWED', summary: {}, planHash: 'x' } })).id;
   });
   foreignIds.taxRate = (await h.db.app.$transaction(async (tx) => {
@@ -166,6 +167,7 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       'POST /catalog/imports/:id/apply': { version: 1 },
       'POST /catalog/imports/:id/discard': { version: 1 },
       'GET /history/:resourceType/:id': undefined,
+      'POST /sync/conflicts/:id/resolve': { resolution: 'Test fremder Mandant' },
     };
     const idFor = (r: RouteDef): string => {
       const p = r.path;
@@ -190,6 +192,7 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       if (p.startsWith('/printers')) return foreignIds.printer!;
       if (p.startsWith('/files')) return foreignIds.file!;
       if (p.startsWith('/catalog/imports')) return foreignIds.importRun!;
+      if (p.startsWith('/sync/conflicts')) return foreignIds.syncConflict!;
       throw new Error(`keine fremde ID für ${routeKey(r)}`);
     };
     const idRoutes = protectedRoutes().filter((r) => r.path.includes(':id'));

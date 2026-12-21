@@ -23,6 +23,7 @@
     "@boho/database": "workspace:*",
     "@boho/domain": "workspace:*",
     "@boho/integrations": "workspace:*",
+    "@boho/offline-sync": "workspace:*",
     "@boho/permissions": "workspace:*",
     "@boho/printing": "workspace:*",
     "@boho/translations": "workspace:*",

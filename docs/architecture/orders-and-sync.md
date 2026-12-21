@@ -75,3 +75,31 @@ das Recht des Freigebenden geprüft; reicht auch das nicht: `APPROVAL_INSUFFICIE
 - Die Bridge prüft den Preis-Snapshot gegen den Katalog und ergänzt Stationsname, Druckerroute und Bonsprache.
 
 Umgesetzt in Modul 2.8 (`docs/architecture/local-bridge.md`). Offene Artikel dürfen auf eine Katalogvorlage verweisen (`productId` einer Artikelart „offen“, DEC-059).
+
+## 6. Abgleich Bridge ↔ Cloud (Modul 2.9)
+
+```
+Bridge (CloudSync, alle 5 s)                       Cloud (/api/v1/sync/*, nur Gerätetyp BRIDGE)
+ ├─ POST /sync/heartbeat  ──────────────────────▶  bridge_heartbeats (Rückstand, Drucker, Uhr)
+ ├─ GET  /sync/master-data?knownVersion=n ──────▶  Schnappschuss aus der DB; Version steigt nur bei neuem Inhalt
+ │   ◀── { version, snapshot | null }               (null = unverändert → zählt als Cloud-Kontakt, AUTH-014)
+ └─ POST /sync/push { journal, audit, soldOut } ─▶  eine Transaktion, Cursor des Standorts gesperrt:
+     ◀── Quittungen + Cursor                         domain_events (append-only) → Nachspielen → orders
+                                                     audit_logs (Kette "<tenant>:bridge", ursprünglicher Zeitpunkt)
+                                                     product_availability (neuerer fachlicher Zeitpunkt gewinnt)
+```
+
+- **Anmeldung:** Die Bridge signiert eine Gerätebehauptung mit ihrem Ed25519-Schlüssel (`signDeviceAssertion`)
+  und erhält ein kurzlebiges Gerätetoken; Mandant und Standort ergeben sich nur aus dem Token.
+- **Journal:** Die Cloud wendet jede `eventId` höchstens einmal an, meldet Lücken (`gap`) und hält bei einer
+  fachlichen Abweichung an (`diverged`): Konflikt in `sync_conflicts`, Audit `sync.conflict.detected`,
+  Anzeige im Backoffice. Die Bridge sendet danach kein Journal mehr, Audit und „ausverkauft“ laufen weiter.
+- **Quittungen:** Die Bridge speichert sie dauerhaft (`meta`) und meldet den Stand per WebSocket an die Geräte
+  (`{ type: 'cloud', online, since, cloudAckedSeq, diverged }`); Tablets entfernen Befehle aus der Outbox erst,
+  wenn ihre `locationSeq` quittiert ist (OFF-004).
+- **„Ausverkauft“:** Beide Seiten vergleichen den fachlichen Zeitpunkt der Änderung (`changedAt` bzw.
+  `soldOutChangedAt` im Schnappschuss). Aus der Cloud übernommene Änderungen markiert die Bridge mit
+  `changed_by = 'cloud'` und sendet sie nicht zurück.
+- **Bestellsicht:** `orders` ist jederzeit aus `domain_events` neu aufbaubar und keine Rechnung; Rechnungen und
+  Zahlungen folgen in Phase 3 als eigene, unveränderliche Datensätze.
+- **Grenzen:** siehe `docs/KNOWN_ISSUES.md` K-36 bis K-38.

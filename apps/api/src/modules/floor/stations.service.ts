@@ -10,13 +10,13 @@ import { actorId, archiveData, assertVersion, mapUnique, type I18n } from '../ca
 type StationType = 'KITCHEN' | 'COLD' | 'BAR' | 'DESSERT' | 'PASS' | 'OTHER';
 type Output = 'PRINTER' | 'KDS' | 'BOTH';
 type TicketMode = 'SINGLE' | 'COLLECTIVE';
-interface StationFields { name: I18n; type: StationType; output: Output; ticketMode: TicketMode; sortOrder: number }
-interface PrinterFields { name: string; host: string; port: number; model: string | null; codePage: CodePage; paperWidthMm: 58 | 80; fallbackPrinterId: string | null; active: boolean }
+interface StationFields { name: I18n; type: StationType; output: Output; ticketMode: TicketMode; locale: 'fr' | 'de' | 'en' | null; sortOrder: number }
+interface PrinterFields { name: string; host: string; port: number; model: string | null; codePage: CodePage; paperWidthMm: 58 | 80; fallbackPrinterId: string | null; statusQuery: boolean; active: boolean }
 type PrinterRow = Omit<PrinterFields, 'paperWidthMm' | 'codePage'> & { id: string; locationId: string; paperWidthMm: number; codePage: string; archivedAt: Date | null; version: number };
 
 const printerDto = (p: PrinterRow) => ({
   id: p.id, locationId: p.locationId, name: p.name, host: p.host, port: p.port, model: p.model, codePage: p.codePage as CodePage,
-  paperWidthMm: p.paperWidthMm as 58 | 80, fallbackPrinterId: p.fallbackPrinterId, active: p.active, archived: p.archivedAt !== null, version: p.version,
+  paperWidthMm: p.paperWidthMm as 58 | 80, fallbackPrinterId: p.fallbackPrinterId, statusQuery: p.statusQuery, active: p.active, archived: p.archivedAt !== null, version: p.version,
 });
 
 /** Produktionsstationen mit Druckrouten (PRT-006, PRT-007, PRT-019) und Netzwerkdrucker (PRT-001, PRT-016, PRT-017, PRT-021). */
@@ -31,7 +31,7 @@ export class StationsService {
   private async stationDto(tx: Tx, id: string) {
     const s = await tx.productionStation.findUniqueOrThrow({ where: { id }, include: { routes: { include: { printer: { select: { locationId: true } } }, orderBy: { createdAt: 'asc' } } } });
     return {
-      id: s.id, key: s.key, name: s.name as I18n, type: s.type, output: s.output, ticketMode: s.ticketMode, sortOrder: s.sortOrder,
+      id: s.id, key: s.key, name: s.name as I18n, type: s.type, output: s.output, ticketMode: s.ticketMode, locale: s.locale as 'fr' | 'de' | 'en' | null, sortOrder: s.sortOrder,
       routes: s.routes.map((r) => ({ printerId: r.printerId, areaId: r.areaId, locationId: r.printer.locationId })),
       archived: s.archivedAt !== null, version: s.version,
     };

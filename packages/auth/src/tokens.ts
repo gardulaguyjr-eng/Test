@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, type KeyObject } from 'node:crypto';
 import { SignJWT, jwtVerify, errors as joseErrors, importSPKI, importJWK, type JWTPayload, type CryptoKey, type JWK } from 'jose';
 
 /** Arten von Tokens der API. */
@@ -98,6 +98,21 @@ export async function verifyDeviceAssertion(
     throw new TokenError('assertion_lifetime_too_long');
   }
   return payload;
+}
+
+/**
+ * Erzeugt eine Gerätebehauptung (Gegenstück zu `verifyDeviceAssertion`): die Local Bridge meldet
+ * sich damit bei der Cloud an (Modul 2.9). Lebensdauer 60 s, eindeutige jti gegen Wiederholung.
+ */
+export function signDeviceAssertion(deviceId: string, privateKey: KeyObject | CryptoKey, audience: string = AUDIENCE): Promise<string> {
+  return new SignJWT({ typ: 'device_assertion' })
+    .setProtectedHeader({ alg: 'EdDSA' })
+    .setIssuer(deviceId)
+    .setAudience(audience)
+    .setIssuedAt()
+    .setExpirationTime('60s')
+    .setJti(randomUUID())
+    .sign(privateKey);
 }
 
 /** Prüft, ob ein öffentlicher Schlüssel ein gültiger Ed25519-SPKI-PEM ist. */

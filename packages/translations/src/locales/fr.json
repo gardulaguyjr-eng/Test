@@ -60,7 +60,9 @@
     "IMPORT_FILE_INVALID": "Le fichier d'import est illisible ou ne respecte pas le format.",
     "IMPORT_HAS_ERRORS": "L'import contient des erreurs. Corrigez le fichier et réessayez.",
     "IMPORT_STALE": "Le catalogue a changé depuis l'aperçu. Importez à nouveau le fichier.",
-    "IMPORT_NOT_PENDING": "Cet import a déjà été appliqué ou abandonné."
+    "IMPORT_NOT_PENDING": "Cet import a déjà été appliqué ou abandonné.",
+    "SYNC_DEVICE_NOT_BRIDGE": "Seule une Local Bridge appairée peut synchroniser.",
+    "SYNC_CONFLICT_RESOLVED": "Ce conflit a déjà été résolu."
   },
   "roles": {
     "title": "Rôles",
@@ -128,7 +130,8 @@
     "tax": "TVA",
     "floor": "Plan de salle",
     "stations": "Stations et imprimantes",
-    "import": "Import / export"
+    "import": "Import / export",
+    "sync": "Synchronisation"
   },
   "overview": {
     "title": "Aperçu",
@@ -424,7 +427,10 @@
     "paperMm": "{mm} mm",
     "testPage": "Page de test",
     "testPageTitle": "Page de test : {name}",
-    "testPageHelp": "Aperçu avec le jeu de caractères et la largeur de cette imprimante. L’impression réelle se fait via le service local du restaurant."
+    "testPageHelp": "Aperçu avec le jeu de caractères et la largeur de cette imprimante. L’impression réelle se fait via le service local du restaurant.",
+    "statusQuery": "Vérifier l'état avant l'impression",
+    "ticketLocale": "Langue des bons",
+    "ticketLocaleDefault": "Langue par défaut"
   },
   "catalogImport": {
     "title": "Import et export du catalogue",
@@ -533,6 +539,46 @@
       "styleInverted": "Texte inversé",
       "styleLarge": "Grand texte",
       "end": "Si tous les caractères sont lisibles et la règle tient sur une ligne, l’imprimante est bien configurée."
+    }
+  },
+  "sync": {
+    "title": "Synchronisation",
+    "refresh": "Actualiser",
+    "bridges": "Local Bridges",
+    "bridge": "Bridge",
+    "state": "État",
+    "lastSeen": "Dernier signal",
+    "never": "jamais",
+    "backlog": "En attente (journal / audit)",
+    "masterData": "Données de base (bridge / cloud)",
+    "clockSkew": "Décalage d'horloge",
+    "printers": "Imprimantes",
+    "seconds": "{count} s",
+    "queued": "{count} en file d'attente",
+    "failed": "{count} en échec",
+    "health": {
+      "ok": "Connectée",
+      "offline": "Aucun signal depuis plus de 5 minutes",
+      "conflict": "Conflit ouvert",
+      "revoked": "Révoquée"
+    },
+    "printerState": {
+      "OK": "Prête",
+      "ERROR": "Erreur",
+      "UNKNOWN": "Inconnu"
+    },
+    "conflicts": "Conflits",
+    "detected": "Détecté",
+    "kind": "Type",
+    "position": "Position",
+    "resolution": "Résolution",
+    "resolve": "Marquer comme résolu",
+    "kinds": {
+      "JOURNAL_DIVERGED": "La bridge et le cloud obtiennent des résultats différents"
+    },
+    "streams": {
+      "journal": "Journal",
+      "audit": "Audit"
     }
   }
 }

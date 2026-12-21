@@ -60,7 +60,9 @@
     "IMPORT_FILE_INVALID": "Die Importdatei ist nicht lesbar oder entspricht nicht dem Format.",
     "IMPORT_HAS_ERRORS": "Der Import enthält Fehler. Bitte die Datei korrigieren und erneut hochladen.",
     "IMPORT_STALE": "Der Katalog wurde seit der Vorschau geändert. Bitte die Datei erneut hochladen.",
-    "IMPORT_NOT_PENDING": "Dieser Import wurde bereits übernommen oder verworfen."
+    "IMPORT_NOT_PENDING": "Dieser Import wurde bereits übernommen oder verworfen.",
+    "SYNC_DEVICE_NOT_BRIDGE": "Nur eine gekoppelte Local Bridge darf abgleichen.",
+    "SYNC_CONFLICT_RESOLVED": "Dieser Konflikt wurde bereits geklärt."
   },
   "roles": {
     "title": "Rollen",
@@ -128,7 +130,8 @@
     "tax": "Steuern",
     "floor": "Tischplan",
     "stations": "Stationen und Drucker",
-    "import": "Import / Export"
+    "import": "Import / Export",
+    "sync": "Synchronisation"
   },
   "overview": {
     "title": "Übersicht",
@@ -424,7 +427,10 @@
     "paperMm": "{mm} mm",
     "testPage": "Testseite",
     "testPageTitle": "Testseite: {name}",
-    "testPageHelp": "Vorschau mit Zeichensatz und Papierbreite dieses Druckers. Gedruckt wird über den lokalen Dienst im Restaurant."
+    "testPageHelp": "Vorschau mit Zeichensatz und Papierbreite dieses Druckers. Gedruckt wird über den lokalen Dienst im Restaurant.",
+    "statusQuery": "Status vor dem Druck abfragen",
+    "ticketLocale": "Bonsprache",
+    "ticketLocaleDefault": "Standardsprache"
   },
   "catalogImport": {
     "title": "Katalog-Import und -Export",
@@ -533,6 +539,46 @@
       "styleInverted": "Invertierter Text",
       "styleLarge": "Großer Text",
       "end": "Sind alle Zeichen lesbar und passt das Lineal auf eine Zeile, ist der Drucker richtig eingerichtet."
+    }
+  },
+  "sync": {
+    "title": "Synchronisation",
+    "refresh": "Aktualisieren",
+    "bridges": "Local Bridges",
+    "bridge": "Bridge",
+    "state": "Zustand",
+    "lastSeen": "Letzte Meldung",
+    "never": "noch nie",
+    "backlog": "Rückstand (Journal / Audit)",
+    "masterData": "Stammdaten (Bridge / Cloud)",
+    "clockSkew": "Uhrabweichung",
+    "printers": "Drucker",
+    "seconds": "{count} s",
+    "queued": "{count} in Warteschlange",
+    "failed": "{count} fehlgeschlagen",
+    "health": {
+      "ok": "Verbunden",
+      "offline": "Keine Meldung seit über 5 Minuten",
+      "conflict": "Konflikt offen",
+      "revoked": "Widerrufen"
+    },
+    "printerState": {
+      "OK": "Bereit",
+      "ERROR": "Fehler",
+      "UNKNOWN": "Unbekannt"
+    },
+    "conflicts": "Konflikte",
+    "detected": "Erkannt",
+    "kind": "Art",
+    "position": "Stelle",
+    "resolution": "Klärung",
+    "resolve": "Als geklärt markieren",
+    "kinds": {
+      "JOURNAL_DIVERGED": "Bridge und Cloud kommen zu unterschiedlichen Ergebnissen"
+    },
+    "streams": {
+      "journal": "Journal",
+      "audit": "Audit"
     }
   }
 }

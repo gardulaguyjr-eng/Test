@@ -60,7 +60,9 @@
     "IMPORT_FILE_INVALID": "The import file cannot be read or does not match the format.",
     "IMPORT_HAS_ERRORS": "The import contains errors. Please fix the file and upload it again.",
     "IMPORT_STALE": "The catalogue changed since the preview. Please upload the file again.",
-    "IMPORT_NOT_PENDING": "This import has already been applied or discarded."
+    "IMPORT_NOT_PENDING": "This import has already been applied or discarded.",
+    "SYNC_DEVICE_NOT_BRIDGE": "Only a paired local bridge may synchronise.",
+    "SYNC_CONFLICT_RESOLVED": "This conflict has already been resolved."
   },
   "roles": {
     "title": "Roles",
@@ -128,7 +130,8 @@
     "tax": "Tax",
     "floor": "Floor plan",
     "stations": "Stations and printers",
-    "import": "Import / export"
+    "import": "Import / export",
+    "sync": "Synchronisation"
   },
   "overview": {
     "title": "Overview",
@@ -424,7 +427,10 @@
     "paperMm": "{mm} mm",
     "testPage": "Test page",
     "testPageTitle": "Test page: {name}",
-    "testPageHelp": "Preview using this printer’s character set and paper width. Actual printing goes through the restaurant’s local service."
+    "testPageHelp": "Preview using this printer’s character set and paper width. Actual printing goes through the restaurant’s local service.",
+    "statusQuery": "Query status before printing",
+    "ticketLocale": "Ticket language",
+    "ticketLocaleDefault": "Default language"
   },
   "catalogImport": {
     "title": "Catalogue import and export",
@@ -533,6 +539,46 @@
       "styleInverted": "Inverted text",
       "styleLarge": "Large text",
       "end": "If all characters are readable and the ruler fits on one line, the printer is set up correctly."
+    }
+  },
+  "sync": {
+    "title": "Synchronisation",
+    "refresh": "Refresh",
+    "bridges": "Local bridges",
+    "bridge": "Bridge",
+    "state": "State",
+    "lastSeen": "Last heartbeat",
+    "never": "never",
+    "backlog": "Backlog (journal / audit)",
+    "masterData": "Master data (bridge / cloud)",
+    "clockSkew": "Clock skew",
+    "printers": "Printers",
+    "seconds": "{count} s",
+    "queued": "{count} queued",
+    "failed": "{count} failed",
+    "health": {
+      "ok": "Connected",
+      "offline": "No heartbeat for more than 5 minutes",
+      "conflict": "Open conflict",
+      "revoked": "Revoked"
+    },
+    "printerState": {
+      "OK": "Ready",
+      "ERROR": "Error",
+      "UNKNOWN": "Unknown"
+    },
+    "conflicts": "Conflicts",
+    "detected": "Detected",
+    "kind": "Type",
+    "position": "Position",
+    "resolution": "Resolution",
+    "resolve": "Mark as resolved",
+    "kinds": {
+      "JOURNAL_DIVERGED": "Bridge and cloud reach different results"
+    },
+    "streams": {
+      "journal": "Journal",
+      "audit": "Audit"
     }
   }
 }

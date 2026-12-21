@@ -332,3 +332,21 @@ Migration `20261222000000_files_imports` (additiv; neue Tabellen und eine option
 Die Quelldatei eines Imports liegt im `ObjectStorage` unter `<tenantId>/imports/<id>.<format>`; Bilder unter
 `<tenantId>/<id>.<ext>`. Abgelehnte Dateien werden nicht gespeichert, nur ihr Nachweis.
 
+
+## 10. Umsetzungsstand Phase 2 – Modul 2.9 Abgleich Bridge ↔ Cloud
+
+Migration `20261223000000_sync` (additiv; neue Tabellen sowie zwei neue Spalten mit Standardwert:
+`printers.statusQuery` (Vorab-Statusabfrage, PRT-022), `production_stations.locale` (Bonsprache, K-28)).
+Alle Tabellen haben `tenantId` und RLS; die Systemrolle hat keinen Zugriff.
+
+| Tabelle | Zweck | Schutz / Regeln |
+|---|---|---|
+| `master_data_versions` | Stammdatenstand je Standort: Version und SHA-256 des Inhalts | Version ≥ 1; steigt nur bei geändertem Inhalt |
+| `domain_events` | Von der Bridge angenommene Befehle mit `locationSeq`, `eventId`, Befehlstyp, Bestellung, Handelndem, Freigebendem, Gerät, Befehl (JSON), Geräte- und Annahmezeit | append-only per Trigger (auch für den Eigentümer); eindeutig je (`tenantId`, `eventId`) und (`tenantId`, `locationId`, `locationSeq`) |
+| `sync_cursors` | Letzte übernommene Nummer je Standort und Strom (`journal`, `audit`) | wird in der Upload-Transaktion gesperrt (`FOR UPDATE`) |
+| `sync_conflicts` | Abweichung mit Strom, Stelle, Details; Klärung mit Person, Zeitpunkt und Begründung | eindeutig je (Standort, Strom, Stelle); Klärung nur vollständig |
+| `bridge_heartbeats` | Letztes Lebenszeichen je Bridge: Zeit der Bridge, Version, Journal-Stand, Quittung, Audit-Rückstand, Stammdatenversion, Druckerzustand | eine Zeile je Gerät |
+| `orders` | Bestellsicht aus `domain_events`: Nummer, Art, Status, Tische, Gäste, Verantwortlicher, Zeiten, Positionen, Summe, Zustand (JSON) | jederzeit neu aufbaubar; keine Rechnung (Phase 3) |
+
+Abweichung vom Datenmodell (§ Bestellungen): Positionen werden in Phase 2 nicht als eigene Tabelle gespiegelt,
+sondern stehen im Zustand (`orders.state`). Auswertungen nach Artikel kommen mit den Rechnungen in Phase 3.

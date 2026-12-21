@@ -37,6 +37,8 @@ export const masterDataSnapshotSchema = z.strictObject({
         allergenKeys: z.array(z.string().max(40)).max(14),
         active: z.boolean(),
         soldOut: z.boolean(),
+        /** letzte Änderung von „ausverkauft“ in der Cloud; die Bridge übernimmt nur Neueres (OFFLINE_STRATEGY §5) */
+        soldOutChangedAt: z.iso.datetime({ offset: true }).nullable().optional(),
         windows: windowsSchema.nullable(),
         validFrom: isoDateSchema.nullable(),
         validTo: isoDateSchema.nullable(),

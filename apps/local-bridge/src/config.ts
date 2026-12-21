@@ -15,13 +15,23 @@ const schema = z
     BRIDGE_TLS_KEY_FILE: z.string().min(1).optional(),
     BRIDGE_RIGHTS_MAX_AGE_HOURS: z.coerce.number().int().min(1).max(24 * 30).default(72),
     BRIDGE_SESSION_IDLE_SECONDS: z.coerce.number().int().min(15).max(3600).default(60),
-    /** Erstbefüllung aus Datei, bis der Abgleich mit der Cloud (Modul 2.9) läuft */
+    /** Erstbefüllung aus Datei (nur Entwicklung/Test/Staging); sonst kommen Stammdaten aus der Cloud */
     BRIDGE_MASTER_DATA_FILE: z.string().min(1).optional(),
+    /** Abgleich mit der Cloud (Modul 2.9): Basis-URL der API, z. B. https://api.example.com/api/v1 */
+    BRIDGE_CLOUD_URL: z.url().optional(),
+    /** Geräte-ID der gekoppelten Bridge und Pfad zu ihrem privaten Ed25519-Schlüssel (PKCS#8-PEM, nie in Git) */
+    BRIDGE_DEVICE_ID: z.uuid().optional(),
+    BRIDGE_DEVICE_KEY_FILE: z.string().min(1).optional(),
+    BRIDGE_SYNC_INTERVAL_SECONDS: z.coerce.number().int().min(1).max(300).default(5),
   })
   .superRefine((c, ctx) => {
     const needsTls = c.BRIDGE_ENV === 'staging' || c.BRIDGE_ENV === 'production';
     if (needsTls && (!c.BRIDGE_TLS_CERT_FILE || !c.BRIDGE_TLS_KEY_FILE)) ctx.addIssue({ code: 'custom', path: ['BRIDGE_TLS_CERT_FILE'], message: 'TLS ist außerhalb von Entwicklung/Test Pflicht (SEC-003)' });
     if (c.BRIDGE_ENV === 'production' && c.BRIDGE_MASTER_DATA_FILE) ctx.addIssue({ code: 'custom', path: ['BRIDGE_MASTER_DATA_FILE'], message: 'In Produktion kommen Stammdaten nur aus der Cloud' });
+    const cloud = [c.BRIDGE_CLOUD_URL, c.BRIDGE_DEVICE_ID, c.BRIDGE_DEVICE_KEY_FILE];
+    if (cloud.some(Boolean) && !cloud.every(Boolean)) ctx.addIssue({ code: 'custom', path: ['BRIDGE_CLOUD_URL'], message: 'BRIDGE_CLOUD_URL, BRIDGE_DEVICE_ID und BRIDGE_DEVICE_KEY_FILE nur gemeinsam' });
+    if (needsTls && !c.BRIDGE_CLOUD_URL) ctx.addIssue({ code: 'custom', path: ['BRIDGE_CLOUD_URL'], message: 'Außerhalb von Entwicklung/Test ist der Cloud-Abgleich Pflicht' });
+    if (needsTls && c.BRIDGE_CLOUD_URL && !c.BRIDGE_CLOUD_URL.startsWith('https://')) ctx.addIssue({ code: 'custom', path: ['BRIDGE_CLOUD_URL'], message: 'Nur HTTPS (SEC-001)' });
   });
 export type BridgeConfig = z.infer<typeof schema>;
 

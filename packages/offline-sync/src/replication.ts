@@ -1,3 +1,4 @@
+import type { DomainEvent } from '@boho/domain';
 import type { Journal, JournalEntry } from './journal.js';
 
 /** Batch Bridge → Cloud (OFF-004): lückenlos ab `fromSeq`. */
@@ -17,8 +18,9 @@ export type ReplicationAck =
  * werden übersprungen, eine Lücke wird gemeldet statt überbrückt; die Bridge sendet dann ab der
  * erwarteten Nummer erneut. Eine fachliche Ablehnung („diverged“) stoppt die Übernahme und muss
  * als Alarm behandelt werden (Ursache: abweichende Stammdaten/Rechte zwischen Bridge und Cloud).
+ * `onApplied` erhält jeden neu übernommenen Eintrag mit seinen Ereignissen (Speichern, Projektionen).
  */
-export function receiveBatch(journal: Journal, batch: ReplicationBatch): ReplicationAck {
+export function receiveBatch(journal: Journal, batch: ReplicationBatch, onApplied?: (entry: JournalEntry, events: DomainEvent[]) => void): ReplicationAck {
   if (batch.fromSeq > journal.lastSeq + 1) return { status: 'gap', ackUpToSeq: journal.lastSeq, expectedFromSeq: journal.lastSeq + 1 };
   let applied = 0;
   let skipped = 0;
@@ -30,6 +32,7 @@ export function receiveBatch(journal: Journal, batch: ReplicationBatch): Replica
     }
     const r = journal.applyReplicated(entry);
     if (!r.ok) return { status: 'diverged', ackUpToSeq: journal.lastSeq, atSeq: entry.locationSeq, error: r.error };
+    onApplied?.(entry, r.events);
     applied++;
   }
   return { status: 'ok', ackUpToSeq: journal.lastSeq, applied, skipped };

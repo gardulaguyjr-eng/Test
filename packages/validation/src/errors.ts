@@ -64,6 +64,8 @@ export const ERROR_CODES = [
   'STATION_ROUTE_INVALID',
   'PRINTER_FALLBACK_INVALID',
   'AREA_NOT_EMPTY',
+  'SYNC_DEVICE_NOT_BRIDGE',
+  'SYNC_CONFLICT_RESOLVED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

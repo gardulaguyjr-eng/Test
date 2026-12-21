@@ -7,6 +7,8 @@ import { systemClock } from './core/clock.js';
 import { ConfigError, loadConfig } from './config.js';
 import { createBridgeApp } from './http/app.js';
 import { openDatabase } from './store/database.js';
+import { CloudClient } from './sync/cloud-client.js';
+import { CloudSync } from './sync/cloud-sync.js';
 
 try {
   const config = loadConfig();
@@ -25,10 +27,24 @@ try {
   const tls = config.BRIDGE_TLS_CERT_FILE && config.BRIDGE_TLS_KEY_FILE ? { cert: readFileSync(config.BRIDGE_TLS_CERT_FILE), key: readFileSync(config.BRIDGE_TLS_KEY_FILE) } : undefined;
   const { app, close } = await createBridgeApp(bridge, tls);
   bridge.spooler.start();
+  const log = (e: Record<string, unknown>) => process.stdout.write(`${JSON.stringify(e)}\n`);
+  const sync =
+    config.BRIDGE_CLOUD_URL && config.BRIDGE_DEVICE_ID && config.BRIDGE_DEVICE_KEY_FILE
+      ? new CloudSync({
+          bridge,
+          clock: systemClock,
+          cloud: new CloudClient({ baseUrl: config.BRIDGE_CLOUD_URL, deviceId: config.BRIDGE_DEVICE_ID, privateKeyPem: readFileSync(config.BRIDGE_DEVICE_KEY_FILE, 'utf8') }),
+          appVersion: process.env.npm_package_version ?? null,
+          intervalMs: config.BRIDGE_SYNC_INTERVAL_SECONDS * 1000,
+          log,
+        })
+      : null;
+  sync?.start();
   await app.listen(config.BRIDGE_PORT, config.BRIDGE_HOST);
-  process.stdout.write(`${JSON.stringify({ msg: 'BOHO OS Bridge gestartet', port: config.BRIDGE_PORT, tls: Boolean(tls), env: config.BRIDGE_ENV, provisioned: bridge.masterData !== null })}\n`);
+  process.stdout.write(`${JSON.stringify({ msg: 'BOHO OS Bridge gestartet', port: config.BRIDGE_PORT, tls: Boolean(tls), env: config.BRIDGE_ENV, provisioned: bridge.masterData !== null, cloudSync: sync !== null })}\n`);
   const shutdown = async () => {
     // geordnetes Herunterfahren (OFF-017): laufende Druckversuche abwarten, Datenbank schließen
+    await sync?.stop();
     await bridge.spooler.stop();
     await close();
     db.close();

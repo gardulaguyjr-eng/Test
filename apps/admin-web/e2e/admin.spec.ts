@@ -23,7 +23,7 @@ test('[AUTH-002] [I18N-003] falsches Passwort zeigt eine übersetzte Fehlermeldu
   await expect(page.getByRole('main').getByRole('alert')).not.toContainText('AUTH_');
 });
 
-test('[AUTH-007] [AUTH-006] [AUD-004] [TST-044] [TBL-002] [PRT-006] [TST-045] [TST-046] [PRT-012] [SEC-011] [GEN-008] [CAT-019] Owner richtet 2FA ein, prüft Audit-Log, Tischplan, Drucker, Artikelbild und Import', async ({ page }, info) => {
+test('[AUTH-007] [AUTH-006] [AUD-004] [TST-044] [TBL-002] [PRT-006] [TST-045] [TST-046] [PRT-012] [SEC-011] [GEN-008] [CAT-019] [TST-049] [OFF-009] Owner richtet 2FA ein, prüft Audit-Log, Tischplan, Drucker, Artikelbild und Import', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Einrichtung nur einmal je Datenbank möglich');
   await credentials(page, OWNER);
   const secret = (await page.getByTestId('mfa-secret').textContent())!.trim();
@@ -122,6 +122,11 @@ test('[AUTH-007] [AUTH-006] [AUD-004] [TST-044] [TBL-002] [PRT-006] [TST-045] [T
   await expect(page.getByRole('status').filter({ hasText: 'Import appliqué.' })).toBeVisible();
   await page.getByRole('link', { name: 'Articles' }).click();
   await expect(page.getByRole('cell', { name: 'E2E-TARTE', exact: true })).toBeVisible();
+
+  // Synchronisation: Übersicht der Bridges und Konfliktliste (MON-007, OFF-009)
+  await page.getByRole('link', { name: 'Synchronisation' }).click();
+  await expect(page.getByRole('heading', { name: 'Local Bridges' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Conflits' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();

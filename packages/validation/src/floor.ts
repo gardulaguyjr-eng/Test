@@ -145,6 +145,8 @@ const stationFields = {
   type: stationTypeSchema,
   output: stationOutputSchema,
   ticketMode: ticketModeSchema,
+  /** Bonsprache der Station (K-28); null = Standardsprache des Mandanten */
+  locale: z.enum(['fr', 'de', 'en']).nullable(),
   sortOrder: z.int().min(0).max(10_000),
 };
 export const createStationRequestSchema = z.strictObject({
@@ -152,6 +154,7 @@ export const createStationRequestSchema = z.strictObject({
   ...stationFields,
   output: stationFields.output.default('PRINTER'),
   ticketMode: stationFields.ticketMode.default('COLLECTIVE'),
+  locale: stationFields.locale.default(null),
   sortOrder: stationFields.sortOrder.default(0),
 });
 export const updateStationRequestSchema = z.strictObject({
@@ -188,6 +191,8 @@ const printerFields = {
   codePage: z.enum(['CP858', 'CP850', 'CP437', 'CP1252', 'ISO-8859-15']),
   paperWidthMm: z.union([z.literal(80), z.literal(58)]),
   fallbackPrinterId: uuidSchema.nullable(),
+  /** Vorab-Statusabfrage (PRT-022); aus für Modelle ohne Rückkanal (K-27) */
+  statusQuery: z.boolean(),
   active: z.boolean(),
 };
 export const createPrinterRequestSchema = z.strictObject({
@@ -198,6 +203,7 @@ export const createPrinterRequestSchema = z.strictObject({
   codePage: printerFields.codePage.default('CP858'),
   paperWidthMm: printerFields.paperWidthMm.default(80),
   fallbackPrinterId: printerFields.fallbackPrinterId.default(null),
+  statusQuery: printerFields.statusQuery.default(true),
   active: printerFields.active.default(true),
 });
 export const updatePrinterRequestSchema = z.strictObject({

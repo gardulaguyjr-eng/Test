@@ -9,9 +9,11 @@ import { Button, ErrorBox, Field, Table } from '../../../../../lib/ui';
 type StationType = 'KITCHEN' | 'COLD' | 'BAR' | 'DESSERT' | 'PASS' | 'OTHER';
 type Output = 'PRINTER' | 'KDS' | 'BOTH';
 type Mode = 'SINGLE' | 'COLLECTIVE';
+type TicketLocale = 'fr' | 'de' | 'en';
+const TICKET_LOCALES: TicketLocale[] = ['fr', 'de', 'en'];
 interface Route { printerId: string; areaId: string | null; locationId: string }
-interface Station { id: string; key: string; name: I18nText; type: StationType; output: Output; ticketMode: Mode; sortOrder: number; routes: Route[]; archived: boolean; version: number }
-interface Printer { id: string; locationId: string; name: string; host: string; port: number; model: string | null; codePage: string; paperWidthMm: 80 | 58; fallbackPrinterId: string | null; active: boolean; archived: boolean; version: number }
+interface Station { id: string; key: string; name: I18nText; type: StationType; output: Output; ticketMode: Mode; locale: TicketLocale | null; sortOrder: number; routes: Route[]; archived: boolean; version: number }
+interface Printer { id: string; locationId: string; name: string; host: string; port: number; model: string | null; codePage: string; paperWidthMm: 80 | 58; fallbackPrinterId: string | null; statusQuery: boolean; active: boolean; archived: boolean; version: number }
 interface Area { id: string; locationId: string; name: I18nText; archived: boolean }
 
 const TYPES: StationType[] = ['KITCHEN', 'COLD', 'BAR', 'DESSERT', 'PASS', 'OTHER'];
@@ -48,7 +50,7 @@ export default function StationsPage() {
   );
 }
 
-type PrinterDraft = { id: string | null; version: number; locationId: string; name: string; host: string; port: string; model: string; codePage: string; paperWidthMm: string; fallbackPrinterId: string; active: boolean };
+type PrinterDraft = { id: string | null; version: number; locationId: string; name: string; host: string; port: string; model: string; codePage: string; paperWidthMm: string; fallbackPrinterId: string; statusQuery: boolean; active: boolean };
 function PrintersCard({ printers, locations, onSaved, onError }: { printers: Printer[]; locations: { id: string; name: string }[]; onSaved: () => void; onError: (k: string | null) => void }) {
   const { t, locale } = useI18n();
   const [form, setForm] = useState<PrinterDraft | null>(null);
@@ -67,7 +69,7 @@ function PrintersCard({ printers, locations, onSaved, onError }: { printers: Pri
     onError(null);
     const body = {
       name: form.name, host: form.host.trim(), port: Number.parseInt(form.port, 10), model: form.model.trim() || null, codePage: form.codePage,
-      paperWidthMm: Number(form.paperWidthMm), fallbackPrinterId: form.fallbackPrinterId || null, active: form.active,
+      paperWidthMm: Number(form.paperWidthMm), fallbackPrinterId: form.fallbackPrinterId || null, statusQuery: form.statusQuery, active: form.active,
     };
     try {
       if (form.id) await api('PATCH', `/printers/${form.id}`, { version: form.version, ...body });
@@ -90,7 +92,7 @@ function PrintersCard({ printers, locations, onSaved, onError }: { printers: Pri
   const fallbacks = printers.filter((p) => !p.archived && p.id !== form?.id && p.locationId === form?.locationId);
   const name = (id: string | null) => printers.find((p) => p.id === id)?.name ?? '';
   return (
-    <Card title={t('stations.printers')} actions={<Button disabled={locations.length === 0} onClick={() => setForm({ id: null, version: 0, locationId: locations[0]?.id ?? '', name: '', host: '', port: '9100', model: '', codePage: 'CP858', paperWidthMm: '80', fallbackPrinterId: '', active: true })}>{t('stations.addPrinter')}</Button>}>
+    <Card title={t('stations.printers')} actions={<Button disabled={locations.length === 0} onClick={() => setForm({ id: null, version: 0, locationId: locations[0]?.id ?? '', name: '', host: '', port: '9100', model: '', codePage: 'CP858', paperWidthMm: '80', fallbackPrinterId: '', statusQuery: true, active: true })}>{t('stations.addPrinter')}</Button>}>
       <p className="text-sm text-slate-600">{t('stations.printerHelp')}</p>
       {form && (
         <form className="flex flex-col gap-3" aria-label={t('stations.printerForm')} onSubmit={(e) => { e.preventDefault(); void save(); }}>
@@ -104,6 +106,7 @@ function PrintersCard({ printers, locations, onSaved, onError }: { printers: Pri
             <Select label={t('stations.paperWidth')} value={form.paperWidthMm} onChange={(paperWidthMm) => setForm({ ...form, paperWidthMm })} options={['80', '58'].map((mm) => ({ value: mm, label: t('stations.paperMm', { mm }) }))} />
             <Select label={t('stations.fallback')} value={form.fallbackPrinterId} onChange={(fallbackPrinterId) => setForm({ ...form, fallbackPrinterId })} options={fallbacks.map((p) => ({ value: p.id, label: p.name }))} allowEmpty={t('catalog.none')} />
           </div>
+          <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={form.statusQuery} onChange={(e) => setForm({ ...form, statusQuery: e.target.checked })} /><span>{t('stations.statusQuery')}</span></label>
           <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /><span>{t('catalog.active')}</span></label>
           <div className="flex gap-2">
             <Button type="submit">{t('common.save')}</Button>
@@ -120,7 +123,7 @@ function PrintersCard({ printers, locations, onSaved, onError }: { printers: Pri
             <td className="px-3 py-2">{name(p.fallbackPrinterId)}</td>
             <td className="px-3 py-2">{t(p.archived ? 'catalog.archived' : p.active ? 'catalog.active' : 'catalog.inactive')}</td>
             <td className="flex flex-wrap gap-2 px-3 py-2">
-              {!p.archived && <Button variant="secondary" onClick={() => setForm({ id: p.id, version: p.version, locationId: p.locationId, name: p.name, host: p.host, port: String(p.port), model: p.model ?? '', codePage: p.codePage, paperWidthMm: String(p.paperWidthMm), fallbackPrinterId: p.fallbackPrinterId ?? '', active: p.active })}>{t('catalog.edit')}</Button>}
+              {!p.archived && <Button variant="secondary" onClick={() => setForm({ id: p.id, version: p.version, locationId: p.locationId, name: p.name, host: p.host, port: String(p.port), model: p.model ?? '', codePage: p.codePage, paperWidthMm: String(p.paperWidthMm), fallbackPrinterId: p.fallbackPrinterId ?? '', statusQuery: p.statusQuery, active: p.active })}>{t('catalog.edit')}</Button>}
               {!p.archived && <Button variant="secondary" onClick={() => void showTestPage(p)}>{t('stations.testPage')}</Button>}
               <Button variant="secondary" onClick={() => void toggleArchive(p)}>{t(p.archived ? 'catalog.restore' : 'catalog.archive')}</Button>
             </td>
@@ -141,7 +144,7 @@ function PrintersCard({ printers, locations, onSaved, onError }: { printers: Pri
   );
 }
 
-type StationDraft = { id: string | null; version: number; key: string; name: I18nText; type: StationType; output: Output; ticketMode: Mode; sortOrder: string };
+type StationDraft = { id: string | null; version: number; key: string; name: I18nText; type: StationType; output: Output; ticketMode: Mode; locale: string; sortOrder: string };
 function StationsCard({ stations, printers, areas, onSaved, onError }: { stations: Station[]; printers: Printer[]; areas: Area[]; onSaved: () => void; onError: (k: string | null) => void }) {
   const { t } = useI18n();
   const label = useLabel();
@@ -153,7 +156,7 @@ function StationsCard({ stations, printers, areas, onSaved, onError }: { station
   async function save() {
     if (!form) return;
     onError(null);
-    const body = { name: form.name, type: form.type, output: form.output, ticketMode: form.ticketMode, sortOrder: Number.parseInt(form.sortOrder, 10) || 0 };
+    const body = { name: form.name, type: form.type, output: form.output, ticketMode: form.ticketMode, locale: (form.locale || null) as TicketLocale | null, sortOrder: Number.parseInt(form.sortOrder, 10) || 0 };
     try {
       if (form.id) await api('PATCH', `/stations/${form.id}`, { version: form.version, ...body });
       else await api('POST', '/stations', { key: form.key, ...body });
@@ -184,7 +187,7 @@ function StationsCard({ stations, printers, areas, onSaved, onError }: { station
     }
   }
   return (
-    <Card title={t('stations.stations')} actions={<Button onClick={() => setForm({ id: null, version: 0, key: '', name: emptyText(), type: 'KITCHEN', output: 'PRINTER', ticketMode: 'COLLECTIVE', sortOrder: '0' })}>{t('stations.addStation')}</Button>}>
+    <Card title={t('stations.stations')} actions={<Button onClick={() => setForm({ id: null, version: 0, key: '', name: emptyText(), type: 'KITCHEN', output: 'PRINTER', ticketMode: 'COLLECTIVE', locale: '', sortOrder: '0' })}>{t('stations.addStation')}</Button>}>
       {form && (
         <form className="flex flex-col gap-3" aria-label={t('stations.stationForm')} onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <I18nInputs label={t('catalog.name')} value={form.name} onChange={(name) => setForm({ ...form, name })} />
@@ -193,6 +196,7 @@ function StationsCard({ stations, printers, areas, onSaved, onError }: { station
             <Select label={t('stations.type')} value={form.type} onChange={(v) => setForm({ ...form, type: v as StationType })} options={TYPES.map((x) => ({ value: x, label: t(`stations.types.${x}`) }))} />
             <Select label={t('stations.output')} value={form.output} onChange={(v) => setForm({ ...form, output: v as Output })} options={OUTPUTS.map((x) => ({ value: x, label: t(`stations.outputs.${x}`) }))} />
             <Select label={t('stations.ticketMode')} value={form.ticketMode} onChange={(v) => setForm({ ...form, ticketMode: v as Mode })} options={MODES.map((x) => ({ value: x, label: t(`stations.modes.${x}`) }))} />
+            <Select label={t('stations.ticketLocale')} value={form.locale} onChange={(locale) => setForm({ ...form, locale })} options={TICKET_LOCALES.map((x) => ({ value: x, label: t(`common.locales.${x}`) }))} allowEmpty={t('stations.ticketLocaleDefault')} />
             <Field label={t('catalog.sortOrder')} value={form.sortOrder} onChange={(sortOrder) => setForm({ ...form, sortOrder })} inputMode="numeric" />
           </div>
           <div className="flex gap-2">
@@ -231,7 +235,7 @@ function StationsCard({ stations, printers, areas, onSaved, onError }: { station
             <td className="px-3 py-2 text-xs">{s.routes.length === 0 ? t('stations.noRoutes') : s.routes.map((r) => `${areaName(r.areaId)} → ${printerName(r.printerId)}`).join(' · ')}</td>
             <td className="px-3 py-2">{t(s.archived ? 'catalog.archived' : 'catalog.active')}</td>
             <td className="flex flex-wrap gap-2 px-3 py-2">
-              {!s.archived && <Button variant="secondary" onClick={() => setForm({ id: s.id, version: s.version, key: s.key, name: s.name, type: s.type, output: s.output, ticketMode: s.ticketMode, sortOrder: String(s.sortOrder) })}>{t('catalog.edit')}</Button>}
+              {!s.archived && <Button variant="secondary" onClick={() => setForm({ id: s.id, version: s.version, key: s.key, name: s.name, type: s.type, output: s.output, ticketMode: s.ticketMode, locale: s.locale ?? '', sortOrder: String(s.sortOrder) })}>{t('catalog.edit')}</Button>}
               {!s.archived && <Button variant="secondary" onClick={() => setRouting({ station: s, routes: s.routes.map((r) => ({ printerId: r.printerId, areaId: r.areaId ?? '' })) })}>{t('stations.editRoutes')}</Button>}
               <Button variant="secondary" onClick={() => void toggleArchive(s)}>{t(s.archived ? 'catalog.restore' : 'catalog.archive')}</Button>
             </td>

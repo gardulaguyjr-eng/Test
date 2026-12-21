@@ -142,8 +142,17 @@ describe('[TST-048] [SEC-003] Konfiguration', () => {
     expect(loadConfig(base)).toMatchObject({ BRIDGE_ENV: 'development', BRIDGE_PORT: 8443, BRIDGE_RIGHTS_MAX_AGE_HOURS: 72, BRIDGE_SESSION_IDLE_SECONDS: 60 });
     expect(() => loadConfig({ ...base, BRIDGE_ENV: 'production' })).toThrow(ConfigError);
     expect(() => loadConfig({ ...base, BRIDGE_ENV: 'production', BRIDGE_TLS_CERT_FILE: 'c', BRIDGE_TLS_KEY_FILE: 'k', BRIDGE_MASTER_DATA_FILE: 'm' })).toThrow(/Stammdaten/);
-    expect(loadConfig({ ...base, BRIDGE_ENV: 'production', BRIDGE_TLS_CERT_FILE: 'c', BRIDGE_TLS_KEY_FILE: 'k' }).BRIDGE_ENV).toBe('production');
+    const cloud = { BRIDGE_CLOUD_URL: 'https://api.example.com/api/v1', BRIDGE_DEVICE_ID: U(3), BRIDGE_DEVICE_KEY_FILE: '/etc/boho/bridge.key' };
+    expect(loadConfig({ ...base, ...cloud, BRIDGE_ENV: 'production', BRIDGE_TLS_CERT_FILE: 'c', BRIDGE_TLS_KEY_FILE: 'k' }).BRIDGE_ENV).toBe('production');
     expect(() => loadConfig({ BRIDGE_TENANT_ID: 'x' })).toThrow(ConfigError);
+  });
+
+  it('[TST-049] Cloud-Abgleich: Angaben nur gemeinsam, außerhalb von Entwicklung/Test Pflicht und nur über HTTPS', () => {
+    const prod = { ...base, BRIDGE_ENV: 'production', BRIDGE_TLS_CERT_FILE: 'c', BRIDGE_TLS_KEY_FILE: 'k' };
+    expect(() => loadConfig(prod)).toThrow(/Cloud-Abgleich Pflicht/);
+    expect(() => loadConfig({ ...base, BRIDGE_CLOUD_URL: 'https://api.example.com/api/v1' })).toThrow(/nur gemeinsam/);
+    expect(() => loadConfig({ ...prod, BRIDGE_CLOUD_URL: 'http://api.example.com/api/v1', BRIDGE_DEVICE_ID: U(3), BRIDGE_DEVICE_KEY_FILE: 'k' })).toThrow(/HTTPS/);
+    expect(loadConfig({ ...base, BRIDGE_CLOUD_URL: 'http://localhost:3000/api/v1', BRIDGE_DEVICE_ID: U(3), BRIDGE_DEVICE_KEY_FILE: 'k' }).BRIDGE_SYNC_INTERVAL_SECONDS).toBe(5);
   });
 });
 void (null as unknown as Harness);

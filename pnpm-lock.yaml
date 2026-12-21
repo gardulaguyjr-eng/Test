@@ -94,6 +94,9 @@ importers:
       '@boho/integrations':
         specifier: workspace:*
         version: link:../../packages/integrations
+      '@boho/offline-sync':
+        specifier: workspace:*
+        version: link:../../packages/offline-sync
       '@boho/permissions':
         specifier: workspace:*
         version: link:../../packages/permissions

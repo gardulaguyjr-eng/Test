@@ -32,7 +32,49 @@ export type BridgeMessage =
   | { type: 'journal'; locationSeq: number; eventId: string; events: DomainEvent[] }
   | { type: 'soldOut'; productId: string; soldOut: boolean }
   | { type: 'masterData'; version: number }
+  | ({ type: 'cloud' } & CloudStatus)
   | PrintEvent;
+
+/** Verbindung zur Cloud (OFF-010) und deren Quittungsstand (OFF-004: Geräte behalten Befehle bis dahin) */
+export interface CloudStatus {
+  online: boolean;
+  /** seit wann der aktuelle Zustand (verbunden/getrennt) besteht */
+  since: string | null;
+  lastContactAt: string | null;
+  cloudAckedSeq: number;
+  /** Abweichung zwischen Bridge und Cloud (OFF-008): Upload angehalten, Alarm im Backoffice */
+  diverged: { atSeq: number; code: string } | null;
+}
+
+/** Zeilen für den Upload zur Cloud (Modul 2.9) */
+export interface JournalRow {
+  locationSeq: number;
+  envelope: Record<string, unknown>;
+  deviceIssuedAt: string;
+  acceptedAt: string;
+}
+export interface AuditRow {
+  seq: number;
+  at: string;
+  deviceId: string | null;
+  employeeId: string | null;
+  approvedBy: string | null;
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  before: unknown;
+  after: unknown;
+  reason: string | null;
+  locationSeq: number | null;
+}
+export interface SoldOutRow {
+  productId: string;
+  soldOut: boolean;
+  changedAt: string;
+  changedBy: string;
+}
+/** Kennzeichen für Änderungen, die aus der Cloud übernommen wurden (werden nicht zurückgesendet) */
+export const CHANGED_BY_CLOUD = 'cloud';
 
 export type CommandResult =
   | { status: 'accepted'; eventId: string; locationSeq: number; duplicate: boolean; events: DomainEvent[]; printJobIds: string[]; clockSkewMs: number | null; clockSkewWarning: boolean }
@@ -57,6 +99,7 @@ export class BridgeCore {
   readonly spooler: PrintSpooler;
   private catalog: Catalog | null = null;
   private masterDataReceivedAt: string | null = null;
+  private cloud: CloudStatus = { online: false, since: null, lastContactAt: null, cloudAckedSeq: 0, diverged: null };
   private journal!: Journal;
   private readonly soldOut = new Map<string, boolean>();
   private readonly listeners = new Set<(m: BridgeMessage) => void>();
@@ -112,7 +155,62 @@ export class BridgeCore {
       masterDataVersion: md.version,
       masterDataAgeSeconds: this.masterDataReceivedAt ? Math.floor((now - Date.parse(this.masterDataReceivedAt)) / 1000) : null,
       soldOut: Object.fromEntries(md.products.map((p) => [p.id, this.soldOut.get(p.id) ?? p.soldOut])),
+      cloud: this.cloud,
     };
+  }
+
+  // ------------------------------------------------------------------ Cloud-Abgleich (Modul 2.9)
+  get cloudStatus(): CloudStatus {
+    return this.cloud;
+  }
+  /** Vom Abgleich gemeldeter Zustand; Änderungen gehen an alle Geräte (OFF-010, OFF-004). */
+  setCloudStatus(next: Omit<CloudStatus, 'since'>): void {
+    const since = next.online === this.cloud.online && this.cloud.since ? this.cloud.since : this.opts.clock.now().toISOString();
+    const changed = next.online !== this.cloud.online || next.cloudAckedSeq !== this.cloud.cloudAckedSeq || JSON.stringify(next.diverged) !== JSON.stringify(this.cloud.diverged);
+    this.cloud = { ...next, since };
+    if (changed) this.broadcast({ type: 'cloud', ...this.cloud });
+  }
+  /** Cloud erreicht, Stammdaten unverändert: zählt als Cloud-Kontakt für den Rechte-Schnappschuss (AUTH-014). */
+  markCloudContact(): void {
+    if (!this.catalog) return;
+    const now = this.opts.clock.now().toISOString();
+    this.opts.db.prepare('UPDATE master_data SET received_at = ? WHERE id = 1').run(now);
+    this.masterDataReceivedAt = now;
+  }
+  journalRowsAfter(seq: number, limit: number): JournalRow[] {
+    return (this.opts.db.prepare('SELECT location_seq, envelope, device_issued_at, accepted_at FROM journal WHERE location_seq > ? ORDER BY location_seq LIMIT ?').all(seq, limit) as { location_seq: number; envelope: string; device_issued_at: string; accepted_at: string }[]).map((r) => ({
+      locationSeq: r.location_seq, envelope: JSON.parse(r.envelope) as Record<string, unknown>, deviceIssuedAt: r.device_issued_at, acceptedAt: r.accepted_at,
+    }));
+  }
+  get lastAuditSeq(): number {
+    return (this.opts.db.prepare('SELECT COALESCE(MAX(id), 0) AS n FROM audit_local').get() as { n: number }).n;
+  }
+  auditRowsAfter(seq: number, limit: number): AuditRow[] {
+    type R = { id: number; at: string; device_id: string | null; employee_id: string | null; approved_by: string | null; action: string; resource_type: string; resource_id: string | null; before: string | null; after: string | null; reason: string | null; location_seq: number | null };
+    return (this.opts.db.prepare('SELECT * FROM audit_local WHERE id > ? ORDER BY id LIMIT ?').all(seq, limit) as R[]).map((r) => ({
+      seq: r.id, at: r.at, deviceId: r.device_id, employeeId: r.employee_id, approvedBy: r.approved_by, action: r.action, resourceType: r.resource_type,
+      resourceId: r.resource_id, before: r.before === null ? null : (JSON.parse(r.before) as unknown), after: r.after === null ? null : (JSON.parse(r.after) as unknown), reason: r.reason, locationSeq: r.location_seq,
+    }));
+  }
+  /** Eigene „ausverkauft“-Änderungen ab einem Zeitpunkt (einschließlich), ohne aus der Cloud übernommene */
+  soldOutChangesSince(at: string | null): SoldOutRow[] {
+    return (this.opts.db.prepare('SELECT product_id, sold_out, changed_at, changed_by FROM sold_out WHERE changed_by != ? AND (? IS NULL OR changed_at >= ?) ORDER BY changed_at').all(CHANGED_BY_CLOUD, at, at) as { product_id: string; sold_out: number; changed_at: string; changed_by: string }[]).map((r) => ({
+      productId: r.product_id, soldOut: r.sold_out === 1, changedAt: r.changed_at, changedBy: r.changed_by,
+    }));
+  }
+  getMeta(key: string): string | null {
+    return (this.opts.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? null;
+  }
+  setMeta(key: string, value: string): void {
+    this.opts.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').run(key, value);
+  }
+  /** Druckerzustand für das Lebenszeichen (MON-006) */
+  printerHealth(): { printerId: string; state: 'OK' | 'ERROR' | 'UNKNOWN'; queued: number; failed: number; lastError: string | null }[] {
+    const failed = new Map((this.opts.db.prepare("SELECT printer_id, COUNT(*) AS n FROM print_jobs WHERE status = 'FAILED' GROUP BY printer_id").all() as { printer_id: string; n: number }[]).map((r) => [r.printer_id, r.n]));
+    return this.spooler.status().map((p) => {
+      const errorIsLatest = p.lastErrorAt !== null && (p.lastPrintedAt === null || p.lastErrorAt > p.lastPrintedAt);
+      return { printerId: p.printerId, state: errorIsLatest ? 'ERROR' : p.lastPrintedAt ? 'OK' : 'UNKNOWN', queued: p.queued, failed: failed.get(p.printerId) ?? 0, lastError: p.lastError ? p.lastError.slice(0, 200) : null };
+    });
   }
 
   // ------------------------------------------------------------------ Stammdaten (OFF-007)
@@ -123,11 +221,27 @@ export class BridgeCore {
     if (this.catalog && md.version < this.catalog.md.version) throw new BridgeError(409, 'MASTER_DATA_OUTDATED', { current: this.catalog.md.version });
     const now = this.opts.clock.now().toISOString();
     const db = this.opts.db;
+    const cloudSoldOut: string[] = [];
     db.transaction(() => {
       db.prepare('INSERT INTO master_data (id, version, json, received_at) VALUES (1, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET version = excluded.version, json = excluded.json, received_at = excluded.received_at').run(md.version, JSON.stringify(md), now);
       const ins = db.prepare('INSERT OR IGNORE INTO known_tables (id) VALUES (?)');
       for (const t of md.tables) ins.run(t.id);
+      // „ausverkauft“ aus der Cloud nur übernehmen, wenn fachlich neuer als der eigene Stand (OFFLINE_STRATEGY §5)
+      const local = db.prepare('SELECT changed_at FROM sold_out WHERE product_id = ?');
+      const up = db.prepare('INSERT INTO sold_out (product_id, sold_out, changed_at, changed_by) VALUES (?, ?, ?, ?) ON CONFLICT (product_id) DO UPDATE SET sold_out = excluded.sold_out, changed_at = excluded.changed_at, changed_by = excluded.changed_by');
+      for (const p of md.products) {
+        if (!p.soldOutChangedAt) continue;
+        const row = local.get(p.id) as { changed_at: string } | undefined;
+        if (row && Date.parse(row.changed_at) >= Date.parse(p.soldOutChangedAt)) continue;
+        up.run(p.id, p.soldOut ? 1 : 0, new Date(p.soldOutChangedAt).toISOString(), CHANGED_BY_CLOUD);
+        cloudSoldOut.push(p.id);
+      }
     })();
+    for (const id of cloudSoldOut) {
+      const p = md.products.find((x) => x.id === id)!;
+      this.soldOut.set(id, p.soldOut);
+      this.broadcast({ type: 'soldOut', productId: id, soldOut: p.soldOut });
+    }
     this.catalog = new Catalog(md);
     this.masterDataReceivedAt = now;
     this.reloadJournal(); // neue Tische in den Zustand übernehmen (deterministisch aus dem Journal)
