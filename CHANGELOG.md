@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 2026-12-21 – Phase 3 (in Arbeit)
+
+- Phase 2 vom Betreiber freigegeben (manuelle Abschnitte G und I offen, siehe PHASE2_ACCEPTANCE.md).
+- Arbeitsplan `docs/plans/PHASE3_PLAN.md`; Vorschläge DEC-064 (Verteilung Bridge/Cloud) und DEC-065 (vorläufige Standards).
+
 ## 2026-12-21 – Entscheidung Steuerrundung und Menüaufteilung
 
 - DEC-063: Der Fiduciaire bestätigt die Vorschläge zu Q-LEG-04 (Steuerrundung je Beleg und Steuersatz) und
@@ -7,7 +12,7 @@
   die Standardwerte in `packages/domain`. Dokumentation angepasst (ACCOUNTING_REQUIREMENTS, OPEN_QUESTIONS,
   architecture/pricing-and-tax).
 
-## 2026-12-20 – Phase 2 (umgesetzt, Abnahme ausstehend)
+## 2026-12-20 – Phase 2 (freigegeben 2026-12-21)
 
 Arbeitsplan: `docs/plans/PHASE2_PLAN.md`. Entscheidungen DEC-052 (POS als PWA, Ordner `apps/pos-web`),
 DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).

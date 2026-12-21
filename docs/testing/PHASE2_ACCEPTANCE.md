@@ -136,5 +136,5 @@ Voraussetzung: Q-HW-01 (Tablets), Q-HW-02 (Drucker), Q-TEC-01 (Hosting). Nur Tes
 
 | Rolle | Name | Datum | Ergebnis |
 |---|---|---|---|
-| Betreiber (Owner) | | | |
+| Betreiber (Owner) | (Freigabe im Projektverlauf) | 2026-12-21 | Phase 2 freigegeben; Abschnitt G offen (blockiert durch Q-TEC-01/K-44), Abschnitt I offen (echte Hardware, Q-HW-01/02) |
 | Prüfende Person | | | |
