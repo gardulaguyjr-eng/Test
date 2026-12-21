@@ -3,7 +3,7 @@
 ## 2026-12-21 – Phase 3 (in Arbeit)
 
 - Phase 2 vom Betreiber freigegeben (manuelle Abschnitte G und I offen, siehe PHASE2_ACCEPTANCE.md).
-- Arbeitsplan `docs/plans/PHASE3_PLAN.md`; Vorschläge DEC-064 (Verteilung Bridge/Cloud) und DEC-065 (vorläufige Standards).
+- Arbeitsplan `docs/plans/PHASE3_PLAN.md`; Entscheidungen DEC-064 (Verteilung Bridge/Cloud), DEC-065 (vorläufige Standards), DEC-066 (Simulator statt echtem Kartenanbieter).
 
 ## 2026-12-21 – Entscheidung Steuerrundung und Menüaufteilung
 

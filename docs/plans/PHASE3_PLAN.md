@@ -22,7 +22,7 @@ DECISION_LOG.md (bis DEC-063), OPEN_QUESTIONS.md und der Code-Stand von Commit a
   oder Indizes hinzu. Bestehende Befehle und Tabellen bleiben unverändert (rückwärtskompatibel); neue
   Befehle erhalten neue Typen im selben Journal.
 
-## 2. Grundentscheidung zur Verteilung (Vorschlag DEC-064)
+## 2. Grundentscheidung zur Verteilung (DEC-064, angenommen)
 
 | Was | Wo entschieden | Begründung |
 |---|---|---|
@@ -101,7 +101,7 @@ Zurückgestellt bzw. abhängig von Antworten: POS-025 Personalessen (Q-FUN-02), 
 | Doppelte Zahlung bei Netzwerkfehlern | Gast zahlt zweimal | Idempotenzschlüssel je Versuch, Status `UNKNOWN` → Abfrage, kein neuer Versuch vor definitivem Ausgang (PAY-006/007). |
 | Umfang | Phase 3 ist ähnlich groß wie Phase 2 | Module einzeln abschließen; Zwischenberichte nach jedem Modul. |
 
-## 7. Vorläufige Standards (zur Freigabe, Vorschlag DEC-065)
+## 7. Vorläufige Standards (DEC-065, angenommen bis Bestätigung Fiduciaire)
 
 Alle Werte sind konfigurierbar und werden bis zur Antwort als Standard verwendet:
 
