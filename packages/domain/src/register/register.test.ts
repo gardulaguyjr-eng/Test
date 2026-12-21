@@ -6,7 +6,7 @@ import { sha256Hex } from '../billing/sha256.js';
 import type { Command, CommandEnvelope, NewLine } from '../order/commands.js';
 import { applyCommand, createLocationState, type ApplyContext, type Authorizer } from '../order/machine.js';
 import type { DomainEvent, LocationState } from '../order/types.js';
-import { cardWork, formatInvoiceNumber, invoiceHash, orderBillingState, pendingCardRefundCents } from './machine.js';
+import { cardWork, formatInvoiceNumber, invoiceHash, orderBillingState, pendingCardRefundCents, SYSTEM_COMMAND_TYPES, voucherWork } from './machine.js';
 import type { FinanceStamp } from './types.js';
 
 // ------------------------------------------------------------------ Hilfen (fiktive Daten)
@@ -564,5 +564,51 @@ describe('[TST-060] [PAY-011] Erstattung auf Karte mit Gutschrift', () => {
     const s = ok(a.state, { type: 'payment.card.status', paymentId: 'ref-1' }, undefined, status('FAILED', { failureCode: 'PROVIDER_ERROR' })).state;
     expect(s.register!.bills.b1!.payments[0]).toMatchObject({ status: 'SUCCEEDED', refundedCents: 0 });
     expect(s.register!.cardRefunds!['ref-1']!.status).toBe('FAILED');
+  });
+});
+
+describe('[TST-061] [VOU-005] [VOU-006] [VOU-017] Gutschein als Zahlungsart', () => {
+  const CASHIER = auth({ 'order.create': {}, 'order.edit': {}, 'payment.create': {}, 'invoice.issue': {}, 'voucher.redeem': {} });
+  const fact = (amountCents: number, o: Partial<NonNullable<FinanceStamp['voucher']>> = {}) => ({ stamp: { voucher: { voucherId: 'v-1', codeLast4: 'K7QZ', amountCents, balanceAfterCents: 1_000, ...o } } });
+  const redeem = (s: LocationState, amountCents: number, paymentId = 'vp-1', ctx: ApplyContext = { actor: CASHIER }, o = fact(amountCents)) =>
+    ok(s, { type: 'payment.voucher', billId: 'b1', paymentId, amountCents }, ctx, o);
+
+  it('[VOU-005] Teileinlösung plus Barzahlung; Beleg führt die Gutscheinzahlung mit den letzten vier Zeichen', () => {
+    const r = redeem(openAll(), 3_000);
+    expect(r.state.register!.bills.b1!.payments[0]).toMatchObject({ method: 'VOUCHER', status: 'SUCCEEDED', amountCents: 3_000, tipCents: 0, reference: '…K7QZ', voucherId: 'v-1', voucherReversal: null });
+    expect(r.events).toContainEqual(expect.objectContaining({ type: 'audit', audit: expect.objectContaining({ action: 'payment.voucher', after: expect.objectContaining({ codeLast4: 'K7QZ', amountCents: 3_000 }) }) }));
+    const s = ok(r.state, { type: 'payment.add', billId: 'b1', paymentId: 'cash-1', method: 'CASH', amountCents: 1_600, givenCents: 2_000, tipCents: 0, reference: null }).state;
+    const issued = ok(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-v1', customer: null });
+    expect(issued.state.register!.bills.b1!.status).toBe('ISSUED');
+    const inv = invoices(issued.events)[0]!.invoice;
+    expect(inv.payments).toEqual([
+      expect.objectContaining({ method: 'VOUCHER', amountCents: 3_000, reference: '…K7QZ' }),
+      expect.objectContaining({ method: 'CASH', amountCents: 1_600 }),
+    ]);
+  });
+
+  it('[DEC-065] Gutschein deckt höchstens den offenen Betrag; Recht, Fakt, Schulung und Doppel werden geprüft', () => {
+    const s = openAll();
+    expect(no(s, { type: 'payment.voucher', billId: 'b1', paymentId: 'vp-1', amountCents: 5_000 }, { actor: CASHIER }, fact(5_000))).toMatchObject({ code: 'VALIDATION' });
+    expect(no(s, { type: 'payment.voucher', billId: 'b1', paymentId: 'vp-1', amountCents: 1_000 }, { actor: SERVICE }, fact(1_000))).toMatchObject({ code: 'FORBIDDEN' });
+    expect(no(s, { type: 'payment.voucher', billId: 'b1', paymentId: 'vp-1', amountCents: 1_000 }, { actor: CASHIER })).toMatchObject({ code: 'STAMP_MISSING' });
+    expect(no(s, { type: 'payment.voucher', billId: 'b1', paymentId: 'vp-1', amountCents: 1_000 }, { actor: CASHIER }, fact(999))).toMatchObject({ code: 'VALIDATION' });
+    expect(no(s, { type: 'payment.voucher', billId: 'b1', paymentId: 'vp-1', amountCents: 1_000 }, { actor: CASHIER }, { stamp: { training: true, voucher: fact(1_000).stamp.voucher } })).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED' });
+    const once = redeem(s, 1_000).state;
+    expect(no(once, { type: 'payment.voucher', billId: 'b1', paymentId: 'vp-1', amountCents: 1_000 }, { actor: CASHIER }, fact(1_000))).toMatchObject({ code: 'PAYMENT_EXISTS' });
+  });
+
+  it('[VOU-017] Storno vor Ausstellung: Rückbuchung wird angestoßen und von der Bridge bestätigt', () => {
+    const s0 = redeem(openAll(), 2_000).state;
+    const v = ok(s0, { type: 'payment.void', paymentId: 'vp-1', reason: 'falscher Gutschein' }, { actor: MANAGER });
+    expect(v.state.register!.bills.b1!.payments[0]).toMatchObject({ status: 'CANCELLED', voucherReversal: 'PENDING' });
+    expect(v.events).toContainEqual({ type: 'voucher.reverse', paymentId: 'vp-1', voucherId: 'v-1' });
+    expect(voucherWork(v.state)).toEqual([{ paymentId: 'vp-1', voucherId: 'v-1' }]);
+    const done = ok(v.state, { type: 'payment.voucher.reversed', paymentId: 'vp-1' });
+    expect(voucherWork(done.state)).toEqual([]);
+    expect(no(done.state, { type: 'payment.voucher.reversed', paymentId: 'vp-1' })).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED' });
+    expect(no(done.state, { type: 'payment.voucher.reversed', paymentId: 'nope' })).toMatchObject({ code: 'PAYMENT_NOT_FOUND' });
+    expect(SYSTEM_COMMAND_TYPES.has('payment.voucher')).toBe(true);
+    expect(SYSTEM_COMMAND_TYPES.has('payment.voucher.reversed')).toBe(true);
   });
 });

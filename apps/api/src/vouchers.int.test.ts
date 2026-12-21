@@ -188,3 +188,61 @@ describe('[TST-061] [VOU-015] Verbindlichkeit, Liste, Trennung, Rechte', () => {
     await expect(h.db.owner.voucherEntry.create({ data: { tenantId, voucherId: voucher.id, type: 'REFUND', amountCents: -600, idempotencyKey: randomUUID(), at: new Date() } })).rejects.toThrow();
   });
 });
+
+describe('[TST-061] [VOU-005] [TST-026] Einlösung über die Bridge', () => {
+  let bridge: Client;
+  let employeeId: string;
+  beforeAll(async () => {
+    const { createTestDevice } = await import('@boho/test-utils');
+    const code = await owner.post('/devices/pairing-codes', { locationId: h.seed.tenants['demo-bistro']!.locationId, type: 'BRIDGE', name: 'Bridge Gutschein' });
+    const dev = createTestDevice();
+    const p = await h.client().post('/devices/pair', { code: code.body.code, publicKeyPem: dev.publicKeyPem, appVersion: '0.3.0' });
+    const t = await h.client().post('/devices/token', { deviceId: p.body.deviceId, assertion: await dev.assertion(p.body.deviceId) });
+    bridge = h.client();
+    bridge.bearer = t.body.accessToken;
+    employeeId = (await h.db.owner.employee.findFirstOrThrow({ where: { tenantId: h.seed.tenants['demo-bistro']!.tenantId } })).id;
+  });
+  const redeem = (code: string, amountCents: number, paymentId = randomUUID()) => bridge.post('/sync/vouchers/redemptions', { paymentId, billId: randomUUID(), employeeId, code, amountCents });
+
+  it('[TST-026] Szenario 10: doppelt gesendete Einlösung bucht genau einmal; Stand nach verlorener Antwort abrufbar', async () => {
+    const { code, voucher } = await importOne(owner, { balanceCents: 5_000 });
+    const paymentId = randomUUID();
+    const [a, b] = await Promise.all([redeem(code, 1_500, paymentId), redeem(code, 1_500, paymentId)]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(a.body).toMatchObject({ paymentId, voucherId: voucher.id, amountCents: 1_500, balanceAfterCents: 3_500, reversed: false });
+    expect((await bridge.get(`/sync/vouchers/redemptions/${paymentId}`)).body.balanceAfterCents).toBe(3_500);
+    expect((await owner.get(`/vouchers/${voucher.id}`)).body).toMatchObject({ balanceCents: 3_500, entries: [{ type: 'IMPORT' }, { type: 'REDEEM', amountCents: -1_500, paymentId }] });
+    // gleiche Zahlungs-ID mit anderem Betrag ⇒ Konflikt
+    expect((await redeem(code, 1_000, paymentId)).body.error.code).toBe('VOUCHER_IDEMPOTENCY_MISMATCH');
+    expect((await redeem(code, 3_501)).body.error.code).toBe('VOUCHER_INSUFFICIENT');
+    const audit = await h.db.owner.auditLog.findMany({ where: { resourceId: voucher.id, action: 'voucher.redeem' } });
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ actorEmployeeId: employeeId });
+  });
+
+  it('[VOU-017] Rückbuchung nach Storno ist idempotent und stellt den Restwert wieder her', async () => {
+    const { code, voucher } = await importOne(owner, { balanceCents: 2_000 });
+    const paymentId = randomUUID();
+    await redeem(code, 2_000, paymentId);
+    expect((await owner.get(`/vouchers/${voucher.id}`)).body.status).toBe('REDEEMED');
+    const r1 = await bridge.post(`/sync/vouchers/redemptions/${paymentId}/reverse`);
+    const r2 = await bridge.post(`/sync/vouchers/redemptions/${paymentId}/reverse`);
+    expect(r1.body).toMatchObject({ reversed: true, balanceAfterCents: 2_000 });
+    expect(r2.body).toEqual(r1.body);
+    expect((await owner.get(`/vouchers/${voucher.id}`)).body).toMatchObject({ status: 'ACTIVE', balanceCents: 2_000 });
+    expect((await bridge.post(`/sync/vouchers/redemptions/${randomUUID()}/reverse`)).body.error.code).toBe('VOUCHER_REDEMPTION_NOT_FOUND');
+  });
+
+  it('[VOU-014] gesperrter, abgelaufener oder unbekannter Gutschein; Fehlversuche sperren den Mitarbeiter', async () => {
+    const { code, voucher } = await importOne(owner);
+    await owner.post(`/vouchers/${voucher.id}/block`, { idempotencyKey: randomUUID(), block: true, reason });
+    expect((await redeem(code, 100)).body.error.code).toBe('VOUCHER_BLOCKED');
+    for (let i = 0; i < 5; i++) expect((await redeem(generateVoucherCode(), 100)).status).toBe(404);
+    expect((await redeem(code, 100)).status).toBe(429);
+  });
+
+  it('[PERM-001] nur eine aktive Bridge darf einlösen', async () => {
+    const { code } = await importOne(owner);
+    expect((await owner.post('/sync/vouchers/redemptions', { paymentId: randomUUID(), billId: randomUUID(), employeeId, code, amountCents: 100 })).status).toBe(403);
+  });
+});

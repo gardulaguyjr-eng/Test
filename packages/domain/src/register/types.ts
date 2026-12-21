@@ -31,6 +31,9 @@ export interface Payment {
   /** nur integrierte Karte (Modul 3.5): Terminal und Referenz des Anbieters */
   terminalId?: string | null;
   providerPaymentId?: string | null;
+  /** nur Gutschein (Modul 3.6b): Gutschein und Stand der Rückbuchung nach Storno vor Ausstellung */
+  voucherId?: string | null;
+  voucherReversal?: 'PENDING' | 'DONE' | null;
 }
 
 /**
@@ -136,6 +139,15 @@ export interface FinanceStamp {
   card?: { terminalId: string };
   /** Ergebnis beim Anbieter, nur von der Bridge (PAY-005, PAY-008) */
   cardStatus?: CardStatusFact;
+  /** Einlösung in der Cloud bestätigt, nur von der Bridge (VOU-005, DEC-064); nie der Code */
+  voucher?: VoucherRedemptionFact;
+}
+
+export interface VoucherRedemptionFact {
+  voucherId: string;
+  codeLast4: string;
+  amountCents: number;
+  balanceAfterCents: number;
 }
 
 export type CardStatusSource = 'BRIDGE' | 'WEBHOOK' | 'POLL' | 'MANUAL';
@@ -171,6 +183,10 @@ export type RegisterCommand =
   | { type: 'payment.card.start'; billId: string; paymentId: string; amountCents: number; tipCents: number }
   /** Ergebnis beim Anbieter übernehmen (Zahlung oder Kartenerstattung); nur von der Bridge */
   | { type: 'payment.card.status'; paymentId: string }
+  /** Gutschein eingelöst (in der Cloud bereits gebucht); nur von der Bridge (VOU-005) */
+  | { type: 'payment.voucher'; billId: string; paymentId: string; amountCents: number }
+  /** Rückbuchung einer stornierten Gutscheinzahlung in der Cloud bestätigt; nur von der Bridge */
+  | { type: 'payment.voucher.reversed'; paymentId: string }
   | { type: 'order.close'; orderId: string }
   | { type: 'invoice.credit'; originalInvoiceId: string; invoiceId: string; selection: CreditCommandSelection; reason: string; refund: CreditRefund | null }
   | { type: 'invoice.duplicate'; invoiceId: string }
@@ -197,7 +213,9 @@ export type RegisterEvent =
   | { type: 'drawer.kick'; registerId: string }
   | { type: 'cash.changed'; cashSessionId: string; totals: CashTotals; status: 'OPEN' | 'CLOSED' }
   /** Kartenzahlung oder -erstattung braucht eine Aktion der Bridge beim Anbieter (Modul 3.5) */
-  | { type: 'card.changed'; kind: 'PAYMENT' | 'REFUND'; paymentId: string; status: PaymentStatus };
+  | { type: 'card.changed'; kind: 'PAYMENT' | 'REFUND'; paymentId: string; status: PaymentStatus }
+  /** Gutscheinzahlung storniert: die Bridge bucht den Betrag in der Cloud zurück (Modul 3.6b) */
+  | { type: 'voucher.reverse'; paymentId: string; voucherId: string };
 
 /** Zwischenrechnung: nicht nummeriert, deutlich gekennzeichnet (PRT-013) */
 export interface ProvisionalReceipt {

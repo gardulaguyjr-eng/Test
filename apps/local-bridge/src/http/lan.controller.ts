@@ -4,12 +4,14 @@ import type { z } from 'zod';
 import { type BridgeCore } from '../core/bridge.js';
 import type { CardCoordinator } from '../core/card.js';
 import { BridgeError } from '../core/errors.js';
-import { commandBody, deviceTokenBody, idParams, pairBody, pinBody, soldOutBody, testPageBody } from './schemas.js';
+import { commandBody, deviceTokenBody, idParams, pairBody, pinBody, soldOutBody, testPageBody, voucherRedeemBody } from './schemas.js';
+import type { VoucherCoordinator } from '../core/voucher.js';
 
 export const BRIDGE = Symbol('BRIDGE');
 export const PAIRING = Symbol('PAIRING');
 export const OPS = Symbol('OPS');
 export const CARD = Symbol('CARD');
+export const VOUCHER = Symbol('VOUCHER');
 /** Betrieb (Modul 2.11): Selbstprüfung und Metriken */
 export interface OpsHandler {
   ready(): boolean;
@@ -46,6 +48,7 @@ export class LanController {
     @Inject(PAIRING) private readonly pairing: PairingHandler | null,
     @Inject(OPS) private readonly ops: OpsHandler | null,
     @Inject(CARD) private readonly card: CardCoordinator | null,
+    @Inject(VOUCHER) private readonly voucher: VoucherCoordinator | null,
   ) {}
 
   /**
@@ -145,6 +148,17 @@ export class LanController {
     if (!this.card) throw new BridgeError(503, 'PAYMENT_OFFLINE');
     await this.card.cancel(session.employeeId, id);
     return { accepted: true };
+  }
+
+  /** Gutschein als Zahlung einlösen (Modul 3.6b, DEC-064: nur online) */
+  @Post('payments/voucher')
+  @HttpCode(200)
+  async redeemVoucher(@Req() req: Request, @Body() body: unknown) {
+    const deviceId = this.bridge.authenticateDevice(bearer(req));
+    const session = this.bridge.authenticateSession(deviceId, sessionHeader(req));
+    const b = parse(voucherRedeemBody, body);
+    if (!this.voucher) throw new BridgeError(503, 'VOUCHER_OFFLINE');
+    return this.voucher.redeem(session, b);
   }
 
   /** Beleg aus dem Archiv der Bridge (INV-009); Rechte und Tagesgrenze prüft die Bridge */

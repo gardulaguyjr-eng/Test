@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_LOCKOUT_POLICY, getDummyHash, isLocked, randomToken, registerFailure, verifyDeviceAssertion, verifySecret } from '@boho/auth';
-import { businessDate, createLocationState, ORDER_SCHEMA_VERSION, SYSTEM_COMMAND_TYPES, type ApplyContext, type CardStatusFact, type CommandEnvelope, type DomainEvent, type LocationState } from '@boho/domain';
+import { businessDate, createLocationState, ORDER_SCHEMA_VERSION, SYSTEM_COMMAND_TYPES, type ApplyContext, type CardStatusFact, type CommandEnvelope, type DomainEvent, type LocationState, type VoucherRedemptionFact } from '@boho/domain';
 import { Journal, parseEnvelope, type ContextResolver, type JournalEntry } from '@boho/offline-sync';
 import { PermissionSet, type PermissionKey } from '@boho/permissions';
 import type { Locale } from '@boho/translations';
@@ -418,6 +418,34 @@ export class BridgeCore {
     try {
       const stamp = financeStamp(this.catalog!.md, this.journal.state, env, this.opts.db, now);
       if (stamp) env.stamp = { ...stamp, cardStatus: fact };
+    } catch (e) {
+      if (e instanceof FinanceError) return this.reject(env.eventId, { code: e.code });
+      throw e;
+    }
+    return this.commit(env, env.issuedAt, now, 0);
+  }
+
+  /**
+   * Gutscheinzahlung ins Journal (Modul 3.6b), nachdem die Cloud die Einlösung gebucht hat. Akteur ist
+   * die angemeldete Person; die Fakten der Cloud stehen im Stempel (`voucher`), nie der Code.
+   */
+  submitVoucherPayment(session: EmployeeSession, cmd: { billId: string; paymentId: string; amountCents: number }, fact: VoucherRedemptionFact): CommandResult {
+    return this.submitSystem(session.employeeId, session.deviceId, { type: 'payment.voucher', ...cmd }, { voucher: fact });
+  }
+
+  /** Rückbuchung in der Cloud bestätigt (Modul 3.6b) */
+  submitVoucherReversed(paymentId: string): CommandResult {
+    const payment = Object.values(this.journal.state.register?.bills ?? {}).flatMap((b) => b.payments).find((p) => p.paymentId === paymentId);
+    if (!payment) return { status: 'rejected', eventId: null, duplicate: false, error: { code: 'PAYMENT_NOT_FOUND' } };
+    return this.submitSystem(payment.by, this.opts.deviceId ?? LOCAL_BRIDGE_DEVICE_ID, { type: 'payment.voucher.reversed', paymentId }, {});
+  }
+
+  private submitSystem(actorId: string, deviceId: string, command: CommandEnvelope['command'], extra: Partial<NonNullable<CommandEnvelope['stamp']>>): CommandResult {
+    const now = this.opts.clock.now();
+    const env: CommandEnvelope = { eventId: randomUUID(), schemaVersion: ORDER_SCHEMA_VERSION, issuedAt: now.toISOString(), deviceId, actorId, approvedBy: null, command };
+    try {
+      const stamp = financeStamp(this.catalog!.md, this.journal.state, env, this.opts.db, now);
+      if (stamp) env.stamp = { ...stamp, ...extra };
     } catch (e) {
       if (e instanceof FinanceError) return this.reject(env.eventId, { code: e.code });
       throw e;

@@ -53,6 +53,17 @@
 - Seed: fiktive Nummernkreise T/F/G, fiktiver Aussteller, Kasse am Bardrucker. Test TST-059; K-57 behoben,
   neue Einschränkungen K-59, K-60.
 
+**Modul 3.6b – Gutschein an der Kasse** (in Arbeit)
+- Einlösung als Zahlungsart: Tablet → Bridge `POST /lan/v1/payments/voucher` → Cloud
+  `POST /sync/vouchers/redemptions` (Zahlungs-ID als Idempotenzschlüssel, Sperre nach Fehlversuchen je
+  Mitarbeiter) → Systembefehl `payment.voucher` mit den Fakten der Cloud im Stempel. Der Code steht nie im
+  Journal, im Audit oder in Logs, nur die letzten vier Zeichen.
+- Teileinlösung, Rest mit anderer Zahlungsart; höchstens der offene Betrag, kein Trinkgeld, kein Rückgeld;
+  nur online (DEC-064), nicht im Schulungsmodus.
+- Storno vor Ausstellung: Rückbuchung in der Cloud (`…/reverse`, idempotent), bis bestätigt
+  (`payment.voucher.reversed`); übersteht Ausfall und Neustart. Gebucht, aber von der Kasse abgelehnt:
+  automatischer Ausgleich, ebenfalls neustartfest.
+
 **Modul 3.6a – Gutschein-Ledger in der Cloud** (abgeschlossen)
 - Domäne `voucher/`: Codes mit 16 Zeichen aus 31 eindeutigen Zeichen (ohne 0/1/I/L/O) und Prüfzeichen
   (gewichtete Summe mod 31: erkennt jede Einzelvertauschung und jede Vertauschung benachbarter Zeichen);

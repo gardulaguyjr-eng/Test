@@ -73392,6 +73392,1677 @@
         }
       }
     },
+    "/api/v1/sync/vouchers/redemptions/{paymentId}/reverse": {
+      "post": {
+        "summary": "Stornierte Gutscheinzahlung zurückbuchen (idempotent)",
+        "description": "Anforderungen: VOU-017\n\nPrinzipal: device",
+        "tags": [
+          "vouchers"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "paymentId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "paymentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "voucherId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "codeLast4": {
+                      "type": "string"
+                    },
+                    "amountCents": {
+                      "type": "integer"
+                    },
+                    "balanceAfterCents": {
+                      "type": "integer"
+                    },
+                    "reversed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "paymentId",
+                    "voucherId",
+                    "codeLast4",
+                    "amountCents",
+                    "balanceAfterCents",
+                    "reversed"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sync/vouchers/redemptions/{paymentId}": {
+      "get": {
+        "summary": "Stand einer Einlösung (nach verlorener Antwort)",
+        "description": "Anforderungen: VOU-005, TST-026\n\nPrinzipal: device",
+        "tags": [
+          "vouchers"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "paymentId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "paymentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "voucherId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "codeLast4": {
+                      "type": "string"
+                    },
+                    "amountCents": {
+                      "type": "integer"
+                    },
+                    "balanceAfterCents": {
+                      "type": "integer"
+                    },
+                    "reversed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "paymentId",
+                    "voucherId",
+                    "codeLast4",
+                    "amountCents",
+                    "balanceAfterCents",
+                    "reversed"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sync/vouchers/redemptions": {
+      "post": {
+        "summary": "Gutschein an der Kasse einlösen (idempotent über die Zahlungs-ID)",
+        "description": "Anforderungen: VOU-005, VOU-006, VOU-014, TST-026\n\nPrinzipal: device",
+        "tags": [
+          "vouchers"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paymentId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "billId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "employeeId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 60
+                  },
+                  "amountCents": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000000
+                  }
+                },
+                "required": [
+                  "paymentId",
+                  "billId",
+                  "employeeId",
+                  "code",
+                  "amountCents"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "paymentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "voucherId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "codeLast4": {
+                      "type": "string"
+                    },
+                    "amountCents": {
+                      "type": "integer"
+                    },
+                    "balanceAfterCents": {
+                      "type": "integer"
+                    },
+                    "reversed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "paymentId",
+                    "voucherId",
+                    "codeLast4",
+                    "amountCents",
+                    "balanceAfterCents",
+                    "reversed"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Fehler (nur Code, Texte über Übersetzungsdateien)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT_VERSION",
+                            "RATE_LIMITED",
+                            "CSRF_INVALID",
+                            "INTERNAL_ERROR",
+                            "AUTH_INVALID_CREDENTIALS",
+                            "AUTH_ACCOUNT_LOCKED",
+                            "AUTH_ACCOUNT_DISABLED",
+                            "AUTH_NO_MEMBERSHIP",
+                            "AUTH_MFA_INVALID",
+                            "AUTH_MFA_ALREADY_ENABLED",
+                            "AUTH_CHALLENGE_INVALID",
+                            "AUTH_REFRESH_INVALID",
+                            "AUTH_SESSION_REVOKED",
+                            "AUTH_PASSWORD_POLICY",
+                            "AUTH_RESET_TOKEN_INVALID",
+                            "AUTH_PIN_INVALID",
+                            "AUTH_PIN_LOCKED",
+                            "AUTH_PIN_POLICY",
+                            "DEVICE_PAIRING_CODE_INVALID",
+                            "DEVICE_PUBLIC_KEY_INVALID",
+                            "DEVICE_ASSERTION_INVALID",
+                            "DEVICE_REVOKED",
+                            "ROLE_SYSTEM_IMMUTABLE",
+                            "ROLE_KEY_TAKEN",
+                            "ROLE_UNKNOWN_PERMISSION",
+                            "ROLE_PLATFORM_PERMISSION",
+                            "USER_EMAIL_TAKEN",
+                            "USER_CANNOT_MODIFY_SELF",
+                            "EMPLOYEE_INVALID_MEMBERSHIP",
+                            "TENANT_SLUG_TAKEN",
+                            "LOCATION_INVALID_TIMEZONE",
+                            "LOCATION_NOT_FOUND",
+                            "SETTING_UNKNOWN_KEY",
+                            "SETTING_INVALID_VALUE",
+                            "CATALOG_KEY_TAKEN",
+                            "CATALOG_SKU_TAKEN",
+                            "CATALOG_BARCODE_TAKEN",
+                            "CATALOG_REFERENCE_INVALID",
+                            "CATALOG_CATEGORY_CYCLE",
+                            "CATALOG_MENU_INVALID",
+                            "CATALOG_MODIFIER_GROUP_INVALID",
+                            "TAX_RATE_OVERLAP",
+                            "PRICE_LIST_DUPLICATE_ITEM",
+                            "TABLE_NAME_TAKEN",
+                            "FILE_TYPE_NOT_ALLOWED",
+                            "FILE_REJECTED",
+                            "FILE_SCAN_UNAVAILABLE",
+                            "FILE_IN_USE",
+                            "IMPORT_FILE_INVALID",
+                            "IMPORT_HAS_ERRORS",
+                            "IMPORT_STALE",
+                            "IMPORT_NOT_PENDING",
+                            "TABLE_COMBINATION_INVALID",
+                            "FLOOR_LOCATION_MISMATCH",
+                            "STATION_ROUTE_INVALID",
+                            "PRINTER_FALLBACK_INVALID",
+                            "AREA_NOT_EMPTY",
+                            "SYNC_DEVICE_NOT_BRIDGE",
+                            "SYNC_CONFLICT_RESOLVED",
+                            "FINANCE_REGISTER_INVALID",
+                            "FINANCE_SEQUENCE_ACTIVE",
+                            "FINANCE_SEQUENCE_PREFIX_TAKEN",
+                            "CARD_DATA_REJECTED",
+                            "PAYMENT_PROVIDER_NOT_CONFIGURED",
+                            "PAYMENT_PROVIDER_UNAVAILABLE",
+                            "PAYMENT_ATTEMPT_MISMATCH",
+                            "PAYMENT_ATTEMPT_NOT_FOUND",
+                            "PAYMENT_INVALID_STATE",
+                            "WEBHOOK_SIGNATURE_INVALID",
+                            "VOUCHER_NOT_FOUND",
+                            "VOUCHER_CODE_INVALID",
+                            "VOUCHER_CODE_TAKEN",
+                            "VOUCHER_NOT_ACTIVE",
+                            "VOUCHER_EXPIRED",
+                            "VOUCHER_BLOCKED",
+                            "VOUCHER_CANCELLED",
+                            "VOUCHER_INSUFFICIENT",
+                            "VOUCHER_USED",
+                            "VOUCHER_AMOUNT_INVALID",
+                            "VOUCHER_VALIDITY_INVALID",
+                            "VOUCHER_REFUND_NOT_ALLOWED",
+                            "VOUCHER_IDEMPOTENCY_MISMATCH",
+                            "VOUCHER_REDEMPTION_NOT_FOUND"
+                          ]
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "correlationId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tax/classes/{id}/rates": {
       "post": {
         "summary": "Steuersatz mit Gültigkeitszeitraum hinzufügen (ohne Überschneidung)",

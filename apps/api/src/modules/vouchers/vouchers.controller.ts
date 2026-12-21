@@ -2,6 +2,9 @@ import { Controller, Inject } from '@nestjs/common';
 import type { z } from 'zod';
 import {
   idParamsSchema,
+  syncVoucherRedeemRequestSchema,
+  syncVoucherRedemptionSchema,
+  voucherPaymentParamsSchema,
   voucherBlockRequestSchema,
   voucherCancelRequestSchema,
   voucherDetailDtoSchema,
@@ -19,6 +22,7 @@ import {
 import { tenantOf, type RequestContext } from '../../common/context.js';
 import { Body, Ctx, Params, Query } from '../../common/decorators.js';
 import { Endpoint } from '../../common/endpoint.js';
+import { SyncService } from '../sync/sync.service.js';
 import { VouchersService } from './vouchers.service.js';
 
 type In<T extends z.ZodType> = z.infer<T>;
@@ -26,7 +30,34 @@ const T = ['vouchers'];
 
 @Controller()
 export class VouchersController {
-  constructor(@Inject(VouchersService) private readonly vouchers: VouchersService) {}
+  constructor(
+    @Inject(VouchersService) private readonly vouchers: VouchersService,
+    @Inject(SyncService) private readonly sync: SyncService,
+  ) {}
+
+  private async bridge(ctx: RequestContext) {
+    return { ...(await this.sync.requireBridge(ctx)), correlationId: ctx.correlationId };
+  }
+
+  // ---------------------------------------------------------------- Bridge (Modul 3.6b)
+  @Endpoint({
+    method: 'post', path: '/sync/vouchers/redemptions', auth: ['device'], status: 200, body: syncVoucherRedeemRequestSchema, response: syncVoucherRedemptionSchema,
+    summary: 'Gutschein an der Kasse einlösen (idempotent über die Zahlungs-ID)', tags: T, requirements: ['VOU-005', 'VOU-006', 'VOU-014', 'TST-026'],
+    rateLimits: [{ by: 'principal', limit: 120, windowSeconds: 60 }],
+  })
+  async redeem(@Ctx() ctx: RequestContext, @Body() b: In<typeof syncVoucherRedeemRequestSchema>) {
+    return this.vouchers.redeemForBridge(await this.bridge(ctx), b);
+  }
+
+  @Endpoint({ method: 'get', path: '/sync/vouchers/redemptions/:paymentId', auth: ['device'], params: voucherPaymentParamsSchema, response: syncVoucherRedemptionSchema, summary: 'Stand einer Einlösung (nach verlorener Antwort)', tags: T, requirements: ['VOU-005', 'TST-026'] })
+  async redemption(@Ctx() ctx: RequestContext, @Params() p: In<typeof voucherPaymentParamsSchema>) {
+    return this.vouchers.redemptionForBridge(await this.bridge(ctx), p.paymentId);
+  }
+
+  @Endpoint({ method: 'post', path: '/sync/vouchers/redemptions/:paymentId/reverse', auth: ['device'], status: 200, params: voucherPaymentParamsSchema, response: syncVoucherRedemptionSchema, summary: 'Stornierte Gutscheinzahlung zurückbuchen (idempotent)', tags: T, requirements: ['VOU-017'] })
+  async reverse(@Ctx() ctx: RequestContext, @Params() p: In<typeof voucherPaymentParamsSchema>) {
+    return this.vouchers.reverseForBridge(await this.bridge(ctx), p.paymentId);
+  }
 
   @Endpoint({ method: 'get', path: '/vouchers', auth: ['user'], permission: 'report.financial.view', query: voucherListQuerySchema, response: voucherListSchema, summary: 'Gutscheine mit Restwert und Status (ohne Code)', tags: T, requirements: ['VOU-003', 'VOU-004'] })
   list(@Ctx() ctx: RequestContext, @Query() q: In<typeof voucherListQuerySchema>) {

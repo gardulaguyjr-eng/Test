@@ -6,6 +6,7 @@ import {
   masterDataPullResponseSchema,
   pairDeviceResponseSchema,
   syncPushResponseSchema,
+  syncVoucherRedemptionSchema,
   type MasterDataSnapshot,
 } from '@boho/validation';
 import type { z } from 'zod';
@@ -51,6 +52,14 @@ export interface CardCloudApi {
   cardRefund(parentPaymentId: string, body: { refundId: string; creditNoteId: string; amountCents: number }): Promise<CardAttempt>;
 }
 
+export type VoucherRedemption = z.infer<typeof syncVoucherRedemptionSchema>;
+/** Gutscheine über die Cloud (Modul 3.6b, DEC-064: nur online) */
+export interface VoucherCloudApi {
+  voucherRedeem(body: { paymentId: string; billId: string; employeeId: string; code: string; amountCents: number }): Promise<VoucherRedemption>;
+  voucherRedemption(paymentId: string): Promise<VoucherRedemption>;
+  voucherReverse(paymentId: string): Promise<VoucherRedemption>;
+}
+
 /** Fehler der Cloud mit HTTP-Status; 401/403 deuten auf ein widerrufenes Gerät (AUTH-015). */
 export class CloudError extends Error {
   constructor(
@@ -77,7 +86,7 @@ export interface CloudClientOptions {
  * Gerätebehauptung an (AUTH-011) und hält das kurzlebige Gerätetoken nur im Speicher.
  * Antworten werden gegen dieselben Schemas geprüft wie in der API.
  */
-export class CloudClient implements CloudApi, CardCloudApi {
+export class CloudClient implements CloudApi, CardCloudApi, VoucherCloudApi {
   private readonly key: KeyObject;
   private readonly fetchImpl: typeof fetch;
   private readonly timeoutMs: number;
@@ -114,6 +123,16 @@ export class CloudClient implements CloudApi, CardCloudApi {
   }
   async cardRefund(parentPaymentId: string, body: { refundId: string; creditNoteId: string; amountCents: number }) {
     return cardAttemptDtoSchema.parse(await this.request('POST', `/sync/payments/card/${encodeURIComponent(parentPaymentId)}/refunds`, body));
+  }
+
+  async voucherRedeem(body: { paymentId: string; billId: string; employeeId: string; code: string; amountCents: number }) {
+    return syncVoucherRedemptionSchema.parse(await this.request('POST', '/sync/vouchers/redemptions', body));
+  }
+  async voucherRedemption(paymentId: string) {
+    return syncVoucherRedemptionSchema.parse(await this.request('GET', `/sync/vouchers/redemptions/${encodeURIComponent(paymentId)}`));
+  }
+  async voucherReverse(paymentId: string) {
+    return syncVoucherRedemptionSchema.parse(await this.request('POST', `/sync/vouchers/redemptions/${encodeURIComponent(paymentId)}/reverse`, {}));
   }
 
   /** Kopplung eines Tablets (öffentlicher Endpunkt der Cloud, ohne Gerätetoken; Modul 2.10) */

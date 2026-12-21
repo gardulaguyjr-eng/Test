@@ -200,6 +200,9 @@ export const financeStampSchema = z.strictObject({
       failureCode: z.string().regex(/^[A-Z0-9_]{1,40}$/).nullable(),
     })
     .optional(),
+  voucher: z
+    .strictObject({ voucherId: uuidSchema, codeLast4: z.string().regex(/^[A-Z0-9]{4}$/), amountCents: z.int().min(1).max(10_000_000), balanceAfterCents: z.int().min(0).max(100_000_000) })
+    .optional(),
 });
 export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({
@@ -253,6 +256,8 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('payment.void'), paymentId: uuidSchema, reason }),
   z.strictObject({ type: z.literal('payment.card.start'), billId: uuidSchema, paymentId: uuidSchema, amountCents: nonNegCents, tipCents: nonNegCents }),
   z.strictObject({ type: z.literal('payment.card.status'), paymentId: uuidSchema }),
+  z.strictObject({ type: z.literal('payment.voucher'), billId: uuidSchema, paymentId: uuidSchema, amountCents: nonNegCents }),
+  z.strictObject({ type: z.literal('payment.voucher.reversed'), paymentId: uuidSchema }),
   z.strictObject({ type: z.literal('order.close'), ...order }),
   z.strictObject({
     type: z.literal('invoice.credit'),

@@ -10,6 +10,8 @@ import {
   planCancel,
   planExtend,
   planIssue,
+  planRedeem,
+  planReverseRedeem,
   planRefund,
   voucherLast4,
   voucherLiability,
@@ -191,6 +193,92 @@ export class VouchersService {
       },
       { timeoutMs: 120_000 },
     );
+  }
+
+  // ------------------------------------------------------------------ Einlösung über die Bridge (Modul 3.6b)
+  /**
+   * Einlösung an der Kasse (VOU-005, DEC-064: nur online). Die Zahlungs-ID der Kasse ist der
+   * Idempotenzschlüssel: eine Wiederholung nach verlorener Antwort bucht nicht doppelt (Szenario 10).
+   * Fehlversuche sperren je Mitarbeiter wie im Backoffice (VOU-014).
+   */
+  async redeemForBridge(bridge: { tenantId: string; locationId: string; deviceId: string; correlationId: string }, b: { paymentId: string; billId: string; employeeId: string; code: string; amountCents: number }) {
+    const { tenantId } = bridge;
+    const subject = `${tenantId}:employee:${b.employeeId}`;
+    const normalized = normalizeVoucherCode(b.code);
+    const plausible = isValidVoucherCode(normalized) || isValidImportedCode(normalized);
+    const prior = await this.db.tenant(tenantId, (tx) => tx.voucherEntry.findFirst({ where: { type: 'REDEEM', idempotencyKey: b.paymentId } }));
+    // Wiederholung ist kein Fehlversuch und braucht keine erneute Freigabe
+    if (!prior) await this.rateLimit.peek('voucher-lookup-fail', subject, VOUCHER_LOOKUP_FAILURES);
+    const result = await this.db.tenant(tenantId, async (tx) => {
+      const v = plausible ? await tx.voucher.findUnique({ where: { tenantId_codeHash: { tenantId, codeHash: this.codeHash(tenantId, normalized) } } }) : null;
+      if (!v) {
+        await this.audit.write(tx, { tenantId, locationId: bridge.locationId, deviceId: bridge.deviceId, actorUserId: null, actorEmployeeId: b.employeeId, action: 'voucher.lookup', resourceType: 'voucher', resourceId: null, after: { found: false, last4: voucherLast4(normalized) }, correlationId: bridge.correlationId });
+        return null;
+      }
+      if (prior && prior.voucherId !== v.id) throw new ApiError(409, 'VOUCHER_IDEMPOTENCY_MISMATCH', { paymentId: b.paymentId });
+      await tx.$queryRaw`SELECT "id" FROM "vouchers" WHERE "id" = ${v.id}::uuid FOR UPDATE`;
+      const today = await this.today(tx);
+      const rows = await tx.voucherEntry.findMany({ where: { voucherId: v.id }, orderBy: [{ at: 'asc' }, { id: 'asc' }] });
+      const at = new Date();
+      let plan: PlanResult;
+      try {
+        plan = planRedeem(rows.map(toEntry), { amountCents: b.amountCents, today, at: at.toISOString(), idempotencyKey: b.paymentId });
+      } catch (e) {
+        throw mapVoucherError(e);
+      }
+      if (plan.created) {
+        await tx.voucherEntry.create({ data: { tenantId, voucherId: v.id, type: 'REDEEM', amountCents: plan.entry.amountCents, idempotencyKey: b.paymentId, locationId: bridge.locationId, paymentId: b.paymentId, at } });
+        await this.audit.write(tx, {
+          tenantId, locationId: bridge.locationId, deviceId: bridge.deviceId, actorUserId: null, actorEmployeeId: b.employeeId, action: 'voucher.redeem', resourceType: 'voucher', resourceId: v.id,
+          after: { amountCents: b.amountCents, paymentId: b.paymentId, billId: b.billId, last4: v.codeLast4 }, correlationId: bridge.correlationId,
+        });
+      }
+      const all = await tx.voucherEntry.findMany({ where: { voucherId: v.id }, orderBy: [{ at: 'asc' }, { id: 'asc' }] });
+      return this.redemptionDto(v.id, v.codeLast4, b.paymentId, all);
+    });
+    if (!result) {
+      await this.rateLimit.hit('voucher-lookup-fail', subject, 1_000, VOUCHER_LOOKUP_LOCK_SECONDS);
+      throw new ApiError(404, 'VOUCHER_NOT_FOUND');
+    }
+    return result;
+  }
+
+  async redemptionForBridge(bridge: { tenantId: string }, paymentId: string) {
+    return this.db.tenant(bridge.tenantId, async (tx) => {
+      const e = await tx.voucherEntry.findFirst({ where: { type: 'REDEEM', idempotencyKey: paymentId }, include: { voucher: { select: { codeLast4: true } } } });
+      if (!e) throw new ApiError(404, 'VOUCHER_REDEMPTION_NOT_FOUND');
+      const all = await tx.voucherEntry.findMany({ where: { voucherId: e.voucherId }, orderBy: [{ at: 'asc' }, { id: 'asc' }] });
+      return this.redemptionDto(e.voucherId, e.voucher.codeLast4, paymentId, all);
+    });
+  }
+
+  /** Rückbuchung einer an der Kasse stornierten Gutscheinzahlung (VOU-017); idempotent */
+  async reverseForBridge(bridge: { tenantId: string; locationId: string; deviceId: string; correlationId: string }, paymentId: string) {
+    return this.db.tenant(bridge.tenantId, async (tx) => {
+      const e = await tx.voucherEntry.findFirst({ where: { type: 'REDEEM', idempotencyKey: paymentId }, include: { voucher: { select: { codeLast4: true } } } });
+      if (!e) throw new ApiError(404, 'VOUCHER_REDEMPTION_NOT_FOUND');
+      await tx.$queryRaw`SELECT "id" FROM "vouchers" WHERE "id" = ${e.voucherId}::uuid FOR UPDATE`;
+      const rows = await tx.voucherEntry.findMany({ where: { voucherId: e.voucherId }, orderBy: [{ at: 'asc' }, { id: 'asc' }] });
+      const at = new Date();
+      let plan: PlanResult;
+      try {
+        plan = planReverseRedeem(rows.map(toEntry), { redemptionKey: paymentId, at: at.toISOString(), idempotencyKey: `reverse:${paymentId}` });
+      } catch (err) {
+        throw mapVoucherError(err);
+      }
+      if (plan.created) {
+        await tx.voucherEntry.create({ data: { tenantId: bridge.tenantId, voucherId: e.voucherId, type: 'REVERSE_REDEEM', amountCents: plan.entry.amountCents, idempotencyKey: plan.entry.idempotencyKey, reverses: paymentId, locationId: bridge.locationId, paymentId, at, reason: 'payment.voided' } });
+        await this.audit.write(tx, { tenantId: bridge.tenantId, locationId: bridge.locationId, deviceId: bridge.deviceId, actorUserId: null, action: 'voucher.redeem.reversed', resourceType: 'voucher', resourceId: e.voucherId, after: { amountCents: plan.entry.amountCents, paymentId }, correlationId: bridge.correlationId });
+      }
+      const all = await tx.voucherEntry.findMany({ where: { voucherId: e.voucherId }, orderBy: [{ at: 'asc' }, { id: 'asc' }] });
+      return this.redemptionDto(e.voucherId, e.voucher.codeLast4, paymentId, all);
+    });
+  }
+
+  private redemptionDto(voucherId: string, codeLast4: string, paymentId: string, entries: EntryRow[]) {
+    const redeem = entries.find((e) => e.type === 'REDEEM' && e.idempotencyKey === paymentId)!;
+    const balance = entries.reduce((sum, e) => sum + e.amountCents, 0);
+    return { paymentId, voucherId, codeLast4, amountCents: -redeem.amountCents, balanceAfterCents: balance, reversed: entries.some((e) => e.type === 'REVERSE_REDEEM' && e.reverses === paymentId) };
   }
 
   // ------------------------------------------------------------------ intern

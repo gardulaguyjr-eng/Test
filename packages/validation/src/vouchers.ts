@@ -100,3 +100,22 @@ export const voucherLiabilitySchema = z.object({
   expiredUnbookedCents: z.int(),
   rows: z.array(z.object({ status: voucherStatusSchema, count: z.int(), balanceCents: z.int() })),
 });
+
+// ---------------------------------------------------------------- Einlösung über die Bridge (Modul 3.6b)
+/** Einlösung an der Kasse; Zahlungs-ID der Kasse ist der Idempotenzschlüssel (VOU-005, TST-026) */
+export const syncVoucherRedeemRequestSchema = z.strictObject({
+  paymentId: uuidSchema,
+  billId: uuidSchema,
+  employeeId: uuidSchema,
+  code: voucherCodeInputSchema,
+  amountCents: z.int().min(1).max(10_000_000),
+});
+export const syncVoucherRedemptionSchema = z.object({
+  paymentId: uuidSchema,
+  voucherId: uuidSchema,
+  codeLast4: z.string(),
+  amountCents: z.int(),
+  balanceAfterCents: z.int(),
+  reversed: z.boolean(),
+});
+export const voucherPaymentParamsSchema = z.strictObject({ paymentId: uuidSchema });
