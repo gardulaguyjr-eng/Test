@@ -26,7 +26,7 @@ export const CAT_FOOD = U(91);
 export const CAT_DRINKS = U(92);
 const i18n = (fr: string, de: string, en: string) => ({ fr, de, en });
 const product = (id: string, name: string, o: Partial<PosCatalog['products'][number]> = {}): PosCatalog['products'][number] => ({
-  id, kind: 'SIMPLE', name, kitchenName: name.toUpperCase(), taxClassId: U(30), stationId: U(40), allergenKeys: [], active: true, soldOut: false, soldOutChangedAt: null, windows: null, validFrom: null, validTo: null, variantIds: [], modifierGroupIds: [], ...o,
+  id, kind: 'SIMPLE', name, kitchenName: name.toUpperCase(), taxClassId: U(30), stationId: U(40), allergenKeys: [], active: true, soldOut: false, soldOutChangedAt: null, windows: null, validFrom: null, validTo: null, variantIds: [], modifierGroupIds: [], voucher: false, ...o,
 });
 
 export const catalog: PosCatalog = {

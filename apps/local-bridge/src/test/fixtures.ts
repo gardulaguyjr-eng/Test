@@ -61,7 +61,7 @@ export async function masterData(devices: Record<string, TestDevice>, o: Partial
   const i18n = (fr: string, de: string, en: string) => ({ fr, de, en });
   const printer = (id: string, name: string, n: number, fallbackPrinterId: string | null) => ({ id, name, host: `192.0.2.${n}`, port: 9100, codePage: 'CP858' as const, paperWidthMm: 80 as const, fallbackPrinterId, statusQuery: true, active: true });
   const product = (id: string, name: string, tax: string, station: string | null, extra: Partial<MasterDataSnapshot['products'][number]> = {}) => ({
-    id, kind: 'SIMPLE' as const, name, kitchenName: name.toUpperCase(), taxClassId: tax, stationId: station, allergenKeys: [], active: true, soldOut: false, windows: null, validFrom: null, validTo: null, variantIds: [], modifierGroupIds: [], ...extra,
+    id, kind: 'SIMPLE' as const, name, kitchenName: name.toUpperCase(), taxClassId: tax, stationId: station, allergenKeys: [], active: true, soldOut: false, windows: null, validFrom: null, validTo: null, variantIds: [], modifierGroupIds: [], voucher: false, ...extra,
   });
   return {
     schemaVersion: 1,

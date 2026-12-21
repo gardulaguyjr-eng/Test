@@ -101,6 +101,12 @@ export function checkCommand(cmd: Command, catalog: Catalog, state: LocationStat
         if (err) return err;
       }
       if (p.kind === 'MENU' && !cmd.line.components) return { code: 'SNAPSHOT_MISMATCH', details: { productId: p.id, field: 'components' } };
+      // Gutscheinartikel (Modul 3.6b): Kennzeichen wie im Katalog; frei wählbarer Wert in der Spanne der Einstellung
+      if (!!s.voucher !== p.voucher) return { code: 'SNAPSHOT_MISMATCH', details: { productId: p.id, field: 'voucher' } };
+      if (p.voucher && s.openItem && !s.manualPrice) {
+        const range = catalog.md.finance?.voucher;
+        if (!range || s.unitPriceCents < range.openMinCents || s.unitPriceCents > range.openMaxCents) return { code: 'PRICE_MISMATCH', details: { productId: p.id, min: range?.openMinCents ?? null, max: range?.openMaxCents ?? null } };
+      }
       if (s.openItem || s.manualPrice) return null; // Preis frei, Recht prüft die Domäne
       const areaId = order.tableIds.length > 0 ? (catalog.tables.get(order.tableIds[0]!)?.areaId ?? null) : null;
       const price = resolvePrice(catalog.priceLists, { productId: p.id, variantId: s.variantId, areaId, saleContext: order.serviceType === 'TAKEAWAY' ? 'TAKEAWAY' : 'DINE_IN', at, timeZone: tz });

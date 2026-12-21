@@ -9,7 +9,7 @@ import {
   type LocationState,
   type SaleContext,
 } from '@boho/domain';
-import type { CashClosingInput, ProvisionalInput, ReceiptInvoice } from '@boho/printing';
+import type { CashClosingInput, VoucherReceiptInput, ProvisionalInput, ReceiptInvoice } from '@boho/printing';
 import type { Locale } from '@boho/translations';
 import type { MasterDataSnapshot } from '@boho/validation';
 import type { Db } from '../store/database.js';
@@ -121,7 +121,9 @@ export function archiveInvoices(db: Db, events: readonly DomainEvent[], location
 export type ReceiptPayload =
   | { kind: 'INVOICE' | 'DUPLICATE'; invoice: ReceiptInvoice; hash: string; tableNames: string[]; copyNo: number | null }
   | { kind: 'PROVISIONAL'; provisional: ProvisionalInput }
-  | { kind: 'CASH_CLOSING'; closing: CashClosingInput };
+  | { kind: 'CASH_CLOSING'; closing: CashClosingInput }
+  /** Gutscheinbon (Modul 3.6b); enthält den Code und liegt nur in der Druckwarteschlange der Bridge */
+  | { kind: 'VOUCHER'; voucher: VoucherReceiptInput };
 
 export interface ReceiptJob {
   id: string;

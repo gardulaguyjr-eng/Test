@@ -51,6 +51,29 @@ export interface CardRefund {
   by: string;
 }
 
+/**
+ * Gutscheinverkauf an der Kasse (Modul 3.6b): je verkaufter Einheit ein Auftrag an die Cloud.
+ * Wert = bezahlter Betrag der Einheit (nach Rabatten); Mehrzweckgutschein, Steuer erst bei Einlösung.
+ */
+export interface VoucherSale {
+  /** Beleg:Position:Einheit; Idempotenzschlüssel der Ausgabe in der Cloud */
+  saleKey: string;
+  invoiceId: string;
+  lineId: string;
+  unit: number;
+  amountCents: number;
+  /** frei wählbarer Wert (offener Artikel) oder fester Wert */
+  kind: 'FIXED' | 'OPEN';
+  status: 'PENDING' | 'ISSUED';
+  /** Kasse des Verkaufs: Drucker des Gutscheinbons */
+  registerId: string | null;
+  voucherId: string | null;
+  codeLast4: string | null;
+  validUntil: string | null;
+  at: string;
+  by: string;
+}
+
 export interface Bill {
   billId: string;
   orderId: string;
@@ -108,6 +131,8 @@ export interface RegisterState {
   provisionalCount: Record<string, number>;
   /** Erstattungen auf Karte (Modul 3.5); fehlt in älteren Zuständen */
   cardRefunds?: Record<string, CardRefund>;
+  /** Gutscheinverkäufe (Modul 3.6b); fehlt in älteren Zuständen */
+  voucherSales?: Record<string, VoucherSale>;
 }
 
 /** Belegart → Nummernkreis */
@@ -141,6 +166,8 @@ export interface FinanceStamp {
   cardStatus?: CardStatusFact;
   /** Einlösung in der Cloud bestätigt, nur von der Bridge (VOU-005, DEC-064); nie der Code */
   voucher?: VoucherRedemptionFact;
+  /** Gutschein in der Cloud ausgegeben, nur von der Bridge (Modul 3.6b) */
+  voucherIssue?: { voucherId: string; codeLast4: string; validUntil: string };
 }
 
 export interface VoucherRedemptionFact {
@@ -187,6 +214,8 @@ export type RegisterCommand =
   | { type: 'payment.voucher'; billId: string; paymentId: string; amountCents: number }
   /** Rückbuchung einer stornierten Gutscheinzahlung in der Cloud bestätigt; nur von der Bridge */
   | { type: 'payment.voucher.reversed'; paymentId: string }
+  /** Gutschein aus einem Verkauf in der Cloud ausgegeben; nur von der Bridge (Modul 3.6b) */
+  | { type: 'voucher.issued'; saleKey: string }
   | { type: 'order.close'; orderId: string }
   | { type: 'invoice.credit'; originalInvoiceId: string; invoiceId: string; selection: CreditCommandSelection; reason: string; refund: CreditRefund | null }
   | { type: 'invoice.duplicate'; invoiceId: string }
@@ -215,7 +244,9 @@ export type RegisterEvent =
   /** Kartenzahlung oder -erstattung braucht eine Aktion der Bridge beim Anbieter (Modul 3.5) */
   | { type: 'card.changed'; kind: 'PAYMENT' | 'REFUND'; paymentId: string; status: PaymentStatus }
   /** Gutscheinzahlung storniert: die Bridge bucht den Betrag in der Cloud zurück (Modul 3.6b) */
-  | { type: 'voucher.reverse'; paymentId: string; voucherId: string };
+  | { type: 'voucher.reverse'; paymentId: string; voucherId: string }
+  /** Gutschein verkauft: die Bridge lässt ihn in der Cloud ausgeben und druckt ihn (Modul 3.6b) */
+  | { type: 'voucher.sale'; saleKey: string };
 
 /** Zwischenrechnung: nicht nummeriert, deutlich gekennzeichnet (PRT-013) */
 export interface ProvisionalReceipt {

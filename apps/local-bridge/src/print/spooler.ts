@@ -1,5 +1,6 @@
 import {
   buildCashClosing,
+  buildVoucherReceipt,
   buildInvoiceReceipt,
   buildKitchenTicket,
   buildProvisionalReceipt,
@@ -193,6 +194,8 @@ export class PrintSpooler {
     if (job.kind === 'RECEIPT') {
       const p = JSON.parse(job.payload) as ReceiptPayload;
       if (p.kind === 'PROVISIONAL') return renderEscPos(buildProvisionalReceipt(p.provisional, opts), render);
+      // Nachdruck nach unklarem Ausgang ist als Duplikat gekennzeichnet; der Code bleibt derselbe Gutschein
+      if (p.kind === 'VOUCHER') return renderEscPos(buildVoucherReceipt({ ...p.voucher, duplicate: st.markRetry }, opts), render);
       if (p.kind === 'CASH_CLOSING') return renderEscPos(buildCashClosing({ ...p.closing, duplicate: st.markRetry }, opts), render);
       // Wiederholung nach unbekanntem Ausgang druckt nie ein zweites Original, sondern ein Duplikat (INV-009, PRT-011)
       const duplicate = p.kind === 'DUPLICATE' ? { copyNo: p.copyNo } : st.markRetry ? { copyNo: null } : null;

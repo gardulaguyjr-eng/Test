@@ -110,6 +110,24 @@ export const syncVoucherRedeemRequestSchema = z.strictObject({
   code: voucherCodeInputSchema,
   amountCents: z.int().min(1).max(10_000_000),
 });
+/** Ausgabe eines an der Kasse verkauften Gutscheins (Modul 3.6b); Schlüssel = Beleg:Position:Einheit */
+export const syncVoucherSaleRequestSchema = z.strictObject({
+  saleKey: z.string().regex(/^[0-9a-f-]{36}:[0-9a-f-]{36}:\d{1,4}$/),
+  invoiceId: uuidSchema,
+  lineId: uuidSchema,
+  employeeId: uuidSchema,
+  kind: z.enum(['FIXED', 'OPEN']),
+  amountCents: z.int().min(1).max(10_000_000),
+});
+/** Antwort mit vollständigem Code: nur für den Gutscheindruck an der Bridge, nie protokolliert */
+export const syncVoucherSaleSchema = z.object({
+  saleKey: z.string(),
+  voucherId: uuidSchema,
+  code: z.string(),
+  codeLast4: z.string(),
+  amountCents: z.int(),
+  validUntil: isoDateSchema,
+});
 export const syncVoucherRedemptionSchema = z.object({
   paymentId: uuidSchema,
   voucherId: uuidSchema,

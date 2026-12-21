@@ -1,4 +1,5 @@
 import { canonicalJson } from '../billing/canonical.js';
+import { allocateProportionally } from '../rounding.js';
 import { creditableCents, creditNoteLines, invoiceLinesFromPart, invoiceTotals, saleContextOf, type InvoicePayment, type InvoiceSnapshot, type InvoiceType, INVOICE_SCHEMA_VERSION } from '../billing/invoice.js';
 import { sha256Hex } from '../billing/sha256.js';
 import { isZero } from '../billing/fraction.js';
@@ -9,7 +10,7 @@ import type { Command, CommandEnvelope } from '../order/commands.js';
 import { authorize, reject, requirePermission, type ApplyContext } from '../order/errors.js';
 import { orderTotals } from '../order/machine.js';
 import type { AuditHint, DomainEvent, LocationState, Order } from '../order/types.js';
-import type { Bill, CardRefund, CashSessionState, FinanceStamp, Payment, ProvisionalReceipt, RegisterCommand, RegisterState } from './types.js';
+import type { Bill, CardRefund, CashSessionState, FinanceStamp, Payment, ProvisionalReceipt, RegisterCommand, RegisterState, VoucherSale } from './types.js';
 
 /**
  * Kassenbefehle der Bridge (Modul 3.3): Teilbeleg öffnen, bezahlen, Beleg ausstellen, Gutschrift, Duplikat,
@@ -22,7 +23,7 @@ export function emptyRegister(): RegisterState {
 }
 
 const REGISTER_TYPES: ReadonlySet<string> = new Set<RegisterCommand['type']>([
-  'bill.open', 'bill.cancel', 'bill.provisional', 'bill.issue', 'payment.add', 'payment.void', 'payment.card.start', 'payment.card.status', 'payment.voucher', 'payment.voucher.reversed', 'order.close',
+  'bill.open', 'bill.cancel', 'bill.provisional', 'bill.issue', 'payment.add', 'payment.void', 'payment.card.start', 'payment.card.status', 'payment.voucher', 'payment.voucher.reversed', 'voucher.issued', 'order.close',
   'invoice.credit', 'invoice.duplicate', 'cash.open', 'cash.movement', 'cash.close',
 ]);
 export const isRegisterCommand = (c: Command): c is RegisterCommand => REGISTER_TYPES.has(c.type);
@@ -47,7 +48,7 @@ const reasonRequired = (r: string | null | undefined) => {
 };
 
 /** Befehle, die nur die Bridge selbst erzeugt; von Geräten abgelehnt (PAY-005) */
-export const SYSTEM_COMMAND_TYPES: ReadonlySet<string> = new Set<RegisterCommand['type']>(['payment.card.status', 'payment.voucher', 'payment.voucher.reversed']);
+export const SYSTEM_COMMAND_TYPES: ReadonlySet<string> = new Set<RegisterCommand['type']>(['payment.card.status', 'payment.voucher', 'payment.voucher.reversed', 'voucher.issued']);
 
 /** Noch nicht abgeschlossene Kartenerstattungen einer Zahlung (reservieren ihren Betrag) */
 export function pendingCardRefundCents(reg: RegisterState, paymentId: string): number {
@@ -70,6 +71,14 @@ export function voucherWork(state: LocationState): { paymentId: string; voucherI
   for (const b of Object.values(state.register?.bills ?? {})) for (const p of b.payments) if (p.method === 'VOUCHER' && p.voucherReversal === 'PENDING' && p.voucherId) out.push({ paymentId: p.paymentId, voucherId: p.voucherId });
   return out;
 }
+
+/** Verkaufte Gutscheine, die die Bridge noch in der Cloud ausgeben und drucken muss */
+export function voucherSaleWork(state: LocationState): VoucherSale[] {
+  return Object.values(state.register?.voucherSales ?? {}).filter((v) => v.status === 'PENDING');
+}
+
+/** Gutscheinartikel einer Bestellung (Modul 3.6b) */
+const voucherLineIds = (o: Order) => new Set(o.lines.filter((l) => l.product.voucher).map((l) => l.lineId));
 
 /** Offener Betrag eines Teilbelegs und Restbetrag für eine weitere Zahlung */
 export function billCoverage(b: Bill) {
@@ -329,6 +338,8 @@ export function handleRegister(s: LocationState, env: CommandEnvelope, ctx: Appl
       const b = openBill(c.billId);
       if (findPayment(c.paymentId)) reject('PAYMENT_EXISTS', { paymentId: c.paymentId });
       if (f.amountCents !== c.amountCents) reject('VALIDATION', { field: 'amountCents' });
+      // Gutschein nicht mit Gutschein bezahlen (Umgehung der Gültigkeit, DEC-065)
+      if (voucherLineIds(h.order(b.orderId)).size > 0) reject('PAYMENT_NOT_ALLOWED', { method: 'VOUCHER', reason: 'voucher_sale' });
       // Gutschein deckt höchstens den offenen Betrag; kein Rückgeld und kein Trinkgeld (DEC-065)
       assertPaymentAmount(billCoverage(b).payableCents, c.amountCents, 0);
       const p: Payment = {
@@ -388,6 +399,22 @@ export function handleRegister(s: LocationState, env: CommandEnvelope, ctx: Appl
       const lines = billableLines(o);
       const rate = (id: string) => st.rates[id] ?? reject('STAMP_MISSING', { field: 'rates', taxClassId: id });
       const invLines = invoiceLinesFromPart(lines, b.part, rate);
+      // Gutscheinverkauf (Modul 3.6b): nur ganze Einheiten; Teilung nach Betrag oder gleichmäßig nicht mit Gutscheinen
+      const vIds = voucherLineIds(o);
+      const sales: VoucherSale[] = [];
+      if (vIds.size > 0 && invLines.some((l) => l.kind === 'SHARE')) reject('VALIDATION', { field: 'split', reason: 'voucher_sale' });
+      for (const l of invLines) {
+        if (l.kind !== 'ITEM' || !l.lineId || !vIds.has(l.lineId)) continue;
+        if (l.quantity.den !== 1) reject('VALIDATION', { field: 'quantity', reason: 'voucher_sale' });
+        const units = l.quantity.num;
+        const amounts = allocateProportionally(l.grossCents, Array.from({ length: units }, () => 1));
+        const ol = o.lines.find((x) => x.lineId === l.lineId)!;
+        const done = Object.values(reg.voucherSales ?? {}).filter((v) => v.lineId === l.lineId).length;
+        amounts.forEach((amountCents, k) => {
+          if (amountCents <= 0) reject('VALIDATION', { field: 'amountCents', reason: 'voucher_sale' });
+          sales.push({ saleKey: `${c.invoiceId}:${l.lineId}:${done + k + 1}`, invoiceId: c.invoiceId, lineId: l.lineId!, unit: done + k + 1, amountCents, kind: ol.product.openItem ? 'OPEN' : 'FIXED', status: 'PENDING', registerId: st.registerId, voucherId: null, codeLast4: null, validUntil: null, at, by: env.actorId });
+        });
+      }
       const totals = invoiceTotals(invLines, st.taxRounding);
       const settled = b.payments.filter((p) => isSettled(p.status));
       const payments: InvoicePayment[] = settled.map((p) => ({ paymentId: p.paymentId, method: p.method, amountCents: p.amountCents, tipCents: p.tipCents, reference: p.reference }));
@@ -401,8 +428,27 @@ export function handleRegister(s: LocationState, env: CommandEnvelope, ctx: Appl
       }, st);
       b.status = 'ISSUED';
       b.invoiceId = snapshot.invoiceId;
+      // im Schulungsmodus entstehen keine echten Gutscheine (INV-017)
+      if (!st.training && sales.length > 0) {
+        reg.voucherSales ??= {};
+        for (const v of sales) {
+          reg.voucherSales[v.saleKey] = v;
+          events.push({ type: 'voucher.sale', saleKey: v.saleKey });
+        }
+      }
       billChanged(b);
       h.touch(o);
+      return;
+    }
+    case 'voucher.issued': {
+      const f = stamp().voucherIssue ?? reject('STAMP_MISSING', { field: 'voucherIssue' });
+      const v = reg.voucherSales?.[c.saleKey] ?? reject('VALIDATION', { field: 'saleKey' });
+      if (v.status !== 'PENDING') reject('PAYMENT_NOT_ALLOWED', { saleKey: c.saleKey, status: v.status });
+      v.status = 'ISSUED';
+      v.voucherId = f.voucherId;
+      v.codeLast4 = f.codeLast4;
+      v.validUntil = f.validUntil;
+      h.audit({ action: 'voucher.sold', resourceType: 'voucher', resourceId: f.voucherId, before: null, after: { saleKey: v.saleKey, invoiceId: v.invoiceId, amountCents: v.amountCents, kind: v.kind, codeLast4: f.codeLast4, validUntil: f.validUntil }, reason: null });
       return;
     }
     case 'order.close': {
@@ -431,6 +477,8 @@ export function handleRegister(s: LocationState, env: CommandEnvelope, ctx: Appl
     case 'invoice.credit': {
       const st = stamp();
       const orig = original(st, c.originalInvoiceId);
+      // Gutscheinverkauf: erst den Gutschein im Backoffice stornieren; Gutschrift folgt mit Modul 3.8 (K-74)
+      if (Object.values(reg.voucherSales ?? {}).some((v) => v.invoiceId === orig.invoiceId)) reject('PAYMENT_NOT_ALLOWED', { reason: 'voucher_sale' });
       if (orig.training !== st.training) reject('INVOICE_MISMATCH', { field: 'training' });
       reasonRequired(c.reason);
       const prev = st.previousCredits ?? [];

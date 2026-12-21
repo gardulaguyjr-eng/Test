@@ -185,7 +185,7 @@ h3{font-size:16px;margin:16px 0 8px}
 <script>
 {
 // ------------------------------------------------------------------ Fortschritt (je Modul aktualisiert)
-const STAND = '3.4';
+const STAND = '3.6';
 const PHASES = [
   ['0', 'Planung', 1], ['1', 'Grundlagen', 1], ['2', 'Kasse und Druck', 1], ['3', 'Rechnungen und Geld', 4 / 12],
   ['4', 'Reservierungen', 0], ['5', 'Küchenmonitor, Events', 0], ['6', 'Lager, Rezepturen', 0], ['7', 'Offline-Betrieb', 0],
@@ -205,7 +205,7 @@ const MODULES = [
   ['3.3', 'Belege und Bargeld auf der Bridge', 'done', 'Beleg, Gutschrift, Kassenabschluss'],
   ['3.4', 'Finanzdaten in der Cloud, Lückencheck', 'done', ''],
   ['3.5', 'Kartenzahlung (Simulator)', 'done', 'Karte am Terminal: bezahlt, abgelehnt, Antwort verloren'],
-  ['3.6', 'Gutscheine', 'next', ''],
+  ['3.6', 'Gutscheine', 'done', 'Gutschein verkaufen (Gutscheinbon) und damit bezahlen'],
   ['3.7', 'Anzahlungen', 'next', ''],
   ['3.8', 'Firmenrechnungen, PDF, E-Mail', 'next', ''],
   ['3.9', 'Tagesabschluss, Z-Bericht', 'next', ''],
@@ -213,14 +213,14 @@ const MODULES = [
   ['3.11', 'Oberflächen für Kasse und Backoffice', 'next', ''],
   ['3.12', 'Fiskal-Schnittstelle, Abnahme', 'next', ''],
 ];
-const TESTS = { total: '838', ci: 'grün' };
+const TESTS = { total: '894', ci: 'grün' };
 
 // ------------------------------------------------------------------ Fiktive Stammdaten
 const B = window.Boho;
 const TZ = 'Europe/Luxembourg';
 const TABLES = ['1', '2', '3', '4', '5', '6', 'T1', 'T2'].map((n) => ({ id: 'tab-' + n, name: n, area: n.startsWith('T') ? 'Terrasse' : 'Salle' }));
-const RATES = { 'tax-food': 300, 'tax-bev': 1700 };
-const CATS = [['food', 'Speisen'], ['drinks', 'Getränke'], ['dessert', 'Desserts']];
+const RATES = { 'tax-food': 300, 'tax-bev': 1700, 'tax-gift': 0 };
+const CATS = [['food', 'Speisen'], ['drinks', 'Getränke'], ['dessert', 'Desserts'], ['gift', 'Gutscheine']];
 const PRODUCTS = [
   ['p-burger', 'Burger Démo', 'BURGER', 'food', 'tax-food', 1850],
   ['p-salad', 'Salade César', 'CESAR', 'food', 'tax-food', 1400],
@@ -233,7 +233,9 @@ const PRODUCTS = [
   ['p-espresso', 'Espresso', 'ESPRESSO', 'drinks', 'tax-bev', 280],
   ['p-mousse', 'Mousse au chocolat', 'MOUSSE', 'dessert', 'tax-food', 650],
   ['p-tarte', 'Tarte du jour', 'TARTE', 'dessert', 'tax-food', 700],
-].map(([id, name, kitchen, cat, tax, price]) => ({ id, name, kitchen, cat, tax, price }));
+  ['p-gift-25', 'Bon cadeau 25 €', 'BON CADEAU', 'gift', 'tax-gift', 2500, true],
+  ['p-gift-50', 'Bon cadeau 50 €', 'BON CADEAU', 'gift', 'tax-gift', 5000, true],
+].map(([id, name, kitchen, cat, tax, price, voucher]) => ({ id, name, kitchen, cat, tax, price, voucher: !!voucher }));
 const ISSUER = { name: 'Restaurant Démo SARL', addressLines: ['1, rue de l’Exemple', 'L-0000 Démoville'], vatNumber: 'LU00000000', extra: {} };
 const SEQ = { RECEIPT: { sequenceId: 'seq-t', prefix: 'T' }, INVOICE: { sequenceId: 'seq-f', prefix: 'F' }, CREDIT_NOTE: { sequenceId: 'seq-g', prefix: 'G' } };
 const REGISTER = 'reg-bar';
@@ -242,13 +244,13 @@ const all = () => true;
 const AUTH = {
   manager: { has: all, constraintsFor: () => ({}) },
   service: (() => {
-    const g = { 'order.create': {}, 'order.edit': {}, 'order.cancel': { ownOnly: true, withinMinutes: 5 }, 'payment.create': {}, 'invoice.issue': {}, 'invoice.reprint': {}, 'cash.session.open': {}, 'cash.movement.create': { ownOnly: true } };
+    const g = { 'order.create': {}, 'order.edit': {}, 'order.cancel': { ownOnly: true, withinMinutes: 5 }, 'payment.create': {}, 'invoice.issue': {}, 'invoice.reprint': {}, 'cash.session.open': {}, 'cash.movement.create': { ownOnly: true }, 'voucher.sell': {}, 'voucher.redeem': {} };
     return { has: (k) => k in g, constraintsFor: (k) => (k in g ? g[k] : null) };
   })(),
 };
 
 // ------------------------------------------------------------------ Zustand
-let st, journal, invoices, ui;
+let st, journal, invoices, ui, vouchers;
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(16).slice(2) + Date.now().toString(16));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const money = (c) => B.formatMoney(c, 'de');
@@ -256,7 +258,8 @@ function reset() {
   st = B.createLocationState('loc-demo', TABLES.map((t) => t.id));
   journal = [];
   invoices = {};
-  ui = { table: TABLES[0].id, cat: 'food', role: 'manager', training: false, bill: null, paper: null, lastInvoice: null, given: '', tip: '', split: 'ALL', parts: 2 };
+  vouchers = {}; // nachgebildete Cloud: Code → Restwert (Modul 3.6)
+  ui = { table: TABLES[0].id, cat: 'food', role: 'manager', training: false, bill: null, paper: null, lastInvoice: null, given: '', tip: '', split: 'ALL', parts: 2, code: '' };
   run({ type: 'cash.open', cashSessionId: uid(), openingFloatCents: 10000 }, { quiet: true });
 }
 function stamp(extra) {
@@ -266,13 +269,13 @@ const LABEL = {
   'order.open': 'Tisch geöffnet', 'order.addLine': 'Artikel', 'order.removeLine': 'Artikel entfernt', 'order.send': 'An Küche/Bar gesendet', 'order.voidLine': 'Storno',
   'bill.open': 'Rechnung begonnen', 'bill.cancel': 'Rechnung verworfen', 'bill.provisional': 'Zwischenrechnung', 'payment.add': 'Zahlung', 'bill.issue': 'Beleg ausgestellt',
   'order.close': 'Tisch geschlossen', 'invoice.credit': 'Gutschrift', 'invoice.duplicate': 'Duplikat', 'cash.open': 'Kasse geöffnet', 'cash.movement': 'Kassenbewegung',
-  'cash.close': 'Kasse abgeschlossen', 'table.setStatus': 'Tischstatus', 'payment.card.start': 'Kartenzahlung gestartet', 'payment.card.status': 'Kartenstatus (Bridge)',
+  'cash.close': 'Kasse abgeschlossen', 'table.setStatus': 'Tischstatus', 'payment.card.start': 'Kartenzahlung gestartet', 'payment.voucher': 'Gutscheinzahlung', 'voucher.issued': 'Gutschein ausgegeben (Cloud)', 'payment.card.status': 'Kartenstatus (Bridge)',
 };
 const ERR = {
   FORBIDDEN: 'Keine Berechtigung für diese Aktion', CASH_SESSION_REQUIRED: 'Keine offene Kassensitzung', CASH_INSUFFICIENT: 'Nicht genug Bargeld in der Kasse',
   BILL_NOT_COVERED: 'Rechnung ist noch nicht bezahlt', ORDER_NOT_SETTLED: 'Es ist noch ein Betrag offen', ORDER_IN_BILLING: 'Position ist in einer offenen Rechnung',
   VALIDATION: 'Ungültige Eingabe', TABLE_OCCUPIED: 'Tisch ist belegt', CASH_SESSION_OPEN: 'Kasse ist bereits geöffnet', REASON_REQUIRED: 'Begründung fehlt',
-  PAYMENT_IN_PROGRESS: 'Eine Kartenzahlung läuft bereits', PAYMENT_STATUS_STALE: 'Veralteter Kartenstatus ignoriert', PAYMENT_NOT_ALLOWED: 'Zahlung hier nicht möglich',
+  PAYMENT_IN_PROGRESS: 'Eine Kartenzahlung läuft bereits', PAYMENT_STATUS_STALE: 'Veralteter Kartenstatus ignoriert', PAYMENT_NOT_ALLOWED: 'Zahlung hier nicht möglich (Gutscheinkauf nicht mit Gutschein bezahlbar)',
   ORDER_HAS_SENT_LINES: 'Bereits gesendete Positionen: bitte stornieren', BILL_EXISTS: 'Rechnung besteht schon', LINE_NOT_SENT: 'Position ist noch nicht gesendet',
 };
 function run(command, o = {}) {
@@ -314,6 +317,24 @@ function handleEvents(events) {
       ui.paper = { title: 'Kassenabschluss', doc: B.buildCashClosing({ registerName: 'Bar', openedAt: s.openedAt, closedAt: s.closedAt, totals: B.cashTotals(s.openingFloatCents, s.movements), countedCents: s.closing.countedCents, differenceCents: s.closing.differenceCents }, opts) };
     }
   }
+  issueVouchers(events);
+}
+
+// Verkaufte Gutscheine: die Bridge gibt sie in der Cloud aus und druckt den Gutscheinbon (Modul 3.6b)
+function issueVouchers(events) {
+  if (!events.some((e) => e.type === 'voucher.sale')) return;
+  const bons = [];
+  for (const sale of B.voucherSaleWork(st)) {
+    const code = B.generateVoucherCode();
+    const validUntil = B.voucherValidUntil(today(), 36);
+    vouchers[code] = { balanceCents: sale.amountCents, validUntil, voucherId: uid() };
+    const r = run({ type: 'voucher.issued', saleKey: sale.saleKey }, { quiet: true, stamp: { voucherIssue: { voucherId: vouchers[code].voucherId, codeLast4: B.voucherLast4(code), validUntil } }, info: '…' + B.voucherLast4(code) });
+    if (!r) continue;
+    const inv = invoices[sale.invoiceId]?.snapshot;
+    bons.push(...B.buildVoucherReceipt({ code, amountCents: sale.amountCents, validUntil, invoiceNumber: inv?.number ?? null, issuedAt: new Date().toISOString(), issuer: ISSUER }, { locale: 'fr', timeZone: TZ }).blocks, { kind: 'feed', lines: 2 });
+  }
+  if (bons.length && ui.paper) ui.paper = { ...ui.paper, title: ui.paper.title + ' + Gutscheinbon', doc: { blocks: [...ui.paper.doc.blocks, { kind: 'feed', lines: 2 }, ...bons] } };
+  if (bons.length) toast('Gutschein ausgegeben – Code steht auf dem Gutscheinbon');
 }
 
 // ------------------------------------------------------------------ Hilfen
@@ -384,7 +405,9 @@ function renderOrder() {
     pay = `<div class="bill"><b>Rechnung ${bill.splitPart ? `${bill.splitPart.index} von ${bill.splitPart.of}` : ''}: zu zahlen ${money(cov.payableCents)}</b>
       <div class="two" style="margin-top:8px"><div><label for="given">Gegeben in €</label><input id="given" inputmode="decimal" value="${esc(ui.given)}" placeholder="${esc((cov.payableCents / 100).toFixed(2).replace('.', ','))}"></div>
       <div><label for="tip">Trinkgeld in €</label><input id="tip" inputmode="decimal" value="${esc(ui.tip)}" placeholder="0"></div></div>
-      ${card ? terminalBox(card) : `<div class="actions" style="margin-top:8px"><button class="primary" id="pay-cash">Bar kassieren</button><button class="primary" id="pay-terminal">Karte am Terminal</button><button id="pay-card">Karte (separates Terminal)</button><button id="bill-cancel">Verwerfen</button></div>`}
+      ${card ? terminalBox(card) : `<div class="actions" style="margin-top:8px"><button class="primary" id="pay-cash">Bar kassieren</button><button class="primary" id="pay-terminal">Karte am Terminal</button><button id="pay-card">Karte (separates Terminal)</button><button id="bill-cancel">Verwerfen</button></div>
+      <div class="two" style="margin-top:8px;align-items:end"><div><label for="vcode">Gutscheincode</label><input id="vcode" autocomplete="off" value="${esc(ui.code)}" placeholder="XXXX-XXXX-XXXX-XXXX"></div><div><button id="pay-voucher">Mit Gutschein bezahlen</button></div></div>
+      ${Object.keys(vouchers).length ? `<p class="note">Demo-Gutscheine zum Ausprobieren: ${Object.entries(vouchers).map(([c, v]) => `${esc(c.replace(/(.{4})(?=.)/g, '$1-'))} (Rest ${money(v.balanceCents)})`).join(' · ')}</p>` : ''}`}
       ${failedCard ? `<p class="note">Letzter Kartenversuch: ${esc(CARD_LABEL[failedCard.status])}. Neu versuchen oder anders zahlen.</p>` : ''}</div>`;
   } else if (o.lines.length && !bs.fullyBilled) {
     pay = `<h3>Bezahlen</h3><div class="seg" role="group" aria-label="Teilen"><button data-split="ALL" aria-pressed="${ui.split === 'ALL'}">Alles</button><button data-split="EQUAL" aria-pressed="${ui.split === 'EQUAL'}">Gleichmäßig</button></div>
@@ -453,7 +476,7 @@ document.addEventListener('click', (ev) => {
   if (el.dataset.product) {
     const p = PRODUCTS.find((x) => x.id === el.dataset.product);
     if (!o) { toast('Bitte zuerst den Tisch öffnen', true); return; }
-    run({ type: 'order.addLine', orderId: o.orderId, line: { lineId: uid(), product: { productId: p.id, variantId: null, sku: p.id.toUpperCase(), name: p.name, kitchenName: p.kitchen, taxClassId: p.tax, stationId: null, allergenKeys: [], unitPriceCents: p.price, priceListId: null, openItem: false, manualPrice: false }, quantity: 1, modifiers: [], note: null, kitchenNote: null, seat: null, courseId: null, hold: false, components: null } }, { info: p.name });
+    run({ type: 'order.addLine', orderId: o.orderId, line: { lineId: uid(), product: { productId: p.id, variantId: null, sku: p.id.toUpperCase(), name: p.name, kitchenName: p.kitchen, taxClassId: p.tax, stationId: null, allergenKeys: [], unitPriceCents: p.price, priceListId: null, openItem: false, manualPrice: false, ...(p.voucher ? { voucher: true } : {}) }, quantity: 1, modifiers: [], note: null, kitchenNote: null, seat: null, courseId: null, hold: false, components: null } }, { info: p.name });
     return;
   }
   if (el.dataset.remove) { run({ type: 'order.removeLine', orderId: o.orderId, lineId: el.dataset.remove }); return; }
@@ -498,6 +521,24 @@ document.addEventListener('click', (ev) => {
       if (p.changeCents > 0) toast(`Rückgeld: ${money(p.changeCents)}`);
       ui.given = ''; ui.tip = '';
       run({ type: 'bill.issue', billId: bill.billId, invoiceId: uid(), customer: null });
+      break;
+    }
+    case 'pay-voucher': {
+      const bill = openBillOf(o.orderId); const payable = B.billCoverage(bill).payableCents;
+      const code = B.normalizeVoucherCode($('vcode').value || '');
+      ui.code = $('vcode').value;
+      if (ui.training) { toast('Im Schulungsmodus wird kein Gutschein belastet', true); return; }
+      const v = vouchers[code];
+      // nachgebildete Cloud: unbekannter Code oder leerer Gutschein wird abgelehnt (in echt mit Sperre nach Fehlversuchen)
+      if (!v) { toast('Gutschein nicht gefunden', true); return; }
+      if (v.balanceCents <= 0) { toast('Gutschein bereits vollständig eingelöst', true); return; }
+      const amountCents = Math.min(v.balanceCents, payable);
+      const r = run({ type: 'payment.voucher', billId: bill.billId, paymentId: uid(), amountCents }, { stamp: { voucher: { voucherId: v.voucherId, codeLast4: B.voucherLast4(code), amountCents, balanceAfterCents: v.balanceCents - amountCents } }, info: '…' + B.voucherLast4(code) });
+      if (!r) return;
+      v.balanceCents -= amountCents;
+      ui.code = '';
+      toast(`Gutschein: ${money(amountCents)} eingelöst, Rest ${money(v.balanceCents)}`);
+      if (B.billCoverage(r.state.register.bills[bill.billId]).payableCents === 0) run({ type: 'bill.issue', billId: bill.billId, invoiceId: uid(), customer: null });
       break;
     }
     case 'pay-terminal': {
@@ -555,7 +596,7 @@ const seedOrder = (table, guests, items, send) => {
   const o = openOrderOf(table);
   for (const id of items) {
     const p = PRODUCTS.find((x) => x.id === id);
-    run({ type: 'order.addLine', orderId: o.orderId, line: { lineId: uid(), product: { productId: p.id, variantId: null, sku: p.id.toUpperCase(), name: p.name, kitchenName: p.kitchen, taxClassId: p.tax, stationId: null, allergenKeys: [], unitPriceCents: p.price, priceListId: null, openItem: false, manualPrice: false }, quantity: 1, modifiers: [], note: null, kitchenNote: null, seat: null, courseId: null, hold: false, components: null } }, { quiet: true, info: p.name });
+    run({ type: 'order.addLine', orderId: o.orderId, line: { lineId: uid(), product: { productId: p.id, variantId: null, sku: p.id.toUpperCase(), name: p.name, kitchenName: p.kitchen, taxClassId: p.tax, stationId: null, allergenKeys: [], unitPriceCents: p.price, priceListId: null, openItem: false, manualPrice: false, ...(p.voucher ? { voucher: true } : {}) }, quantity: 1, modifiers: [], note: null, kitchenNote: null, seat: null, courseId: null, hold: false, components: null } }, { quiet: true, info: p.name });
   }
   if (send) run({ type: 'order.send', orderId: o.orderId, sendId: uid(), lineIds: null }, { quiet: true });
 };

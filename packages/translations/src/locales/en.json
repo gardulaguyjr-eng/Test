@@ -86,7 +86,9 @@
     "VOUCHER_VALIDITY_INVALID": "Invalid validity date.",
     "VOUCHER_REFUND_NOT_ALLOWED": "Voucher refunds are not allowed.",
     "VOUCHER_IDEMPOTENCY_MISMATCH": "This key was already used for a different operation.",
-    "VOUCHER_REDEMPTION_NOT_FOUND": "Voucher redemption not found."
+    "VOUCHER_REDEMPTION_NOT_FOUND": "Voucher redemption not found.",
+    "CATALOG_VOUCHER_INVALID": "A voucher product must be a simple or open item without variants or modifiers.",
+    "VOUCHER_CODE_UNAVAILABLE": "No voucher code could be generated. Please try again."
   },
   "roles": {
     "title": "Roles",
@@ -624,6 +626,14 @@
         "counted": "Counted",
         "difference": "Difference"
       }
+    },
+    "voucher": {
+      "title": "GIFT VOUCHER",
+      "code": "Code",
+      "validUntil": "Valid until {date}",
+      "invoice": "Sold with receipt {number}",
+      "issuedAt": "Issued on {date} at {time}",
+      "note": "Not redeemable for cash. Any remaining balance stays available."
     }
   },
   "sync": {

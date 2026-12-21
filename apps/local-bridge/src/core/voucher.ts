@@ -1,4 +1,4 @@
-import { billCoverage, voucherWork } from '@boho/domain';
+import { billCoverage, voucherSaleWork, voucherWork, type VoucherSale } from '@boho/domain';
 import { CloudError, type VoucherCloudApi } from '../sync/cloud-client.js';
 import type { BridgeCore, EmployeeSession } from './bridge.js';
 import { BridgeError } from './errors.js';
@@ -38,7 +38,7 @@ export class VoucherCoordinator {
   start(): void {
     if (this.timer) return;
     this.unsubscribe = this.opts.bridge.subscribe((m) => {
-      if (m.type === 'journal' && m.events.some((e) => e.type === 'voucher.reverse')) void this.tick();
+      if (m.type === 'journal' && m.events.some((e) => e.type === 'voucher.reverse' || e.type === 'voucher.sale')) void this.tick();
     });
     const loop = () => {
       this.timer = setTimeout(() => void this.tick().finally(loop), this.opts.pollMs ?? 5_000);
@@ -88,13 +88,34 @@ export class VoucherCoordinator {
     return { paymentId: body.paymentId, status: 'SUCCEEDED' as const, amountCents: r.amountCents, reference: `…${r.codeLast4}`, balanceAfterCents: r.balanceAfterCents };
   }
 
-  /** Ein Durchlauf: Rückbuchungen nach Storno und offene Ausgleiche */
+  /** Ein Durchlauf: Ausgabe verkaufter Gutscheine, Rückbuchungen nach Storno und offene Ausgleiche */
   async tick(): Promise<void> {
     if (!this.opts.bridge.cloudStatus.online) return;
     await Promise.all([
+      ...voucherSaleWork(this.opts.bridge.state).map((s) => this.issue(s)),
       ...voucherWork(this.opts.bridge.state).map((w) => this.reverse(w.paymentId)),
       ...this.compensations().map((id) => this.compensate(id)),
     ]);
+  }
+
+  /**
+   * Verkaufter Gutschein (Modul 3.6b): in der Cloud ausgeben (Verkaufsschlüssel als Idempotenzschlüssel),
+   * dann Gutscheinbon drucken und `voucher.issued` ins Journal. Ohne Internet bleibt der Verkauf offen
+   * und wird nachgeholt; eine Wiederholung liefert denselben Gutschein.
+   */
+  private async issue(sale: VoucherSale): Promise<void> {
+    const key = `sale:${sale.saleKey}`;
+    if (this.busy.has(key)) return;
+    this.busy.add(key);
+    try {
+      const r = await this.opts.cloud.voucherIssue({ saleKey: sale.saleKey, invoiceId: sale.invoiceId, lineId: sale.lineId, employeeId: sale.by, kind: sale.kind, amountCents: sale.amountCents });
+      const result = this.opts.bridge.submitVoucherIssued(sale.saleKey, r);
+      if (result.status === 'rejected') this.opts.log?.({ msg: 'voucher_issued_rejected', saleKey: sale.saleKey, code: result.error.code });
+    } catch (e) {
+      this.opts.log?.({ msg: 'voucher_issue_failed', saleKey: sale.saleKey, code: e instanceof CloudError ? e.code : 'NETWORK' });
+    } finally {
+      this.busy.delete(key);
+    }
   }
 
   private async reverse(paymentId: string): Promise<void> {

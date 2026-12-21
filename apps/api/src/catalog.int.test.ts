@@ -148,6 +148,20 @@ describe('[TST-043] [CAT-002] [CAT-003] [CAT-006] Artikel und Menüs', () => {
     expect(found.body.items.map((p: { id: string }) => p.id)).toContain(res.body.id);
   });
 
+  it('[VOU-002] Gutscheinartikel: einfach oder offen, ohne Varianten und Optionen; Kennzeichen geht in die Stammdaten', async () => {
+    const fixed = await owner.post('/catalog/products', { ...base(), name: t('Gutschein 50'), sku: 'T-GIFT-50', voucher: true });
+    expect(fixed.status).toBe(201);
+    expect(fixed.body.voucher).toBe(true);
+    const open = await owner.post('/catalog/products', { ...base(), name: t('Gutschein frei'), sku: 'T-GIFT-OPEN', type: 'OPEN_ITEM', voucher: true });
+    expect(open.status).toBe(201);
+    const variants = await owner.post('/catalog/products', { ...base(), name: t('G V'), sku: 'T-GIFT-V', voucher: true, variants: [{ name: t('A'), sku: 'T-GIFT-VA' }] });
+    expect(variants.body.error.code).toBe('CATALOG_VOUCHER_INVALID');
+    const mods = await owner.post('/catalog/products', { ...base(), name: t('G M'), sku: 'T-GIFT-M', voucher: true, modifierGroupIds: [cat.modifierGroupIds.EXTRAS!] });
+    expect(mods.body.error.code).toBe('CATALOG_VOUCHER_INVALID');
+    const plain = await owner.post('/catalog/products', { ...base(), name: t('Kein Gutschein'), sku: 'T-NOGIFT' });
+    expect(plain.body.voucher).toBe(false);
+  });
+
   it('[CAT-003] SKU ist über Artikel und Varianten eindeutig; Barcode eindeutig', async () => {
     const skuClash = await owner.post('/catalog/products', { ...base(), name: t('X'), sku: 'DEMO-BEER-50' });
     expect(skuClash.status).toBe(409);

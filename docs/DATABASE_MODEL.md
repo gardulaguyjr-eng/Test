@@ -393,3 +393,13 @@ Z-Berichte und Geschäftstage entstehen mit Modul 3.9.
 
 Restwert, Status und Gültigkeit stehen nirgends als Feld, sondern werden aus den Buchungen berechnet
 (VOU-017). Gutscheine gelten mandantenweit; Einlösung braucht die Cloud (DEC-064).
+
+Modul 3.6b (Migration `20261227000000_voucher_sales`, nur hinzufügend):
+
+| Spalte | Inhalt | Schutz |
+|---|---|---|
+| `products.voucher` | Verkauf gibt einen Gutschein aus | CHECK: nur einfacher oder offener Artikel |
+| `vouchers.saleKey` | Beleg:Position:Einheit des Kassenverkaufs, Idempotenzschlüssel der Ausgabe | CHECK: nur bei Herkunft Kasse mit Verkaufsbeleg; je Mandant eindeutig |
+
+Offene Verkäufe stehen auf der Bridge im Kassenzustand (`voucherSales`, aus dem Journal), nicht in einer
+eigenen Tabelle.

@@ -45,6 +45,8 @@ export const masterDataSnapshotSchema = z.strictObject({
         validTo: isoDateSchema.nullable(),
         variantIds: z.array(uuidSchema).max(50),
         modifierGroupIds: z.array(uuidSchema).max(30),
+        /** Gutscheinartikel (Modul 3.6b); fehlt in älteren Stammdaten */
+        voucher: z.boolean().default(false),
       }),
     )
     .max(10_000),
@@ -152,6 +154,8 @@ export const masterDataSnapshotSchema = z.strictObject({
       /** Beginn des Geschäftstags in Ortszeit, z. B. 05:00 (Nachtbetrieb zählt zum Vortag) */
       businessDayStart: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/),
       receiptLocale: z.enum(['fr', 'de', 'en']),
+      /** Gutscheine (Modul 3.6b): Spanne für frei wählbaren Wert */
+      voucher: z.strictObject({ openMinCents: z.int().min(1), openMaxCents: z.int().min(1) }).optional(),
     })
     .optional(),
 });

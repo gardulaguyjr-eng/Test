@@ -483,6 +483,8 @@ describe('[TST-060] [PAY-006] [PAY-008] Kartenzahlungen', () => {
   });
 });
 
+const randomCode = () => Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+
 describe('[TST-061] [VOU-017] [DB-009] Gutscheine', () => {
   const vId = '01900000-0000-7000-8000-000000000d01';
   const entry = (o: Record<string, unknown>) => withTenant(db.app, A.tenantId, (tx) => tx.voucherEntry.create({ data: { tenantId: A.tenantId, voucherId: vId, at: new Date(), ...o } as never }));
@@ -500,6 +502,17 @@ describe('[TST-061] [VOU-017] [DB-009] Gutscheine', () => {
     await expect(q(`DELETE FROM vouchers`)).rejects.toThrow(/permission denied/);
     await expect(q(`UPDATE vouchers SET "codeHash" = 'b'`)).rejects.toThrow(/permission denied/);
     expect(await q(`UPDATE vouchers SET "recipientName" = 'Erika Beispiel' WHERE id = '${vId}'`)).toBe(1);
+  });
+
+  it('[VOU-001] [VOU-002] Verkaufsschlüssel nur für Kassenverkäufe mit Beleg und eindeutig; Gutscheinartikel nur einfach oder offen', async () => {
+    const mk = (o: Record<string, unknown>) => withTenant(db.app, A.tenantId, (tx) => tx.voucher.create({ data: { tenantId: A.tenantId, codeHash: randomCode(), codeEnc: 'v1:x', codeLast4: 'WXYZ', kind: 'FIXED', purpose: 'MULTI', ...o } as never }));
+    const inv = '01900000-0000-7000-8000-000000000e01';
+    await expect(mk({ source: 'IMPORT', saleKey: 'k'.repeat(20) })).rejects.toThrow(/vouchers_sale_key/);
+    await expect(mk({ source: 'POS', saleKey: 'k'.repeat(20) })).rejects.toThrow(/vouchers_sale_key/);
+    await mk({ source: 'POS', saleInvoiceId: inv, saleKey: 'k'.repeat(20) });
+    await expect(mk({ source: 'POS', saleInvoiceId: inv, saleKey: 'k'.repeat(20) })).rejects.toThrow(); // eindeutig je Mandant
+    const q = (sql: string) => withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(sql));
+    await expect(q(`UPDATE products SET voucher = true WHERE type = 'MENU'`)).rejects.toThrow(/products_voucher_kind/);
   });
 
   it('[SEC-024] Fremder Mandant sieht keine Gutscheine; Bericht nur lesend', async () => {

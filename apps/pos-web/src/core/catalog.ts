@@ -186,6 +186,8 @@ export class CatalogView {
           priceListId: price.priceListId,
           openItem: false,
           manualPrice: false,
+          // Gutscheinartikel (Modul 3.6b): Kennzeichen aus dem Katalog; die Bridge prüft es
+          ...(p.voucher ? { voucher: true } : {}),
         },
         quantity: input.quantity,
         modifiers: input.selections.map((s) => {

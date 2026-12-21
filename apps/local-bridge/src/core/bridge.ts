@@ -440,6 +440,25 @@ export class BridgeCore {
     return this.submitSystem(payment.by, this.opts.deviceId ?? LOCAL_BRIDGE_DEVICE_ID, { type: 'payment.voucher.reversed', paymentId }, {});
   }
 
+  /**
+   * Gutschein ausgegeben (Modul 3.6b): erst den Gutscheinbon in die Warteschlange (feste Auftrags-ID,
+   * daher höchstens einmal), dann `voucher.issued` ins Journal. Der Code steht nur im Druckauftrag,
+   * nie im Journal oder Audit (SEC-019).
+   */
+  submitVoucherIssued(saleKey: string, r: { voucherId: string; code: string; codeLast4: string; validUntil: string; amountCents: number }): CommandResult {
+    const sale = this.journal.state.register?.voucherSales?.[saleKey];
+    if (!sale || sale.status !== 'PENDING') return { status: 'rejected', eventId: null, duplicate: false, error: { code: 'VALIDATION', details: { saleKey } } };
+    if (sale.amountCents !== r.amountCents) return { status: 'rejected', eventId: null, duplicate: false, error: { code: 'VOUCHER_IDEMPOTENCY_MISMATCH', details: { saleKey } } };
+    const f = this.catalog!.md.finance;
+    const reg = f?.registers.find((x) => x.id === sale.registerId) ?? null;
+    const printerId = reg?.receiptPrinterId && this.catalog!.md.printers.some((p) => p.id === reg.receiptPrinterId && p.active) ? reg.receiptPrinterId : null;
+    if (f && printerId) {
+      const invoiceNumber = loadInvoice(this.opts.db, sale.invoiceId)?.snapshot.number ?? null;
+      this.spooler.enqueueReceipts([{ id: `voucher:${saleKey}`, kind: 'RECEIPT', refId: sale.invoiceId, printerId, locale: f.receiptLocale, payload: { kind: 'VOUCHER', voucher: { code: r.code, amountCents: r.amountCents, validUntil: r.validUntil, invoiceNumber, issuedAt: this.opts.clock.now().toISOString(), issuer: f.issuer } } }]);
+    }
+    return this.submitSystem(sale.by, this.opts.deviceId ?? LOCAL_BRIDGE_DEVICE_ID, { type: 'voucher.issued', saleKey }, { voucherIssue: { voucherId: r.voucherId, codeLast4: r.codeLast4, validUntil: r.validUntil } });
+  }
+
   private submitSystem(actorId: string, deviceId: string, command: CommandEnvelope['command'], extra: Partial<NonNullable<CommandEnvelope['stamp']>>): CommandResult {
     const now = this.opts.clock.now();
     const env: CommandEnvelope = { eventId: randomUUID(), schemaVersion: ORDER_SCHEMA_VERSION, issuedAt: now.toISOString(), deviceId, actorId, approvedBy: null, command };

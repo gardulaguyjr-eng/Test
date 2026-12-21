@@ -86,7 +86,9 @@
     "VOUCHER_VALIDITY_INVALID": "Ungültiges Gültigkeitsdatum.",
     "VOUCHER_REFUND_NOT_ALLOWED": "Die Erstattung von Gutscheinen ist nicht erlaubt.",
     "VOUCHER_IDEMPOTENCY_MISMATCH": "Dieser Schlüssel wurde bereits für einen anderen Vorgang verwendet.",
-    "VOUCHER_REDEMPTION_NOT_FOUND": "Einlösung des Gutscheins nicht gefunden."
+    "VOUCHER_REDEMPTION_NOT_FOUND": "Einlösung des Gutscheins nicht gefunden.",
+    "CATALOG_VOUCHER_INVALID": "Ein Gutscheinartikel muss ein einfacher oder offener Artikel ohne Varianten und Optionen sein.",
+    "VOUCHER_CODE_UNAVAILABLE": "Es konnte kein Gutscheincode erzeugt werden. Bitte erneut versuchen."
   },
   "roles": {
     "title": "Rollen",
@@ -624,6 +626,14 @@
         "counted": "Gezählt",
         "difference": "Differenz"
       }
+    },
+    "voucher": {
+      "title": "GUTSCHEIN",
+      "code": "Code",
+      "validUntil": "Gültig bis {date}",
+      "invoice": "Verkauft mit Beleg {number}",
+      "issuedAt": "Ausgestellt am {date} um {time}",
+      "note": "Keine Barauszahlung. Ein Restbetrag bleibt erhalten."
     }
   },
   "sync": {

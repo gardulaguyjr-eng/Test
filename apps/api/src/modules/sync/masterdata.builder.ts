@@ -41,13 +41,14 @@ async function buildFinance(tx: Tx, locationId: string, businessDayStart: string
   const seq = (t: 'RECEIPT' | 'INVOICE' | 'CREDIT_NOTE') => seqs.find((s) => s.type === t);
   const r = seq('RECEIPT'), i = seq('INVOICE'), c = seq('CREDIT_NOTE');
   if (!issuer || !r || !i || !c) return undefined;
-  const [rates, registers, taxRounding, tableAfterClose, receiptLocale, trainingDeviceIds] = await Promise.all([
+  const [rates, registers, taxRounding, tableAfterClose, receiptLocale, trainingDeviceIds, voucherRange] = await Promise.all([
     tx.taxRate.findMany({ where: { archivedAt: null, taxClass: { archivedAt: null } }, orderBy: [{ taxClassId: 'asc' }, { saleContext: 'asc' }, { validFrom: 'asc' }] }),
     tx.cashRegister.findMany({ where: { locationId, archivedAt: null }, orderBy: { id: 'asc' } }),
     settingValue<Finance['taxRounding']>(tx, 'finance.taxRounding', locationId, 'PER_RATE'),
     settingValue<Finance['tableAfterClose']>(tx, 'finance.tableAfterClose', locationId, 'CLEANING'),
     settingValue<Finance['receiptLocale']>(tx, 'finance.receiptLocale', locationId, 'fr'),
     settingValue<string[]>(tx, 'finance.trainingDeviceIds', locationId, []),
+    settingValue<{ minCents: number; maxCents: number }>(tx, 'voucher.openRange', locationId, { minCents: 1_000, maxCents: 50_000 }),
   ]);
   return {
     taxRates: rates.map((t) => ({ taxClassId: t.taxClassId, saleContext: t.saleContext, rateBp: t.rateBp, validFrom: isoDate(t.validFrom)!, validTo: isoDate(t.validTo) })),
@@ -59,6 +60,7 @@ async function buildFinance(tx: Tx, locationId: string, businessDayStart: string
     tableAfterClose,
     businessDayStart,
     receiptLocale,
+    voucher: { openMinCents: voucherRange.minCents, openMaxCents: voucherRange.maxCents },
   };
 }
 
@@ -136,6 +138,7 @@ export async function buildMasterDataContent(tx: Tx, tenantId: string, locationI
         validTo: isoDate(p.availableTo),
         variantIds: p.variants.map((v) => v.id),
         modifierGroupIds: p.modifierGroups.map((g) => g.groupId).filter((id) => groupIds.has(id)),
+        voucher: p.voucher,
       };
     }),
     modifierGroups: groups.map((g) => ({

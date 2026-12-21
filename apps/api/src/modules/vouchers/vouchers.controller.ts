@@ -3,6 +3,8 @@ import type { z } from 'zod';
 import {
   idParamsSchema,
   syncVoucherRedeemRequestSchema,
+  syncVoucherSaleRequestSchema,
+  syncVoucherSaleSchema,
   syncVoucherRedemptionSchema,
   voucherPaymentParamsSchema,
   voucherBlockRequestSchema,
@@ -47,6 +49,15 @@ export class VouchersController {
   })
   async redeem(@Ctx() ctx: RequestContext, @Body() b: In<typeof syncVoucherRedeemRequestSchema>) {
     return this.vouchers.redeemForBridge(await this.bridge(ctx), b);
+  }
+
+  @Endpoint({
+    method: 'post', path: '/sync/vouchers/sales', auth: ['device'], status: 200, body: syncVoucherSaleRequestSchema, response: syncVoucherSaleSchema,
+    summary: 'An der Kasse verkauften Gutschein ausgeben (idempotent über den Verkaufsschlüssel)', tags: T, requirements: ['VOU-001', 'VOU-002', 'VOU-005', 'VOU-006'],
+    rateLimits: [{ by: 'principal', limit: 120, windowSeconds: 60 }],
+  })
+  async issue(@Ctx() ctx: RequestContext, @Body() b: In<typeof syncVoucherSaleRequestSchema>) {
+    return this.vouchers.issueForBridge(await this.bridge(ctx), b);
   }
 
   @Endpoint({ method: 'get', path: '/sync/vouchers/redemptions/:paymentId', auth: ['device'], params: voucherPaymentParamsSchema, response: syncVoucherRedemptionSchema, summary: 'Stand einer Einlösung (nach verlorener Antwort)', tags: T, requirements: ['VOU-005', 'TST-026'] })

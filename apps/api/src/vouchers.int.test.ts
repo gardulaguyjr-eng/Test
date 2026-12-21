@@ -241,6 +241,44 @@ describe('[TST-061] [VOU-005] [TST-026] Einlösung über die Bridge', () => {
     expect((await redeem(code, 100)).status).toBe(429);
   });
 
+  it('[VOU-001] [VOU-002] Verkauf an der Kasse: genau ein Gutschein je Schlüssel, Code bei Wiederholung erneut für den Druck', async () => {
+    const invoiceId = randomUUID();
+    const lineId = randomUUID();
+    const body = { saleKey: `${invoiceId}:${lineId}:0`, invoiceId, lineId, employeeId, kind: 'OPEN', amountCents: 4_200 };
+    const r1 = await bridge.post('/sync/vouchers/sales', body);
+    expect(r1.status).toBe(200);
+    expect(r1.body.code).toMatch(/^[0-9A-Z]{16}$/);
+    expect(r1.body.codeLast4).toBe(r1.body.code.slice(-4));
+    const r2 = await bridge.post('/sync/vouchers/sales', body);
+    expect(r2.body).toEqual(r1.body);
+    const rows = await h.db.owner.voucher.findMany({ where: { saleKey: body.saleKey }, include: { entries: true } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ source: 'POS', kind: 'OPEN', saleInvoiceId: invoiceId, saleLineId: lineId });
+    expect(rows[0]!.entries.map((e) => [e.type, e.amountCents])).toEqual([['ISSUE', 4_200]]);
+    // Gültigkeit nach Einstellung (Standard 36 Monate, DEC-065), ausgehend vom Geschäftstag
+    expect(r1.body.validUntil.slice(0, 4)).toBe(String(Number(today().slice(0, 4)) + 3));
+    // Der verkaufte Gutschein ist sofort einlösbar
+    const l = await owner.post('/vouchers/lookup', { code: r1.body.code });
+    expect(l.body).toMatchObject({ balanceCents: 4_200, status: 'ACTIVE' });
+    // Audit ohne Code
+    const audit = await h.db.owner.auditLog.findMany({ where: { action: 'voucher.issue', resourceId: rows[0]!.id } });
+    expect(audit).toHaveLength(1);
+    expect(JSON.stringify(audit, (_k, v: unknown) => (typeof v === "bigint" ? String(v) : v))).not.toContain(r1.body.code);
+  });
+
+  it('[VOU-006] Wiederholung mit abweichendem Betrag oder Schlüssel ohne passenden Beleg wird abgelehnt', async () => {
+    const invoiceId = randomUUID();
+    const lineId = randomUUID();
+    const body = { saleKey: `${invoiceId}:${lineId}:0`, invoiceId, lineId, employeeId, kind: 'FIXED', amountCents: 5_000 };
+    expect((await bridge.post('/sync/vouchers/sales', body)).status).toBe(200);
+    const mismatch = await bridge.post('/sync/vouchers/sales', { ...body, amountCents: 6_000 });
+    expect(mismatch.status).toBe(409);
+    expect(mismatch.body.error.code).toBe('VOUCHER_IDEMPOTENCY_MISMATCH');
+    const foreign = await bridge.post('/sync/vouchers/sales', { ...body, saleKey: `${randomUUID()}:${lineId}:0` });
+    expect(foreign.status).toBe(400);
+    expect((await owner.post('/sync/vouchers/sales', body)).status).toBe(403);
+  });
+
   it('[PERM-001] nur eine aktive Bridge darf einlösen', async () => {
     const { code } = await importOne(owner);
     expect((await owner.post('/sync/vouchers/redemptions', { paymentId: randomUUID(), billId: randomUUID(), employeeId, code, amountCents: 100 })).status).toBe(403);

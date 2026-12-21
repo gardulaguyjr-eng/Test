@@ -189,7 +189,11 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
       if (o.discount) lockOrder(o); // Verteilung des Bestellrabatts würde sich verschieben
       validateNewLine(n);
       let approvedBy: string | null = null;
-      if (n.product.openItem || n.product.manualPrice) approvedBy = authorize(ctx, env, 'order.price.override');
+      // Gutscheinartikel (Modul 3.6b): Verkauf braucht voucher.sell; ein frei wählbarer Wert ist keine
+      // Preisänderung (Spanne prüft die Bridge), ein manueller Preis bleibt es
+      if (n.product.voucher) requirePermission(ctx, 'voucher.sell');
+      const priceOverride = (n.product.openItem && !n.product.voucher) || n.product.manualPrice;
+      if (priceOverride) approvedBy = authorize(ctx, env, 'order.price.override');
       const kitchen = n.hold ? 'HELD' : 'PENDING';
       const components: MenuComponent[] | null = n.components ? n.components.map((x) => ({ ...x, kitchen, sentAt: null })) : null;
       o.lines.push({
@@ -197,7 +201,7 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
         seat: n.seat, courseId: n.courseId, kitchen, components, voidedQuantity: 0, returnedQuantity: 0, discount: null,
         addedBy: env.actorId, addedAt: at, sentAt: null,
       });
-      if (n.product.openItem || n.product.manualPrice) {
+      if (priceOverride) {
         audit({ action: 'order.price.override', resourceType: 'order_line', resourceId: n.lineId, before: null, after: { name: n.product.name, unitPriceCents: n.product.unitPriceCents, openItem: n.product.openItem }, reason: null }, approvedBy);
       }
       touch(o);

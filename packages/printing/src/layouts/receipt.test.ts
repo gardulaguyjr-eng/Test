@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderEscPos } from '../document.js';
 import { formatPrinted, parseEscPos } from '../parser.js';
-import { buildCashClosing, buildInvoiceReceipt, buildProvisionalReceipt, formatMoney, formatRate, type ReceiptInvoice } from './receipt.js';
+import { buildCashClosing, buildInvoiceReceipt, buildVoucherReceipt, buildProvisionalReceipt, formatMoney, formatRate, type ReceiptInvoice } from './receipt.js';
 
 // Fiktiver Beleg (keine echten BOHO-Daten)
 const ISSUER = { name: 'Restaurant Démo SARL', addressLines: ['1, rue de l’Exemple', 'L-0000 Démoville'], vatNumber: 'LU00000000' };
@@ -67,6 +67,20 @@ describe('[TST-057] [PRT-013] Kassenbelege', () => {
     expect(closing).toContain('CASH CLOSING');
     expect(closing).toMatch(/Expected\s+€63.00/);
     expect(closing).toMatch(/Difference\s+-€0.50/);
+  });
+
+  it('[VOU-001] Gutscheinbon mit Wert, Code in Vierergruppen, Gültigkeit und Belegverweis; Nachdruck als Duplikat (DE, FR)', () => {
+    const input = { code: 'ABCD2345EFGH6789', amountCents: 5_000, validUntil: '2029-12-21', invoiceNumber: 'R-000043', issuedAt: '2026-12-21T19:30:00Z', issuer: ISSUER };
+    const de = print(buildVoucherReceipt(input, { locale: 'de', timeZone: 'Europe/Luxembourg' })).text;
+    expect(de).toContain('GUTSCHEIN');
+    expect(de).toContain('ABCD-2345-EFGH-6789');
+    expect(de).toContain('Gültig bis 21.12.2029');
+    expect(de).toContain('Verkauft mit Beleg R-000043');
+    expect(de).toContain('21.12.2026');
+    expect(de).not.toMatch(/DUPLIKAT/);
+    const fr = print(buildVoucherReceipt({ ...input, duplicate: true }, { locale: 'fr', timeZone: 'Europe/Luxembourg' })).text;
+    expect(fr).toContain('BON CADEAU');
+    expect(fr).toMatch(/DUPLICATA/);
   });
 
   it('Beträge und Sätze werden deterministisch formatiert', () => {

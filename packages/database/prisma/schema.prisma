@@ -648,6 +648,8 @@ model Product {
   /// nur Menüs (CAT-006): Preisregel nach menuPriceRuleSchema
   menuPriceRule       Json?
   menuTaxSplit        MenuTaxSplit?
+  /// Verkauf gibt einen Gutschein aus (Modul 3.6b); nur einfache und offene Artikel
+  voucher             Boolean       @default(false)
   createdAt           DateTime      @default(now()) @db.Timestamptz(3)
   createdBy           String?       @db.Uuid
   updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
@@ -1607,6 +1609,8 @@ model Voucher {
   source         String
   saleInvoiceId  String?   @db.Uuid
   saleLineId     String?   @db.Uuid
+  /// Beleg:Position:Einheit; Idempotenzschlüssel der Ausgabe an der Kasse (Modul 3.6b)
+  saleKey        String?
   buyerName      String?
   buyerEmail     String?
   recipientName  String?
@@ -1620,6 +1624,7 @@ model Voucher {
 
   @@unique([tenantId, id])
   @@unique([tenantId, codeHash])
+  @@unique([tenantId, saleKey])
   @@index([tenantId, createdAt])
   @@map("vouchers")
 }

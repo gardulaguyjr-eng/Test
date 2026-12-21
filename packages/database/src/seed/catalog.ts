@@ -31,6 +31,8 @@ export async function seedCatalog(tx: Tx, tenantId: string, locationId: string, 
     { key: 'FOOD', name: t('Nourriture (fictif)', 'Speisen (fiktiv)', 'Food (fictitious)'), rates: [{ ctx: 'DINE_IN', bp: 900 }, { ctx: 'TAKEAWAY', bp: 450 }] },
     { key: 'SOFT', name: t('Boissons sans alcool (fictif)', 'Alkoholfreie Getränke (fiktiv)', 'Soft drinks (fictitious)'), rates: [{ ctx: 'ANY', bp: 900 }] },
     { key: 'ALCOHOL', name: t('Boissons alcoolisées (fictif)', 'Alkoholische Getränke (fiktiv)', 'Alcoholic drinks (fictitious)'), rates: [{ ctx: 'ANY', bp: 1950 }] },
+    // Mehrzweckgutschein: Verkauf ohne Steuer, Steuer erst bei Einlösung (DEC-065, vom Fiduciaire zu bestätigen)
+    { key: 'VOUCHER', name: t('Bon d’achat (fictif)', 'Gutschein (fiktiv)', 'Gift voucher (fictitious)'), rates: [{ ctx: 'ANY', bp: 0 }] },
   ];
   for (const c of opts.minimal ? taxClasses.slice(0, 1) : taxClasses) {
     const tc = await tx.taxClass.create({ data: { tenantId, key: c.key.toLowerCase(), name: c.name } });
@@ -67,7 +69,7 @@ export async function seedCatalog(tx: Tx, tenantId: string, locationId: string, 
   }
 
   // --- Artikel --------------------------------------------------------------------------------
-  type P = { key: string; name: T3; kitchen: string; sku: string; cat: string; tax: string; course?: string; allergens?: string[]; labels?: string[]; dineIn: number; takeaway?: number; happyHour?: number };
+  type P = { key: string; name: T3; kitchen: string; sku: string; cat: string; tax: string; voucher?: boolean; course?: string; allergens?: string[]; labels?: string[]; dineIn: number; takeaway?: number; happyHour?: number };
   const products: P[] = [
     { key: 'SOUP', name: t('Soupe du jour', 'Tagessuppe', 'Soup of the day'), kitchen: 'SOUPE', sku: 'DEMO-SOUP', cat: 'FOOD', tax: 'FOOD', course: 'STARTER', allergens: ['celery'], labels: ['vegan'], dineIn: 750, takeaway: 650 },
     { key: 'BURGER', name: t('Burger Démo', 'Demo-Burger', 'Demo burger'), kitchen: 'BURGER', sku: 'DEMO-BURGER', cat: 'FOOD', tax: 'FOOD', course: 'MAIN', allergens: ['gluten', 'milk', 'sesame', 'mustard'], dineIn: 1850, takeaway: 1650 },
@@ -76,12 +78,14 @@ export async function seedCatalog(tx: Tx, tenantId: string, locationId: string, 
     { key: 'MOUSSE', name: t('Mousse au chocolat', 'Schokoladenmousse', 'Chocolate mousse'), kitchen: 'MOUSSE', sku: 'DEMO-MOUSSE', cat: 'FOOD', tax: 'FOOD', course: 'DESSERT', allergens: ['eggs', 'milk'], labels: ['vegetarian'], dineIn: 790 },
     { key: 'WATER', name: t('Eau plate 50 cl', 'Stilles Wasser 50 cl', 'Still water 50 cl'), kitchen: 'EAU', sku: 'DEMO-WATER', cat: 'DRINKS', tax: 'SOFT', dineIn: 450 },
     { key: 'BEER', name: t('Bière pression', 'Bier vom Fass', 'Draught beer'), kitchen: 'BIERE', sku: 'DEMO-BEER', cat: 'DRINKS', tax: 'ALCOHOL', allergens: ['gluten'], dineIn: 400, happyHour: 300 },
+    // Gutschein mit festem Wert (Modul 3.6b, VOU-002)
+    { key: 'GIFT_50', name: t('Bon cadeau 50 €', 'Gutschein 50 €', 'Gift voucher €50'), kitchen: 'BON CADEAU', sku: 'DEMO-GIFT-50', cat: 'MENUS', tax: 'VOUCHER', dineIn: 5000, voucher: true },
   ];
   for (const p of opts.minimal ? products.slice(0, 1) : products) {
     const created = await tx.product.create({
       data: {
         tenantId, name: p.name, kitchenName: p.kitchen, sku: p.sku, categoryId: r.categoryIds[p.cat]!, taxClassId: r.taxClassIds[p.tax]!,
-        defaultCourseId: p.course ? r.courseIds[p.course]! : null, allergenKeys: p.allergens ?? [], labelKeys: p.labels ?? [],
+        defaultCourseId: p.course ? r.courseIds[p.course]! : null, allergenKeys: p.allergens ?? [], labelKeys: p.labels ?? [], voucher: p.voucher ?? false,
       },
     });
     r.productIds[p.key] = created.id;

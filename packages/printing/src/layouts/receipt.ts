@@ -208,3 +208,41 @@ export function buildCashClosing(input: CashClosingInput, opts: { locale: Locale
     ],
   };
 }
+
+/** Gutscheinbon (Modul 3.6b, VOU-001): Wert, Code, Gültigkeit; ein Nachdruck ist als Duplikat gekennzeichnet */
+export interface VoucherReceiptInput {
+  code: string;
+  amountCents: number;
+  validUntil: string;
+  invoiceNumber: string | null;
+  issuedAt: string;
+  issuer: Party;
+  duplicate?: boolean;
+}
+
+export function buildVoucherReceipt(input: VoucherReceiptInput, opts: { locale: Locale; timeZone: string }): PrintDocument {
+  const t = (key: string, vars?: Record<string, string | number>) => translate(opts.locale, `print.voucher.${key}`, vars);
+  const [y, m, d] = input.validUntil.split('-');
+  const at = formatDateTime(input.issuedAt, opts.timeZone);
+  return {
+    blocks: [
+      ...(input.duplicate ? [{ kind: 'text', text: translate(opts.locale, 'print.receipt.duplicateNoCount'), style: big } as Block] : []),
+      ...partyBlocks(input.issuer, (k, v) => translate(opts.locale, `print.receipt.${k}`, v), { align: 'center' }),
+      { kind: 'rule', char: '=' },
+      { kind: 'text', text: t('title'), style: { align: 'center', bold: true, size: 'tall' } },
+      { kind: 'text', text: formatMoney(input.amountCents, opts.locale), style: { align: 'center', bold: true, size: 'large' } },
+      { kind: 'feed', lines: 1 },
+      { kind: 'text', text: t('code'), style: { align: 'center' } },
+      { kind: 'text', text: formatCode(input.code), style: { align: 'center', bold: true, size: 'tall' } },
+      { kind: 'feed', lines: 1 },
+      { kind: 'text', text: t('validUntil', { date: `${d}.${m}.${y}` }), style: { align: 'center' } },
+      ...(input.invoiceNumber ? [{ kind: 'text', text: t('invoice', { number: input.invoiceNumber }), style: { align: 'center' } } as Block] : []),
+      { kind: 'text', text: t('issuedAt', at), style: { align: 'center' } },
+      { kind: 'rule' },
+      { kind: 'text', text: t('note'), style: { align: 'center' } },
+    ],
+  };
+}
+
+/** Lesbare Vierergruppen; die Prüfung erkennt den Code auch ohne Bindestriche */
+const formatCode = (c: string) => c.replace(/(.{4})(?=.)/g, '$1-');

@@ -48,6 +48,8 @@ export interface ProductFields {
   modifierGroupIds: string[];
   variants: VariantInput[];
   menu: MenuInput | null;
+  /** Gutscheinartikel (Modul 3.6b) */
+  voucher: boolean;
 }
 
 const include = {
@@ -90,6 +92,7 @@ function toDto(p: ProductRow) {
             })),
           }
         : null,
+    voucher: p.voucher,
     missingTranslations: [
       ...missingTranslations('name', p.name),
       // Beschreibung ist optional; ist sie in einer Sprache gepflegt, fehlen die übrigen (I18N-005)
@@ -182,6 +185,8 @@ export class ProductsService {
       (await tx.product.count({ where: { sku: { in: skus }, ...(productId ? { id: { not: productId } } : {}) } })) +
       (await tx.productVariant.count({ where: { sku: { in: skus }, ...(productId ? { NOT: { productId, id: { in: ownVariantIds } } } : {}) } }));
     if (clash > 0) throw new ApiError(409, 'CATALOG_SKU_TAKEN');
+    // Gutscheinartikel (Modul 3.6b): Wert = Preis, daher kein Menü, keine Varianten, keine Modifier
+    if (f.voucher && (type === 'MENU' || f.variants.length > 0 || f.modifierGroupIds.length > 0)) throw new ApiError(400, 'CATALOG_VOUCHER_INVALID');
     // Menü (CAT-006): nur bei Typ MENU, keine verschachtelten Menüs, Mindestauswahl erfüllbar
     if ((type === 'MENU') !== (f.menu !== null)) throw new ApiError(400, 'CATALOG_MENU_INVALID');
     if (f.menu) {
@@ -191,9 +196,9 @@ export class ProductsService {
         if (productId && ids.includes(productId)) throw new ApiError(400, 'CATALOG_MENU_INVALID');
       }
       const ids = [...new Set(f.menu.slots.flatMap((s) => s.options.map((o) => o.productId)))];
-      const comps = await tx.product.findMany({ where: { id: { in: ids } }, select: { id: true, type: true, archivedAt: true } });
+      const comps = await tx.product.findMany({ where: { id: { in: ids } }, select: { id: true, type: true, archivedAt: true, voucher: true } });
       if (comps.length !== ids.length || comps.some((c) => c.archivedAt)) throw new ApiError(400, 'CATALOG_REFERENCE_INVALID');
-      if (comps.some((c) => c.type === 'MENU')) throw new ApiError(400, 'CATALOG_MENU_INVALID');
+      if (comps.some((c) => c.type === 'MENU' || c.voucher)) throw new ApiError(400, 'CATALOG_MENU_INVALID');
     }
   }
 
@@ -217,6 +222,7 @@ export class ProductsService {
         : {}),
       ...(f.active !== undefined ? { active: f.active } : {}),
       ...(f.sortOrder !== undefined ? { sortOrder: f.sortOrder } : {}),
+      ...(f.voucher !== undefined ? { voucher: f.voucher } : {}),
       ...(f.menu !== undefined ? { menuPriceRule: f.menu ? f.menu.priceRule : Prisma.DbNull, menuTaxSplit: f.menu ? f.menu.taxSplit : null } : {}),
     };
   }

@@ -6,7 +6,7 @@ import {
   masterDataPullResponseSchema,
   pairDeviceResponseSchema,
   syncPushResponseSchema,
-  syncVoucherRedemptionSchema,
+  syncVoucherRedemptionSchema, syncVoucherSaleSchema,
   type MasterDataSnapshot,
 } from '@boho/validation';
 import type { z } from 'zod';
@@ -53,10 +53,12 @@ export interface CardCloudApi {
 }
 
 export type VoucherRedemption = z.infer<typeof syncVoucherRedemptionSchema>;
+export type VoucherIssued = z.infer<typeof syncVoucherSaleSchema>;
 /** Gutscheine über die Cloud (Modul 3.6b, DEC-064: nur online) */
 export interface VoucherCloudApi {
   voucherRedeem(body: { paymentId: string; billId: string; employeeId: string; code: string; amountCents: number }): Promise<VoucherRedemption>;
   voucherRedemption(paymentId: string): Promise<VoucherRedemption>;
+  voucherIssue(body: { saleKey: string; invoiceId: string; lineId: string; employeeId: string; kind: 'FIXED' | 'OPEN'; amountCents: number }): Promise<VoucherIssued>;
   voucherReverse(paymentId: string): Promise<VoucherRedemption>;
 }
 
@@ -127,6 +129,9 @@ export class CloudClient implements CloudApi, CardCloudApi, VoucherCloudApi {
 
   async voucherRedeem(body: { paymentId: string; billId: string; employeeId: string; code: string; amountCents: number }) {
     return syncVoucherRedemptionSchema.parse(await this.request('POST', '/sync/vouchers/redemptions', body));
+  }
+  async voucherIssue(body: { saleKey: string; invoiceId: string; lineId: string; employeeId: string; kind: 'FIXED' | 'OPEN'; amountCents: number }) {
+    return syncVoucherSaleSchema.parse(await this.request('POST', '/sync/vouchers/sales', body));
   }
   async voucherRedemption(paymentId: string) {
     return syncVoucherRedemptionSchema.parse(await this.request('GET', `/sync/vouchers/redemptions/${encodeURIComponent(paymentId)}`));

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CommandResult, EmployeeSession } from './bridge.js';
 import { VoucherCoordinator } from './voucher.js';
-import { CloudError, type VoucherCloudApi, type VoucherRedemption } from '../sync/cloud-client.js';
-import { ANNA, CHEF, DEV_A, KARL, PINS, T1, U, assertionFor, beerLine, burgerLine, envelope, harness, type Harness } from '../test/fixtures.js';
+import { CloudError, type VoucherCloudApi, type VoucherIssued, type VoucherRedemption } from '../sync/cloud-client.js';
+import { ANNA, CHEF, DEV_A, KARL, PINS, PL_STD, ST_BAR, T1, TAX_DRINK, U, assertionFor, beerLine, burgerLine, envelope, harness, type Harness } from '../test/fixtures.js';
 
 async function login(h: Harness, employeeId = ANNA, deviceId = DEV_A): Promise<EmployeeSession> {
   const { token } = await h.bridge.deviceToken(deviceId, await assertionFor(h, deviceId));
@@ -52,6 +52,17 @@ class FakeVoucherCloud implements VoucherCloudApi {
       this.balance += e.amountCents;
     }
     return this.dto(paymentId);
+  }
+  readonly issued = new Map<string, VoucherIssued>();
+  failIssue = false;
+  async voucherIssue(b: { saleKey: string; kind: 'FIXED' | 'OPEN'; amountCents: number }): Promise<VoucherIssued> {
+    this.calls.push(`issue:${b.saleKey}`);
+    if (this.failIssue) throw new TypeError('fetch failed');
+    if (!this.issued.has(b.saleKey)) {
+      const code = `GIFT${String(this.issued.size + 1).padStart(4, '0')}ABCDEFGH`;
+      this.issued.set(b.saleKey, { saleKey: b.saleKey, voucherId: U(9200 + this.issued.size), code, codeLast4: code.slice(-4), amountCents: b.amountCents, validUntil: '2029-12-21' });
+    }
+    return this.issued.get(b.saleKey)!;
   }
   private dto(paymentId: string): VoucherRedemption {
     const e = this.booked.get(paymentId)!;
@@ -111,7 +122,7 @@ describe('[TST-061] [VOU-005] [VOU-006] [TST-026] Gutschein an der Bridge', () =
     await expect(t.redeem(U(8910), 999)).rejects.toMatchObject({ code: 'PAYMENT_EXISTS' });
   });
 
-  it('[DEC-064] ohne Internet keine Einlösung; unbekannter Code und Betrag über dem offenen Rest abgewiesen', async () => {
+  it('[VOU-007] [VOU-014] ohne Internet keine Einlösung; unbekannter Code und Betrag über dem offenen Rest abgewiesen', async () => {
     const t = await setup();
     await expect(t.redeem(U(8920), 3_000)).rejects.toMatchObject({ code: 'VALIDATION' });
     await expect(t.redeem(U(8920), 100, 'FALSCH0000000000')).rejects.toMatchObject({ status: 404, code: 'VOUCHER_NOT_FOUND' });
@@ -167,5 +178,99 @@ describe('[TST-061] [VOU-005] [VOU-006] [TST-026] Gutschein an der Bridge', () =
     expect(t.cloud.calls).toEqual([]);
     const r = await t.h.bridge.submitCommand(t.s, envelope({ type: 'payment.voucher', billId: t.billId, paymentId: U(8950), amountCents: 100 }));
     expect(r).toMatchObject({ status: 'rejected', error: { code: 'COMMAND_NOT_ALLOWED' } });
+  });
+});
+
+const P_GIFT = U(9300);
+const P_GIFT_OPEN = U(9301);
+const giftLine = (lineId: string, o: { open?: boolean; price?: number; quantity?: number; voucher?: boolean } = {}) => ({
+  lineId,
+  product: { productId: o.open ? P_GIFT_OPEN : P_GIFT, variantId: null, sku: null, name: 'Bon cadeau', kitchenName: 'BON', taxClassId: TAX_DRINK, stationId: ST_BAR, allergenKeys: [], unitPriceCents: o.price ?? 5_000, priceListId: o.open ? null : PL_STD, openItem: !!o.open, manualPrice: false, voucher: o.voucher ?? true },
+  quantity: o.quantity ?? 1, modifiers: [], note: null, kitchenNote: null, seat: null, courseId: null, hold: false, components: null,
+});
+
+/** Warteschlange leeren: der Druckdienst arbeitet je Drucker einen Auftrag nach dem anderen ab */
+async function drain(h: Harness) {
+  for (let i = 0; i < 20; i++) await h.bridge.spooler.tick();
+}
+
+async function saleSetup() {
+  const h = await harness();
+  const md = structuredClone(h.md);
+  const gift = (id: string, kind: 'SIMPLE' | 'OPEN') => ({ id, kind, name: 'Bon cadeau', kitchenName: 'BON', taxClassId: TAX_DRINK, stationId: ST_BAR, allergenKeys: [], active: true, soldOut: false, windows: null, validFrom: null, validTo: null, variantIds: [], modifierGroupIds: [], voucher: true });
+  md.products.push(gift(P_GIFT, 'SIMPLE'), gift(P_GIFT_OPEN, 'OPEN'));
+  md.priceLists[0]!.prices.push({ productId: P_GIFT, variantId: null, priceCents: 5_000 });
+  md.finance!.voucher = { openMinCents: 1_000, openMaxCents: 50_000 };
+  h.bridge.applyMasterData({ ...md, version: md.version + 1 });
+  const cloud = new FakeVoucherCloud();
+  const log: Record<string, unknown>[] = [];
+  const v = new VoucherCoordinator({ bridge: h.bridge, cloud, log: (e) => log.push(e) });
+  const chef = await login(h, CHEF);
+  accepted(await h.bridge.submitCommand(chef, envelope({ type: 'cash.open', cashSessionId: U(8700), openingFloatCents: 10_000 }, { actorId: CHEF })));
+  const s = await login(h);
+  const orderId = U(9310);
+  accepted(await h.bridge.submitCommand(s, envelope({ type: 'order.open', orderId, serviceType: 'COUNTER', tableIds: [], guestCount: null, customerName: null, pickupAt: null })));
+  const add = (line: ReturnType<typeof giftLine>) => h.bridge.submitCommand(s, envelope({ type: 'order.addLine', orderId, line }));
+  const sell = async (total: number) => {
+    accepted(await h.bridge.submitCommand(s, envelope({ type: 'bill.open', orderId, billId: U(9320), split: { kind: 'ALL' } })));
+    accepted(await h.bridge.submitCommand(s, envelope({ type: 'payment.add', billId: U(9320), paymentId: U(9321), method: 'CASH', amountCents: total, givenCents: total, tipCents: 0, reference: null })));
+    return accepted(await h.bridge.submitCommand(s, envelope({ type: 'bill.issue', billId: U(9320), invoiceId: U(9322), customer: null })));
+  };
+  const sales = () => Object.values(h.bridge.state.register?.voucherSales ?? {});
+  return { h, s, cloud, v, log, add, sell, sales };
+}
+
+describe('[TST-061] [VOU-001] [VOU-002] Gutscheinverkauf an der Bridge', () => {
+  it('[VOU-001] Verkauf: Ausgabe in der Cloud, Gutscheinbon mit Code, Journal und Audit ohne Code', async () => {
+    const t = await saleSetup();
+    accepted(await t.add(giftLine(U(9311), { quantity: 2 })));
+    accepted(await t.add(giftLine(U(9312), { open: true, price: 2_500 })));
+    online(t.h);
+    await t.sell(12_500);
+    expect(t.sales().map((x) => [x.kind, x.amountCents, x.status])).toEqual([['FIXED', 5_000, 'PENDING'], ['FIXED', 5_000, 'PENDING'], ['OPEN', 2_500, 'PENDING']]);
+    await t.v.tick();
+    expect(t.sales().every((x) => x.status === 'ISSUED' && x.codeLast4 !== null)).toBe(true);
+    await drain(t.h);
+    const vouchers = t.h.printers.printed.filter((p) => p.text.includes('BON CADEAU'));
+    expect(vouchers).toHaveLength(3);
+    const codes = [...t.cloud.issued.values()].map((x) => x.code);
+    expect(vouchers.map((p) => codes.find((c) => p.text.includes(`${c.slice(0, 4)}-${c.slice(4, 8)}`)))).toEqual(expect.arrayContaining(codes));
+    const journal = JSON.stringify(t.h.bridge.journalRowsAfter(0, 1_000));
+    const audit = JSON.stringify(t.h.bridge.auditRowsAfter(0, 1_000));
+    for (const c of codes) {
+      expect(journal).not.toContain(c);
+      expect(audit).not.toContain(c);
+    }
+    expect(audit).toContain('voucher.sold');
+    // nächster Durchlauf: nichts mehr offen, keine weitere Ausgabe und kein zweiter Bon
+    await t.v.tick();
+    await drain(t.h);
+    expect(t.cloud.calls.filter((c) => c.startsWith('issue:'))).toHaveLength(3);
+    expect(t.h.printers.printed.filter((p) => p.text.includes('BON CADEAU'))).toHaveLength(3);
+  });
+
+  it('[VOU-005] ohne Internet bleibt der Verkauf offen und wird nachgeholt; Fehler der Cloud werden wiederholt', async () => {
+    const t = await saleSetup();
+    accepted(await t.add(giftLine(U(9311))));
+    online(t.h, false);
+    await t.sell(5_000);
+    await t.v.tick();
+    expect(t.cloud.calls).toEqual([]);
+    online(t.h);
+    t.cloud.failIssue = true;
+    await t.v.tick();
+    expect(t.sales()[0]!.status).toBe('PENDING');
+    expect(t.log.some((e) => e.msg === 'voucher_issue_failed')).toBe(true);
+    t.cloud.failIssue = false;
+    await t.v.tick();
+    expect(t.sales()[0]!.status).toBe('ISSUED');
+  });
+
+  it('[VOU-002] Kennzeichen und Wertspanne werden gegen den Katalog geprüft; Gutscheinzahlung für Gutscheinkauf abgelehnt', async () => {
+    const t = await saleSetup();
+    expect(await t.add(giftLine(U(9311), { voucher: false }))).toMatchObject({ status: 'rejected', error: { code: 'SNAPSHOT_MISMATCH' } });
+    expect(await t.add(giftLine(U(9312), { open: true, price: 500 }))).toMatchObject({ status: 'rejected', error: { code: 'PRICE_MISMATCH' } });
+    expect(await t.add(giftLine(U(9313), { open: true, price: 60_000 }))).toMatchObject({ status: 'rejected', error: { code: 'PRICE_MISMATCH' } });
+    accepted(await t.add(giftLine(U(9314), { open: true, price: 1_000 })));
   });
 });

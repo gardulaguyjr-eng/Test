@@ -53,7 +53,7 @@
 - Seed: fiktive Nummernkreise T/F/G, fiktiver Aussteller, Kasse am Bardrucker. Test TST-059; K-57 behoben,
   neue Einschränkungen K-59, K-60.
 
-**Modul 3.6b – Gutschein an der Kasse** (in Arbeit)
+**Modul 3.6b – Gutschein an der Kasse** (abgeschlossen)
 - Einlösung als Zahlungsart: Tablet → Bridge `POST /lan/v1/payments/voucher` → Cloud
   `POST /sync/vouchers/redemptions` (Zahlungs-ID als Idempotenzschlüssel, Sperre nach Fehlversuchen je
   Mitarbeiter) → Systembefehl `payment.voucher` mit den Fakten der Cloud im Stempel. Der Code steht nie im
@@ -63,6 +63,21 @@
 - Storno vor Ausstellung: Rückbuchung in der Cloud (`…/reverse`, idempotent), bis bestätigt
   (`payment.voucher.reversed`); übersteht Ausfall und Neustart. Gebucht, aber von der Kasse abgelehnt:
   automatischer Ausgleich, ebenfalls neustartfest.
+- Verkauf: Artikel mit Kennzeichen „Gutschein“ (Migration `20261227000000_voucher_sales`, nur hinzufügend;
+  nur einfacher oder offener Artikel, ohne Varianten und Optionen, sonst `CATALOG_VOUCHER_INVALID`).
+  Fester Wert = einfacher Artikel, frei wählbarer Wert = offener Artikel in der Spanne `voucher.openRange`
+  (prüft die Bridge; kein Preisrecht nötig, aber `voucher.sell`). Beim Ausstellen des Belegs entsteht je
+  Einheit ein offener Verkauf; die Bridge gibt ihn in der Cloud aus (`POST /sync/vouchers/sales`,
+  idempotent über Beleg:Position:Einheit, Gültigkeit nach `voucher.validityMonths`), druckt den
+  Gutscheinbon und schreibt `voucher.issued` ins Journal. Ohne Internet bleibt der Verkauf offen und wird
+  nachgeholt. Gutschrift eines Gutscheinverkaufs und Bezahlen eines Gutscheinkaufs mit Gutschein werden
+  abgelehnt; geteilte Belege mit Gutscheinen ebenfalls.
+- Druck: Layout `buildVoucherReceipt` (Wert, Code in Vierergruppen, Gültigkeit, Belegnummer, Hinweis
+  „keine Barauszahlung“; FR/DE/EN). Der Code steht nur im Druckauftrag der Bridge; Nachdruck nach unklarem
+  Ausgang als Duplikat.
+- Testdaten: fiktive Steuerklasse „Gutschein“ mit 0 % und Artikel „Bon cadeau 50 €“.
+- Behoben: CI-Schritt Rückverfolgbarkeit schlug fehl, weil Testnamen Entscheidungs-IDs (DEC-064/065) statt
+  Anforderungs-IDs trugen; Migration fehlte die Transaktionsklammer (vom Migrationstest erkannt).
 
 **Modul 3.6a – Gutschein-Ledger in der Cloud** (abgeschlossen)
 - Domäne `voucher/`: Codes mit 16 Zeichen aus 31 eindeutigen Zeichen (ohne 0/1/I/L/O) und Prüfzeichen

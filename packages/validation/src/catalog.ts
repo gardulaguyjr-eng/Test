@@ -223,6 +223,8 @@ const productFields = {
   modifierGroupIds: z.array(uuidSchema).max(20),
   variants: z.array(variantInputSchema).max(30),
   menu: menuDefinitionSchema.nullable(),
+  /** Verkauf gibt einen Gutschein aus (Modul 3.6b); nur einfache und offene Artikel */
+  voucher: z.boolean(),
 };
 export const createProductRequestSchema = z.strictObject({
   type: productTypeSchema.default('SIMPLE'),
@@ -241,6 +243,7 @@ export const createProductRequestSchema = z.strictObject({
   modifierGroupIds: productFields.modifierGroupIds.default([]),
   variants: productFields.variants.default([]),
   menu: productFields.menu.default(null),
+  voucher: productFields.voucher.default(false),
 });
 export const updateProductRequestSchema = z.strictObject({
   version: versionSchema,
@@ -288,6 +291,7 @@ export const productDtoSchema = z.object({
   menu: z
     .object({ priceRule: menuPriceRuleSchema, taxSplit: menuTaxSplitSchema, slots: z.array(menuSlotDtoSchema) })
     .nullable(),
+  voucher: z.boolean(),
   /** fehlende Übersetzungen (I18N-005) */
   missingTranslations: z.array(z.string()),
   archived: z.boolean(),

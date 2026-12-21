@@ -6,13 +6,13 @@ import { sha256Hex } from '../billing/sha256.js';
 import type { Command, CommandEnvelope, NewLine } from '../order/commands.js';
 import { applyCommand, createLocationState, type ApplyContext, type Authorizer } from '../order/machine.js';
 import type { DomainEvent, LocationState } from '../order/types.js';
-import { cardWork, formatInvoiceNumber, invoiceHash, orderBillingState, pendingCardRefundCents, SYSTEM_COMMAND_TYPES, voucherWork } from './machine.js';
+import { cardWork, formatInvoiceNumber, invoiceHash, orderBillingState, pendingCardRefundCents, SYSTEM_COMMAND_TYPES, voucherSaleWork, voucherWork } from './machine.js';
 import type { FinanceStamp } from './types.js';
 
 // ------------------------------------------------------------------ Hilfen (fiktive Daten)
 type Grants = Record<string, { maxDiscountBp?: number; maxAmountCents?: number; ownOnly?: boolean; withinMinutes?: number }>;
 const auth = (g: Grants): Authorizer => ({ has: (k) => k in g, constraintsFor: (k) => (k in g ? g[k]! : null) });
-const SERVICE = auth({ 'order.create': {}, 'order.edit': {}, 'order.cancel': { ownOnly: true, withinMinutes: 5 }, 'payment.create': {}, 'invoice.issue': {}, 'invoice.reprint': {}, 'cash.session.open': { ownOnly: true }, 'cash.movement.create': { ownOnly: true } });
+const SERVICE = auth({ 'voucher.sell': {}, 'order.create': {}, 'order.edit': {}, 'order.cancel': { ownOnly: true, withinMinutes: 5 }, 'payment.create': {}, 'invoice.issue': {}, 'invoice.reprint': {}, 'cash.session.open': { ownOnly: true }, 'cash.movement.create': { ownOnly: true } });
 const MANAGER = auth({
   'order.create': {}, 'order.edit': {}, 'order.cancel': {}, 'payment.create': {}, 'invoice.issue': {}, 'invoice.reprint': {}, 'invoice.correct': {},
   'payment.refund': { maxAmountCents: 50_000 }, 'cash.session.open': {}, 'cash.movement.create': {}, 'cash.session.close': {}, 'cash.drawer.open': {},
@@ -587,7 +587,7 @@ describe('[TST-061] [VOU-005] [VOU-006] [VOU-017] Gutschein als Zahlungsart', ()
     ]);
   });
 
-  it('[DEC-065] Gutschein deckt höchstens den offenen Betrag; Recht, Fakt, Schulung und Doppel werden geprüft', () => {
+  it('[VOU-007] [VOU-018] Gutschein deckt höchstens den offenen Betrag; Recht, Fakt, Schulung und Doppel werden geprüft', () => {
     const s = openAll();
     expect(no(s, { type: 'payment.voucher', billId: 'b1', paymentId: 'vp-1', amountCents: 5_000 }, { actor: CASHIER }, fact(5_000))).toMatchObject({ code: 'VALIDATION' });
     expect(no(s, { type: 'payment.voucher', billId: 'b1', paymentId: 'vp-1', amountCents: 1_000 }, { actor: SERVICE }, fact(1_000))).toMatchObject({ code: 'FORBIDDEN' });
@@ -610,5 +610,70 @@ describe('[TST-061] [VOU-005] [VOU-006] [VOU-017] Gutschein als Zahlungsart', ()
     expect(no(done.state, { type: 'payment.voucher.reversed', paymentId: 'nope' })).toMatchObject({ code: 'PAYMENT_NOT_FOUND' });
     expect(SYSTEM_COMMAND_TYPES.has('payment.voucher')).toBe(true);
     expect(SYSTEM_COMMAND_TYPES.has('payment.voucher.reversed')).toBe(true);
+  });
+});
+
+describe('[TST-061] [VOU-002] [VOU-003] [VOU-019] Gutscheinverkauf an der Kasse', () => {
+  const RATES = { stamp: { rates: { 'tax-food': 300, 'tax-bev': 1700, 'tax-voucher': 0 } } };
+  const gift = (lineId: string, o: Partial<NewLine> = {}, p: Partial<NewLine['product']> = {}) =>
+    line(lineId, { product: product({ productId: 'p-gift', sku: 'GUTSCHEIN-50', name: 'Bon cadeau 50 €', kitchenName: 'BON', taxClassId: 'tax-voucher', stationId: null, unitPriceCents: 5_000, voucher: true, ...p }), ...o });
+  function sale(lines: NewLine[], split: { kind: 'ALL' } | { kind: 'AMOUNT'; amountCents: number } = { kind: 'ALL' }, training = false) {
+    let s = createLocationState('loc-1', ['t1']);
+    s = ok(s, { type: 'cash.open', cashSessionId: 'cs-1', openingFloatCents: 10_000 }).state;
+    s = ok(s, { type: 'order.open', orderId: 'o9', serviceType: 'COUNTER', tableIds: [], guestCount: null, customerName: null, pickupAt: null }).state;
+    for (const l of lines) s = ok(s, { type: 'order.addLine', orderId: 'o9', line: l }).state;
+    s = ok(s, { type: 'bill.open', orderId: 'o9', billId: 'b9', split }).state;
+    s = ok(s, { type: 'payment.add', billId: 'b9', paymentId: 'pay-9', method: 'CASH', amountCents: 0, givenCents: 20_000, tipCents: 0, reference: null }, undefined, { stamp: { ...RATES.stamp, training } }).state;
+    return { s, issue: () => applyCommand(s, env({ type: 'bill.issue', billId: 'b9', invoiceId: 'inv-9', customer: null }, { stamp: { ...RATES.stamp, training } }), { actor: SERVICE }) };
+  }
+
+  it('[VOU-002] je Einheit ein Auftrag mit dem bezahlten Wert; Gutschein zu 0 % (Mehrzweck), Steuer erst bei Einlösung', () => {
+    const r = sale([gift('g1', { quantity: 2 }), beer('l1')]).issue();
+    if (!r.ok) throw new Error(JSON.stringify(r.error));
+    const inv = invoices(r.events)[0]!.invoice;
+    expect(inv.taxSummary.find((t) => t.rateBp === 0)).toMatchObject({ grossCents: 10_000, taxCents: 0 });
+    expect(r.events.filter((e) => e.type === 'voucher.sale')).toEqual([{ type: 'voucher.sale', saleKey: 'inv-9:g1:1' }, { type: 'voucher.sale', saleKey: 'inv-9:g1:2' }]);
+    expect(voucherSaleWork(r.state)).toEqual([
+      expect.objectContaining({ saleKey: 'inv-9:g1:1', amountCents: 5_000, kind: 'FIXED', status: 'PENDING' }),
+      expect.objectContaining({ saleKey: 'inv-9:g1:2', amountCents: 5_000 }),
+    ]);
+    const done = ok(r.state, { type: 'voucher.issued', saleKey: 'inv-9:g1:1' }, undefined, { stamp: { voucherIssue: { voucherId: 'v-9', codeLast4: 'AB12', validUntil: '2029-12-21' } } });
+    expect(done.state.register!.voucherSales!['inv-9:g1:1']).toMatchObject({ status: 'ISSUED', voucherId: 'v-9', codeLast4: 'AB12' });
+    expect(done.events).toContainEqual(expect.objectContaining({ type: 'audit', audit: expect.objectContaining({ action: 'voucher.sold', resourceType: 'voucher' }) }));
+    expect(voucherSaleWork(done.state)).toHaveLength(1);
+    expect(no(done.state, { type: 'voucher.issued', saleKey: 'inv-9:g1:1' }, undefined, { stamp: { voucherIssue: { voucherId: 'v-9', codeLast4: 'AB12', validUntil: '2029-12-21' } } })).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED' });
+    expect(no(done.state, { type: 'voucher.issued', saleKey: 'inv-9:g1:2' })).toMatchObject({ code: 'STAMP_MISSING' });
+    expect(SYSTEM_COMMAND_TYPES.has('voucher.issued')).toBe(true);
+  });
+
+  it('[VOU-003] frei wählbarer Wert über offenen Artikel ohne Preisrecht; Verkauf nur mit voucher.sell', () => {
+    const r = sale([gift('g1', {}, { openItem: true, unitPriceCents: 3_333 })]).issue();
+    if (!r.ok) throw new Error(JSON.stringify(r.error));
+    expect(voucherSaleWork(r.state)).toEqual([expect.objectContaining({ kind: 'OPEN', amountCents: 3_333 })]);
+    expect(r.events.some((e) => e.type === 'audit' && e.audit.action === 'order.price.override')).toBe(false);
+    let s = createLocationState('loc-1', ['t1']);
+    s = ok(s, { type: 'order.open', orderId: 'o9', serviceType: 'COUNTER', tableIds: [], guestCount: null, customerName: null, pickupAt: null }).state;
+    expect(no(s, { type: 'order.addLine', orderId: 'o9', line: gift('g1') }, { actor: KITCHEN })).toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('[INV-017] Schulungsmodus: kein Gutschein; Teilung nach Betrag mit Gutschein abgelehnt; kein Gutschein mit Gutschein', () => {
+    const t = sale([gift('g1')], { kind: 'ALL' }, true).issue();
+    expect(t.ok && voucherSaleWork(t.state)).toEqual([]);
+    let s = createLocationState('loc-1', ['t1']);
+    s = ok(s, { type: 'order.open', orderId: 'o9', serviceType: 'COUNTER', tableIds: [], guestCount: null, customerName: null, pickupAt: null }).state;
+    s = ok(s, { type: 'order.addLine', orderId: 'o9', line: gift('g1') }).state;
+    const part = ok(s, { type: 'bill.open', orderId: 'o9', billId: 'b9', split: { kind: 'AMOUNT', amountCents: 2_000 } }).state;
+    const paid = ok(part, { type: 'payment.add', billId: 'b9', paymentId: 'p', method: 'EXTERNAL', amountCents: 2_000, givenCents: null, tipCents: 0, reference: null }).state;
+    expect(no(paid, { type: 'bill.issue', billId: 'b9', invoiceId: 'inv-9', customer: null }, undefined, RATES)).toMatchObject({ code: 'VALIDATION', details: { reason: 'voucher_sale' } });
+    const all = ok(s, { type: 'bill.open', orderId: 'o9', billId: 'b8', split: { kind: 'ALL' } }).state;
+    const CASHIER = auth({ 'payment.create': {}, 'voucher.redeem': {} });
+    expect(no(all, { type: 'payment.voucher', billId: 'b8', paymentId: 'vp', amountCents: 1_000 }, { actor: CASHIER }, { stamp: { voucher: { voucherId: 'v', codeLast4: 'AAAA', amountCents: 1_000, balanceAfterCents: 0 } } })).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED' });
+  });
+
+  it('[VOU-007] Gutschrift auf einen Gutscheinverkauf wird abgewiesen (erst Gutschein stornieren)', () => {
+    const r = sale([gift('g1')]).issue();
+    if (!r.ok) throw new Error(JSON.stringify(r.error));
+    const inv = invoices(r.events)[0]!.invoice;
+    expect(no(r.state, { type: 'invoice.credit', originalInvoiceId: 'inv-9', invoiceId: 'cn-9', selection: { kind: 'FULL' }, reason: 'Kunde will nicht', refund: null }, { actor: MANAGER }, { stamp: { original: inv, previousCredits: [] } })).toMatchObject({ code: 'PAYMENT_NOT_ALLOWED' });
   });
 });

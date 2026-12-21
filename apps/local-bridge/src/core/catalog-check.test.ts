@@ -9,8 +9,8 @@ async function setup() {
   const P_MENU = U(64);
   const P_LUNCH = U(65);
   md.products.push(
-    { id: P_MENU, kind: 'MENU', name: 'Menu Démo', kitchenName: 'MENU', taxClassId: TAX_FOOD, stationId: null, allergenKeys: [], active: true, soldOut: false, windows: null, validFrom: null, validTo: null, variantIds: [], modifierGroupIds: [] },
-    { id: P_LUNCH, kind: 'SIMPLE', name: 'Plat midi', kitchenName: 'MIDI', taxClassId: TAX_FOOD, stationId: ST_KITCHEN, allergenKeys: [], active: true, soldOut: false, windows: [{ days: [1, 2, 3, 4, 5], from: '11:30', to: '14:00' }], validFrom: null, validTo: null, variantIds: [U(66)], modifierGroupIds: [] },
+    { id: P_MENU, kind: 'MENU', name: 'Menu Démo', kitchenName: 'MENU', taxClassId: TAX_FOOD, stationId: null, allergenKeys: [], active: true, soldOut: false, windows: null, validFrom: null, validTo: null, variantIds: [], modifierGroupIds: [], voucher: false },
+    { id: P_LUNCH, kind: 'SIMPLE', name: 'Plat midi', kitchenName: 'MIDI', taxClassId: TAX_FOOD, stationId: ST_KITCHEN, allergenKeys: [], active: true, soldOut: false, windows: [{ days: [1, 2, 3, 4, 5], from: '11:30', to: '14:00' }], validFrom: null, validTo: null, variantIds: [U(66)], modifierGroupIds: [], voucher: false },
   );
   md.priceLists[0]!.prices.push({ productId: P_MENU, variantId: null, priceCents: 3200 }, { productId: P_LUNCH, variantId: null, priceCents: 1400 });
   const catalog = new Catalog(md);

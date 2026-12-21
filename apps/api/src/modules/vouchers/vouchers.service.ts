@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Tx } from '@boho/database';
 import {
   businessDate,
+  generateVoucherCode,
   isValidImportedCode,
   isValidVoucherCode,
   normalizeVoucherCode,
@@ -15,6 +16,7 @@ import {
   planRefund,
   voucherLast4,
   voucherLiability,
+  voucherValidUntil,
   voucherView,
   VoucherError,
   type PlanResult,
@@ -241,6 +243,47 @@ export class VouchersService {
       throw new ApiError(404, 'VOUCHER_NOT_FOUND');
     }
     return result;
+  }
+
+  /**
+   * Ausgabe eines an der Kasse verkauften Gutscheins (VOU-001, VOU-002, VOU-005; DEC-064: nur online).
+   * Idempotent über den Verkaufsschlüssel: eine Wiederholung nach verlorener Antwort liefert denselben
+   * Gutschein und denselben Code zurück (für den Druck), legt aber keinen zweiten an.
+   */
+  async issueForBridge(bridge: { tenantId: string; locationId: string; deviceId: string; correlationId: string }, b: { saleKey: string; invoiceId: string; lineId: string; employeeId: string; kind: 'FIXED' | 'OPEN'; amountCents: number }) {
+    const { tenantId } = bridge;
+    if (b.saleKey.slice(0, 73) !== `${b.invoiceId}:${b.lineId}`) throw new ApiError(400, 'VALIDATION_FAILED', { field: 'saleKey' });
+    return this.db.tenant(tenantId, async (tx) => {
+      const prior = await tx.voucher.findUnique({ where: { tenantId_saleKey: { tenantId, saleKey: b.saleKey } }, include: { entries: true } });
+      if (prior) {
+        const issue = prior.entries.find((e) => e.type === 'ISSUE');
+        if (!issue || issue.amountCents !== b.amountCents || prior.kind !== b.kind || prior.saleInvoiceId !== b.invoiceId) throw new ApiError(409, 'VOUCHER_IDEMPOTENCY_MISMATCH', { saleKey: b.saleKey });
+        return { saleKey: b.saleKey, voucherId: prior.id, code: this.security.cipher.decrypt(prior.codeEnc, `voucher:${tenantId}`), codeLast4: prior.codeLast4, amountCents: issue.amountCents, validUntil: isoDate(issue.validUntil)! };
+      }
+      const today = await this.today(tx);
+      const months = await this.setting<number>(tx, 'voucher.validityMonths', 36);
+      const purpose = await this.setting<string>(tx, 'voucher.purpose', 'MULTI');
+      const validUntil = voucherValidUntil(today, months);
+      const at = new Date();
+      const plan = planIssue([], { type: 'ISSUE', amountCents: b.amountCents, validUntil, at: at.toISOString(), idempotencyKey: b.saleKey });
+      // Kollision des HMAC praktisch ausgeschlossen (31^15); trotzdem kein stilles Überschreiben
+      let code = '';
+      for (let i = 0; i < 5 && !code; i++) {
+        const candidate = generateVoucherCode();
+        const taken = await tx.voucher.findUnique({ where: { tenantId_codeHash: { tenantId, codeHash: this.codeHash(tenantId, candidate) } }, select: { id: true } });
+        if (!taken) code = candidate;
+      }
+      if (!code) throw new ApiError(503, 'VOUCHER_CODE_UNAVAILABLE');
+      const v = await tx.voucher.create({
+        data: { tenantId, locationId: bridge.locationId, codeHash: this.codeHash(tenantId, code), codeEnc: this.encryptCode(tenantId, code), codeLast4: voucherLast4(code), kind: b.kind, purpose, source: 'POS', saleInvoiceId: b.invoiceId, saleLineId: b.lineId, saleKey: b.saleKey },
+      });
+      await tx.voucherEntry.create({ data: { tenantId, voucherId: v.id, type: 'ISSUE', amountCents: plan.entry.amountCents, validUntil: dbDate(validUntil), idempotencyKey: b.saleKey, locationId: bridge.locationId, invoiceId: b.invoiceId, at } });
+      await this.audit.write(tx, {
+        tenantId, locationId: bridge.locationId, deviceId: bridge.deviceId, actorUserId: null, actorEmployeeId: b.employeeId, action: 'voucher.issue', resourceType: 'voucher', resourceId: v.id,
+        after: { amountCents: b.amountCents, kind: b.kind, validUntil, invoiceId: b.invoiceId, last4: v.codeLast4 }, correlationId: bridge.correlationId,
+      });
+      return { saleKey: b.saleKey, voucherId: v.id, code, codeLast4: v.codeLast4, amountCents: b.amountCents, validUntil };
+    });
   }
 
   async redemptionForBridge(bridge: { tenantId: string }, paymentId: string) {

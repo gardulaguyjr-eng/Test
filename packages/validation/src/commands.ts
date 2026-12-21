@@ -49,6 +49,8 @@ export const productSnapshotSchema = z.strictObject({
   manualPrice: z.boolean(),
   /** nur bei Menüs: Verfahren der Steueraufteilung (TAX-005); fehlt es, gilt der Standard (DEC-063) */
   menuTaxSplit: z.enum(['PROPORTIONAL_REFERENCE_PRICE', 'MENU_TAX_CLASS']).optional(),
+  /** Gutscheinartikel (Modul 3.6b) */
+  voucher: z.boolean().optional(),
 });
 
 export const componentSnapshotSchema = z.strictObject({
@@ -190,6 +192,7 @@ export const financeStampSchema = z.strictObject({
   original: invoiceSnapshotSchema.optional(),
   previousCredits: z.array(invoiceSnapshotSchema).max(50).optional(),
   card: z.strictObject({ terminalId: providerRef }).optional(),
+  voucherIssue: z.strictObject({ voucherId: uuidSchema, codeLast4: z.string().length(4), validUntil: dateOnly }).optional(),
   cardStatus: z
     .strictObject({
       status: z.enum(['CREATED', 'PENDING', 'UNKNOWN', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'PARTIALLY_REFUNDED', 'REFUNDED']),
@@ -258,6 +261,7 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('payment.card.status'), paymentId: uuidSchema }),
   z.strictObject({ type: z.literal('payment.voucher'), billId: uuidSchema, paymentId: uuidSchema, amountCents: nonNegCents }),
   z.strictObject({ type: z.literal('payment.voucher.reversed'), paymentId: uuidSchema }),
+  z.strictObject({ type: z.literal('voucher.issued'), saleKey: z.string().min(10).max(120) }),
   z.strictObject({ type: z.literal('order.close'), ...order }),
   z.strictObject({
     type: z.literal('invoice.credit'),

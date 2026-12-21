@@ -28,6 +28,8 @@ export interface ProductSnapshot {
   manualPrice: boolean;
   /** nur bei Menüs (TAX-005); fehlt es, gilt `PROPORTIONAL_REFERENCE_PRICE` (DEC-063) */
   menuTaxSplit?: MenuTaxSplitMethod;
+  /** Verkauf gibt je Einheit einen Gutschein aus (Modul 3.6b) */
+  voucher?: boolean;
 }
 export interface ModifierSnapshot {
   optionId: string;
@@ -171,7 +173,7 @@ export interface KitchenTicketDraft {
 /** Hinweis für den Audit-Log; geschrieben von der Bridge in derselben Transaktion (AUD-004) */
 export interface AuditHint {
   action: string;
-  resourceType: 'order' | 'order_line' | 'table' | 'bill' | 'invoice' | 'payment' | 'cash_session' | 'cash_movement';
+  resourceType: 'order' | 'order_line' | 'table' | 'bill' | 'invoice' | 'payment' | 'cash_session' | 'cash_movement' | 'voucher';
   resourceId: string;
   before: unknown;
   after: unknown;
