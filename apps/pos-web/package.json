@@ -1,0 +1,35 @@
+{
+  "name": "@boho/pos-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kassenoberfläche als installierbare Web-App, ausgeliefert von der Local Bridge (Modul 2.10, DEC-052)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src e2e",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@boho/domain": "workspace:*",
+    "@boho/permissions": "workspace:*",
+    "@boho/translations": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@boho/auth": "workspace:*",
+    "@boho/local-bridge": "workspace:*",
+    "@boho/validation": "workspace:*",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.4"
+  }
+}

@@ -3,9 +3,12 @@ import type { Request } from 'express';
 import type { z } from 'zod';
 import { type BridgeCore } from '../core/bridge.js';
 import { BridgeError } from '../core/errors.js';
-import { commandBody, deviceTokenBody, idParams, pinBody, soldOutBody, testPageBody } from './schemas.js';
+import { commandBody, deviceTokenBody, idParams, pairBody, pinBody, soldOutBody, testPageBody } from './schemas.js';
 
 export const BRIDGE = Symbol('BRIDGE');
+export const PAIRING = Symbol('PAIRING');
+/** Koppelt ein Gerät über die Cloud; liefert die neue Geräte-ID (Modul 2.10) */
+export type PairingHandler = (body: z.output<typeof pairBody>) => Promise<{ deviceId: string; locationId: string }>;
 
 function parse<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
   const r = schema.safeParse(value);
@@ -27,12 +30,19 @@ const sessionHeader = (req: Request) => {
  */
 @Controller('lan/v1')
 export class LanController {
-  constructor(@Inject(BRIDGE) private readonly bridge: BridgeCore) {}
+  private pairAttempts: number[] = [];
+  constructor(
+    @Inject(BRIDGE) private readonly bridge: BridgeCore,
+    @Inject(PAIRING) private readonly pairing: PairingHandler | null,
+  ) {}
 
-  /** öffentlich, ohne Betriebsdaten: nur für die Erreichbarkeitsprüfung im LAN */
+  /**
+   * öffentlich, ohne Betriebsdaten: Erreichbarkeitsprüfung im LAN. Die Uhrzeit der Bridge dient den
+   * Tablets zum Ausgleich ihrer Uhr bei der Gerätebehauptung (OFF-010, OFF-019).
+   */
   @Get('health')
   health() {
-    return { status: 'ok', provisioned: this.bridge.masterData !== null };
+    return { status: 'ok', provisioned: this.bridge.masterData !== null, serverTime: this.bridge.now().toISOString() };
   }
 
   @Post('device/token')
@@ -61,6 +71,30 @@ export class LanController {
   logout(@Req() req: Request) {
     this.bridge.authenticateDevice(bearer(req));
     this.bridge.logout(sessionHeader(req));
+  }
+
+  /** Katalog ohne Geheimnisse für die Kassenoberfläche (Modul 2.10) */
+  @Get('catalog')
+  catalog(@Req() req: Request) {
+    this.bridge.authenticateDevice(bearer(req));
+    return this.bridge.catalogView();
+  }
+
+  /**
+   * Koppeln eines Tablets über die Bridge (AUTH-010): Die Bridge reicht Kopplungscode und öffentlichen
+   * Schlüssel an die Cloud weiter und lädt danach die Stammdaten neu, damit das Gerät sofort bekannt ist.
+   * Ohne Cloud-Verbindung nicht möglich (503); höchstens 10 Versuche pro Minute (SEC-008).
+   */
+  @Post('device/pair')
+  @HttpCode(200)
+  async pair(@Body() body: unknown) {
+    const b = parse(pairBody, body);
+    if (!this.pairing) throw new BridgeError(503, 'CLOUD_UNAVAILABLE');
+    const now = Date.now();
+    this.pairAttempts = this.pairAttempts.filter((t) => now - t < 60_000);
+    if (this.pairAttempts.length >= 10) throw new BridgeError(429, 'RATE_LIMITED');
+    this.pairAttempts.push(now);
+    return this.pairing(b);
   }
 
   @Get('state')

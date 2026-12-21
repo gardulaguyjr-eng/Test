@@ -107,6 +107,7 @@ jobs:
             docs/testing/traceability.md
             docs/compliance/licenses.md
             apps/admin-web/playwright-report
+            apps/pos-web/playwright-report
           if-no-files-found: ignore
 
   secrets:

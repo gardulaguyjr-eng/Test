@@ -3,11 +3,13 @@ import type { Server as HttpServer } from 'node:http';
 import { Catch, Module, type ArgumentsHost, type DynamicModule, type ExceptionFilter, HttpException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { BridgeCore, BridgeMessage } from '../core/bridge.js';
 import { BridgeError } from '../core/errors.js';
-import { BRIDGE, LanController } from './lan.controller.js';
+import { BRIDGE, LanController, PAIRING, type PairingHandler } from './lan.controller.js';
 
 @Catch()
 class ErrorFilter implements ExceptionFilter {
@@ -25,8 +27,15 @@ class ErrorFilter implements ExceptionFilter {
 
 @Module({})
 class LanModule {
-  static register(bridge: BridgeCore): DynamicModule {
-    return { module: LanModule, controllers: [LanController], providers: [{ provide: BRIDGE, useValue: bridge }] };
+  static register(bridge: BridgeCore, pairing: PairingHandler | null): DynamicModule {
+    return {
+      module: LanModule,
+      controllers: [LanController],
+      providers: [
+        { provide: BRIDGE, useValue: bridge },
+        { provide: PAIRING, useValue: pairing },
+      ],
+    };
   }
 }
 
@@ -35,9 +44,24 @@ export interface BridgeApp {
   close(): Promise<void>;
 }
 
-/** Baut die LAN-Anwendung (auch für Tests). HTTPS stellt `main.ts` über `httpsOptions` bereit. */
-export async function createBridgeApp(bridge: BridgeCore, httpsOptions?: { cert: Buffer; key: Buffer }): Promise<BridgeApp> {
-  const app = await NestFactory.create<NestExpressApplication>(LanModule.register(bridge), { logger: false, bodyParser: false, abortOnError: false, httpsOptions });
+export interface BridgeAppOptions {
+  https?: { cert: Buffer; key: Buffer };
+  /** Verzeichnis der gebauten Kassen-App (`apps/pos-web/dist`); ohne Angabe wird keine Oberfläche ausgeliefert */
+  posDir?: string;
+  /** Kopplung über die Cloud; ohne Cloud-Verbindung null (503) */
+  pairing?: PairingHandler | null;
+}
+
+/**
+ * Strenge Content-Security-Policy der Kassen-App (SEC-012): nur eigene Skripte und Stile, keine
+ * Inline-Skripte, Verbindungen nur zur Bridge selbst (HTTP und WebSocket).
+ */
+export const POS_CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+/** Baut die LAN-Anwendung (auch für Tests). HTTPS stellt `main.ts` über `options.https` bereit. */
+export async function createBridgeApp(bridge: BridgeCore, options: BridgeAppOptions = {}): Promise<BridgeApp> {
+  const app = await NestFactory.create<NestExpressApplication>(LanModule.register(bridge, options.pairing ?? null), { logger: false, bodyParser: false, abortOnError: false, httpsOptions: options.https });
   app.disable('x-powered-by');
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -47,6 +71,7 @@ export async function createBridgeApp(bridge: BridgeCore, httpsOptions?: { cert:
     next();
   });
   app.use(express.json({ limit: '256kb' }));
+  if (options.posDir) servePos(app, options.posDir);
   app.useGlobalFilters(new ErrorFilter());
   await app.init();
   const wss = attachWebSocket(app.getHttpServer() as HttpServer, bridge);
@@ -58,6 +83,34 @@ export async function createBridgeApp(bridge: BridgeCore, httpsOptions?: { cert:
       await app.close();
     },
   };
+}
+
+/**
+ * Liefert die Kassen-App aus (Modul 2.10, ARC-010): Dateien mit Inhalts-Hash im Namen (`/assets/`)
+ * dürfen dauerhaft im Cache liegen, `index.html` und der Service Worker nie. Unbekannte Pfade außerhalb
+ * von `/lan/` erhalten `index.html` (Einzelseitenanwendung).
+ */
+function servePos(app: NestExpressApplication, dir: string) {
+  const root = resolve(dir);
+  const index = join(root, 'index.html');
+  if (!existsSync(index)) throw new Error(`Kassen-App nicht gefunden: ${index}`);
+  const setCsp = (res: Response) => res.setHeader('Content-Security-Policy', POS_CSP);
+  app.use(
+    express.static(root, {
+      index: false,
+      dotfiles: 'deny',
+      redirect: false,
+      setHeaders: (res, path) => {
+        setCsp(res);
+        if (path.startsWith(join(root, 'assets'))) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      },
+    }),
+  );
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.method !== 'GET' || req.path.startsWith('/lan/')) return next();
+    setCsp(res);
+    res.sendFile(index);
+  });
 }
 
 /**

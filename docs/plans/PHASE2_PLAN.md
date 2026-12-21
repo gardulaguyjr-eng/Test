@@ -19,7 +19,7 @@ DECISION_LOG.md, OPEN_QUESTIONS.md und der Code-Stand von Commit 27cf6c2.
 
 Jedes Modul wird mit Tests, Migration (falls nötig), Dokumentation und eigenem Commit abgeschlossen.
 
-**Stand:** Modul 2.1 abgeschlossen (Commit d961366), Modul 2.2 abgeschlossen (Commit 3fb04fa), Modul 2.3 abgeschlossen (Commit b1343e5), Modul 2.4–2.5 abgeschlossen (Commit 58b3401), Modul 2.6 abgeschlossen (Commit 6e0b3b3), Modul 2.7 abgeschlossen (Commit 0376ade), Modul 2.8 abgeschlossen (Commit 1c0624f), Modul 2.9 abgeschlossen; nächstes Modul 2.10.
+**Stand:** Modul 2.1 abgeschlossen (Commit d961366), Modul 2.2 abgeschlossen (Commit 3fb04fa), Modul 2.3 abgeschlossen (Commit b1343e5), Modul 2.4–2.5 abgeschlossen (Commit 58b3401), Modul 2.6 abgeschlossen (Commit 6e0b3b3), Modul 2.7 abgeschlossen (Commit 0376ade), Modul 2.8 abgeschlossen (Commit 1c0624f), Modul 2.9 abgeschlossen (Commit ad9571d), Modul 2.10 abgeschlossen; nächstes Modul 2.11.
 
 | # | Modul | Anforderungen | Ergebnis |
 |---|---|---|---|
@@ -67,7 +67,7 @@ Allergen-Katalog (14 EU-Allergene) als Code-Konstante, wie der Permission-Katalo
 
 | Thema | Vorgehen |
 |---|---|
-| DEC-002 POS-Technologie | **Frage an den Betreiber** (blockiert Modul 2.10, nicht 2.1–2.9) |
+| DEC-002 POS-Technologie | entschieden: installierbare Web-App (DEC-052); Umsetzung mit Vite + React (DEC-061) |
 | DEC-005 Datenzugriff der Bridge | technische Entscheidung nach Prototyp in Modul 2.8, Eintrag im DECISION_LOG |
 | Q-LEG-13 Menü-Steueraufteilung | Verfahren konfigurierbar, Standard „anteilig nach Einzelpreisen“ (Vorschlag), Bestätigung durch Fiduciaire in Phase 3 |
 | Q-LEG-03 Steuerklassen | nur Konfiguration; Seed mit fiktiven Testsätzen, deutlich als Testdaten gekennzeichnet |

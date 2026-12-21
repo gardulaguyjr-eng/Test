@@ -24,7 +24,7 @@
     "setup:env": "node scripts/setup-env.mjs",
     "dev:up": "docker compose up -d postgres redis",
     "test:acceptance": "node scripts/acceptance.mjs",
-    "test:e2e": "pnpm --filter @boho/admin-web test:e2e",
+    "test:e2e": "pnpm --filter @boho/admin-web test:e2e && pnpm --filter @boho/pos-web test:e2e",
     "check:commits": "node scripts/check-commit-refs.mjs"
   },
   "devDependencies": {

@@ -39,6 +39,8 @@ export const O_CHEESE = U(74);
 export const PL_STD = U(80);
 export const PL_TERRACE = U(81);
 export const COURSE_MAIN = U(90);
+export const CAT_FOOD = U(91);
+export const CAT_DRINKS = U(92);
 export const ANNA = U(100); // Service
 export const BEN = U(101); // Service
 export const CHEF = U(102); // Manager
@@ -98,6 +100,38 @@ export async function masterData(devices: Record<string, TestDevice>, o: Partial
       { employeeId: KARL, displayName: 'Karl', pinHash: await pin(KARL), grants: grants('KITCHEN') },
     ],
     devices: Object.entries(devices).map(([id, d]) => ({ id, type: 'POS' as const, publicKeyPem: d.publicKeyPem, active: true })),
+    display: {
+      categories: [
+        { id: CAT_FOOD, parentId: null, name: i18n('Plats', 'Speisen', 'Food'), sortOrder: 1, color: null },
+        { id: CAT_DRINKS, parentId: null, name: i18n('Boissons', 'Getränke', 'Drinks'), sortOrder: 2, color: null },
+      ],
+      areas: [
+        { id: AREA_IN, name: i18n('Salle', 'Innen', 'Inside'), sortOrder: 1, planWidth: 1000, planHeight: 700 },
+        { id: AREA_TERRACE, name: i18n('Terrasse', 'Terrasse', 'Terrace'), sortOrder: 2, planWidth: 1000, planHeight: 700 },
+      ],
+      tables: [
+        { id: T1, shape: 'SQUARE', x: 100, y: 100, width: 120, height: 120, rotation: 0 },
+        { id: T2, shape: 'ROUND', x: 300, y: 100, width: 100, height: 100, rotation: 0 },
+        { id: T_TERRACE, shape: 'RECTANGLE', x: 100, y: 100, width: 200, height: 100, rotation: 0 },
+        { id: T_INACTIVE, shape: 'SQUARE', x: 500, y: 100, width: 100, height: 100, rotation: 0 },
+      ],
+      products: [
+        { id: P_BURGER, categoryId: CAT_FOOD, name: i18n('Burger Démo', 'Demo-Burger', 'Demo burger'), sortOrder: 1, defaultCourseId: COURSE_MAIN },
+        { id: P_SOLD_OUT, categoryId: CAT_FOOD, name: i18n('Tarte Démo', 'Demo-Tarte', 'Demo tart'), sortOrder: 2, defaultCourseId: null },
+        { id: P_OPEN, categoryId: CAT_FOOD, name: i18n('Divers', 'Diverses', 'Misc'), sortOrder: 3, defaultCourseId: null },
+        { id: P_BEER, categoryId: CAT_DRINKS, name: i18n('Bière Démo', 'Demo-Bier', 'Demo beer'), sortOrder: 1, defaultCourseId: null },
+      ],
+      variants: [],
+      modifierGroups: [
+        { id: G_COOK, name: i18n('Cuisson', 'Garstufe', 'Doneness') },
+        { id: G_EXTRA, name: i18n('Suppléments', 'Extras', 'Extras') },
+      ],
+      modifierOptions: [
+        { id: O_RARE, groupId: G_COOK, name: i18n('Saignant', 'Blutig', 'Rare'), kitchenName: 'SAIGNANT' },
+        { id: O_WELL, groupId: G_COOK, name: i18n('Bien cuit', 'Durch', 'Well done'), kitchenName: 'BIEN CUIT' },
+        { id: O_CHEESE, groupId: G_EXTRA, name: i18n('Fromage', 'Käse', 'Cheese'), kitchenName: 'FROMAGE' },
+      ],
+    },
     ...o,
   };
 }

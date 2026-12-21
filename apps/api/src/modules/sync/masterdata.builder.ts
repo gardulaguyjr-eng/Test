@@ -11,6 +11,12 @@ const pick = (t: unknown, locale: Locale): string => {
   const v = (t ?? {}) as I18n;
   return v[locale] ?? v.fr ?? Object.values(v).find((x): x is string => typeof x === 'string') ?? '';
 };
+/** vollständiger Übersetzungssatz fr/de/en; fehlende Sprachen fallen auf fr bzw. die erste vorhandene zurück (I18N-005) */
+const i18n = (t: unknown) => {
+  const v = (t ?? {}) as I18n;
+  const any = v.fr ?? v.de ?? v.en ?? Object.values(v).find((x): x is string => typeof x === 'string') ?? '?';
+  return { fr: v.fr || any, de: v.de || any, en: v.en || any };
+};
 const asLocale = (l: string | null | undefined): Locale | null => (l === 'fr' || l === 'de' || l === 'en' ? l : null);
 const windowsOrNull = (w: unknown) => (Array.isArray(w) && w.length > 0 ? (w as MasterDataSnapshot['products'][number]['windows']) : null);
 const KIND = { SIMPLE: 'SIMPLE', OPEN_ITEM: 'OPEN', MENU: 'MENU' } as const;
@@ -27,13 +33,13 @@ export async function buildMasterDataContent(tx: Tx, tenantId: string, locationI
   const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { defaultLocale: true } });
   const defaultLocale = asLocale(tenant.defaultLocale) ?? 'fr';
 
-  const [tables, courses, products, groups, priceLists, availability, stations, printers, employees, devices] = await Promise.all([
+  const [tables, courses, products, groups, priceLists, availability, stations, printers, employees, devices, categories, areas] = await Promise.all([
     tx.diningTable.findMany({ where: { locationId, archivedAt: null }, orderBy: { name: 'asc' } }),
     tx.course.findMany({ where: { archivedAt: null }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
     tx.product.findMany({
       where: { archivedAt: null },
       orderBy: { id: 'asc' },
-      include: { variants: { where: { archivedAt: null }, orderBy: { sortOrder: 'asc' }, select: { id: true } }, modifierGroups: { orderBy: { sortOrder: 'asc' }, select: { groupId: true } } },
+      include: { variants: { where: { archivedAt: null }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { id: true, name: true, sortOrder: true } }, modifierGroups: { orderBy: { sortOrder: 'asc' }, select: { groupId: true } } },
     }),
     tx.modifierGroup.findMany({ where: { archivedAt: null }, orderBy: { id: 'asc' }, include: { options: { where: { archivedAt: null }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] } } }),
     tx.priceList.findMany({ where: { archivedAt: null }, orderBy: { id: 'asc' }, include: { items: { orderBy: [{ productId: 'asc' }, { variantId: 'asc' }] } } }),
@@ -51,6 +57,8 @@ export async function buildMasterDataContent(tx: Tx, tenantId: string, locationI
       },
     }),
     tx.device.findMany({ where: { locationId }, orderBy: { id: 'asc' } }),
+    tx.category.findMany({ where: { archivedAt: null }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
+    tx.area.findMany({ where: { locationId, archivedAt: null }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
   ]);
 
   const groupIds = new Set(groups.map((g) => g.id));
@@ -142,6 +150,15 @@ export async function buildMasterDataContent(tx: Tx, tenantId: string, locationI
       // nur Mitarbeiter mit Rechten an diesem Standort (Datenminimierung, PRV-…)
       .filter((s) => s.grants.length > 0),
     devices: devices.map((d) => ({ id: d.id, type: d.type, publicKeyPem: d.publicKeyPem, active: d.status === 'ACTIVE' })),
+    display: {
+      categories: categories.map((c) => ({ id: c.id, parentId: c.parentId, name: i18n(c.name), sortOrder: c.sortOrder, color: c.color })),
+      areas: areas.map((a) => ({ id: a.id, name: i18n(a.name), sortOrder: a.sortOrder, planWidth: a.planWidth, planHeight: a.planHeight })),
+      tables: tables.map((t) => ({ id: t.id, shape: t.shape, x: t.x, y: t.y, width: t.width, height: t.height, rotation: t.rotation })),
+      products: products.map((p) => ({ id: p.id, categoryId: p.categoryId, name: i18n(p.name), sortOrder: p.sortOrder, defaultCourseId: p.defaultCourseId })),
+      variants: products.flatMap((p) => p.variants.map((v) => ({ id: v.id, productId: p.id, name: i18n(v.name), sortOrder: v.sortOrder }))),
+      modifierGroups: groups.map((g) => ({ id: g.id, name: i18n(g.name) })),
+      modifierOptions: groups.flatMap((g) => g.options.map((o) => ({ id: o.id, groupId: g.id, name: i18n(o.name), kitchenName: o.kitchenName }))),
+    },
   };
 }
 

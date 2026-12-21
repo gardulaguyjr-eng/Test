@@ -580,5 +580,166 @@
       "journal": "Journal",
       "audit": "Audit"
     }
+  },
+  "pos": {
+    "common": {
+      "ok": "OK",
+      "cancel": "Annuler",
+      "close": "Fermer",
+      "loading": "Chargement…",
+      "language": "Langue"
+    },
+    "setup": {
+      "title": "Configurer la caisse",
+      "hint": "Saisissez le code de couplage créé dans le back-office (Appareils).",
+      "code": "Code de couplage",
+      "pair": "Coupler",
+      "insecure": "Ce navigateur ne permet pas de créer une clé d’appareil. Ouvrez la caisse via l’adresse HTTPS de la Bridge."
+    },
+    "login": {
+      "title": "Qui travaille ?",
+      "noStaff": "Aucun collaborateur avec PIN pour ce site.",
+      "logout": "Déconnexion",
+      "delete": "Effacer",
+      "pinLength": "{n} chiffres saisis"
+    },
+    "status": {
+      "bridgeOnline": "Bridge connectée",
+      "bridgeOffline": "Bridge injoignable",
+      "cloudOnline": "Cloud synchronisé",
+      "cloudOffline": "Cloud hors ligne",
+      "cloudOfflineSince": "Cloud hors ligne depuis {time}",
+      "pending": "{n} en attente d’envoi",
+      "rejected": "{n} refusé(s) – à vérifier",
+      "allSent": "Tout est envoyé",
+      "clockSkew": "Horloge décalée de {minutes} min"
+    },
+    "floor": {
+      "title": "Plan de salle",
+      "counter": "Comptoir",
+      "counterOrder": "Comptoir n° {n}",
+      "minutes": "{n} min",
+      "tableLabel": "Table {name}, {status}",
+      "status": {
+        "FREE": "Libre",
+        "OCCUPIED": "Occupée",
+        "CLEANING": "À nettoyer"
+      }
+    },
+    "order": {
+      "title": "Commande n° {n}",
+      "titleTable": "Table {table} · n° {n}",
+      "back": "Plan",
+      "empty": "Aucun article. Choisissez à droite.",
+      "guests": "{n} couverts",
+      "guestsLess": "Un couvert de moins",
+      "guestsMore": "Un couvert de plus",
+      "decrease": "Diminuer",
+      "increase": "Augmenter",
+      "hold": "Retenir",
+      "release": "Libérer",
+      "void": "Annuler",
+      "voided": "{n} annulé(s)",
+      "total": "Total",
+      "send": "Envoyer en cuisine",
+      "fireCourse": "Lancer {course}",
+      "soldOutMode": "Épuisé",
+      "kitchen": {
+        "PENDING": "Non envoyé",
+        "HELD": "Retenu",
+        "SENT": "Envoyé"
+      }
+    },
+    "product": {
+      "variant": "Variante",
+      "quantity": "Quantité",
+      "course": "Service",
+      "noCourse": "Sans service",
+      "add": "Ajouter",
+      "required": "obligatoire, {min} à {max}",
+      "optional": "facultatif, jusqu’à {max}",
+      "issue": {
+        "BELOW_MIN": "Choisissez au moins {min}.",
+        "ABOVE_MAX": "Au maximum {max}."
+      },
+      "unavailable": {
+        "INACTIVE": "Inactif",
+        "SOLD_OUT": "Épuisé",
+        "OUT_OF_PERIOD": "Hors période",
+        "OUT_OF_HOURS": "Hors horaires"
+      }
+    },
+    "void": {
+      "title": "Annuler : {name}",
+      "reason": "Motif (obligatoire)",
+      "confirm": "Annuler l’article"
+    },
+    "approval": {
+      "title": "Validation par un responsable",
+      "hint": "Cette action doit être validée par une autre personne autorisée avec son PIN.",
+      "request": "Demander la validation"
+    },
+    "outbox": {
+      "title": "Envois",
+      "empty": "Rien en attente.",
+      "pending": "En attente ({attempts} tentatives)",
+      "dismiss": "Vu",
+      "command": {
+        "order_open": "Ouvrir commande",
+        "order_setGuests": "Couverts",
+        "order_addLine": "Ajouter article",
+        "order_updateLine": "Modifier article",
+        "order_removeLine": "Retirer article",
+        "order_holdLines": "Retenir/libérer",
+        "order_send": "Envoi cuisine",
+        "order_fireCourse": "Lancer service",
+        "order_resend": "Renvoyer",
+        "order_voidLine": "Annulation",
+        "order_returnLine": "Retour",
+        "order_setLineDiscount": "Remise article",
+        "order_setDiscount": "Remise",
+        "order_setAllergyNote": "Allergies",
+        "order_move": "Changer de table",
+        "order_moveLines": "Déplacer articles",
+        "order_merge": "Fusionner",
+        "order_transfer": "Transférer",
+        "order_cancel": "Annuler commande",
+        "table_setStatus": "Statut table"
+      }
+    },
+    "errors": {
+      "generic": "Erreur ({code})",
+      "BRIDGE_UNREACHABLE": "Bridge injoignable. La commande reste en attente et sera envoyée automatiquement.",
+      "AUTH_PIN_INVALID": "PIN incorrect.",
+      "AUTH_PIN_LOCKED": "Trop d’essais. PIN bloqué temporairement.",
+      "SESSION_EXPIRED": "Session expirée. Veuillez vous reconnecter.",
+      "SESSION_REQUIRED": "Veuillez vous connecter.",
+      "DEVICE_REVOKED": "Cet appareil a été désactivé. Couplez-le à nouveau.",
+      "DEVICE_ASSERTION_INVALID": "Appareil non reconnu par la Bridge.",
+      "RIGHTS_SNAPSHOT_EXPIRED": "Droits trop anciens (Cloud hors ligne trop longtemps). Un responsable doit se connecter.",
+      "BRIDGE_NOT_PROVISIONED": "La Bridge n’a pas encore de données de base.",
+      "CLOUD_UNAVAILABLE": "Couplage impossible sans connexion Cloud.",
+      "PAIRING_CODE_INVALID": "Code de couplage invalide ou expiré.",
+      "PAIRING_WRONG_LOCATION": "Ce code appartient à un autre site.",
+      "RATE_LIMITED": "Trop de tentatives. Réessayez dans une minute.",
+      "FORBIDDEN": "Vous n’avez pas le droit pour cette action.",
+      "APPROVAL_REQUIRED": "Validation par un responsable nécessaire.",
+      "APPROVAL_INSUFFICIENT": "La personne qui valide n’a pas ce droit.",
+      "APPROVAL_SELF": "Vous ne pouvez pas valider vous-même.",
+      "APPROVAL_CANCELLED": "Validation annulée.",
+      "TABLE_OCCUPIED": "Cette table est déjà occupée.",
+      "ORDER_NOT_OPEN": "La commande n’est plus ouverte.",
+      "ORDER_NOT_FOUND": "Commande introuvable.",
+      "LINE_ALREADY_SENT": "Article déjà envoyé : utilisez l’annulation.",
+      "NOTHING_TO_SEND": "Rien à envoyer.",
+      "QUANTITY_EXCEEDED": "Quantité trop élevée.",
+      "PRODUCT_UNAVAILABLE": "Article indisponible.",
+      "PRICE_MISMATCH": "Le prix a changé. Ajoutez l’article à nouveau.",
+      "SNAPSHOT_MISMATCH": "Données de l’article obsolètes. Ajoutez-le à nouveau.",
+      "MODIFIER_INVALID": "Choix des options incomplet.",
+      "NO_PRICE": "Aucun prix défini pour cet article ici.",
+      "OPEN_ITEM": "Les articles libres ne sont pas encore disponibles sur la caisse.",
+      "VALIDATION": "Saisie invalide."
+    }
   }
 }

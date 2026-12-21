@@ -127,6 +127,9 @@ export class BridgeCore {
   }
 
   // ------------------------------------------------------------------ Zustand
+  now(): Date {
+    return this.opts.clock.now();
+  }
   get lastSeq(): number {
     return this.journal.lastSeq;
   }
@@ -156,6 +159,28 @@ export class BridgeCore {
       masterDataAgeSeconds: this.masterDataReceivedAt ? Math.floor((now - Date.parse(this.masterDataReceivedAt)) / 1000) : null,
       soldOut: Object.fromEntries(md.products.map((p) => [p.id, this.soldOut.get(p.id) ?? p.soldOut])),
       cloud: this.cloud,
+    };
+  }
+
+  /**
+   * Katalog für die Kassenoberfläche (Modul 2.10, ARC-010): alles, was ein Tablet zum Anzeigen und
+   * Vorbelegen von Bestellungen braucht, aber ohne PIN-Hashes, Geräteschlüssel und Druckeradressen
+   * (SEC-003, Datenminimierung). Preise und Verfügbarkeit prüft die Bridge bei jedem Befehl erneut.
+   */
+  catalogView() {
+    const md = this.requireMasterData();
+    return {
+      version: md.version,
+      locationId: md.locationId,
+      timeZone: md.timeZone,
+      defaultLocale: md.defaultLocale,
+      tables: md.tables,
+      courses: md.courses,
+      products: md.products,
+      modifierGroups: md.modifierGroups,
+      priceLists: md.priceLists,
+      stations: md.stations.map((s) => ({ id: s.id, name: s.name })),
+      display: md.display ?? null,
     };
   }
 
@@ -295,7 +320,7 @@ export class BridgeCore {
     const token = randomToken();
     this.sessions.set(token, { employeeId, deviceId, lastUsedAt: this.opts.clock.now().getTime() });
     this.audit({ deviceId, employeeId, action: 'auth.pin.login', resourceType: 'session', resourceId: null });
-    return { sessionToken: token, employee: { employeeId, displayName: staff.displayName }, permissions: perms.keys(), idleTimeoutSeconds: this.sessionIdleMs / 1000 };
+    return { sessionToken: token, employee: { employeeId, displayName: staff.displayName }, permissions: perms.keys(), grants: staff.grants, idleTimeoutSeconds: this.sessionIdleMs / 1000 };
   }
 
   authenticateSession(deviceId: string, token: string | undefined): EmployeeSession {

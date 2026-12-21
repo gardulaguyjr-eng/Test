@@ -73,6 +73,15 @@ describe('[OFF-007] Stammdaten für die Bridge', () => {
     expect(alex.pinHash).toMatch(/^\$argon2id\$/);
     expect(alex.grants.map((g) => g.key)).toContain('order.create');
     expect(md.devices.find((d) => d.id === bridgeId)).toMatchObject({ type: 'BRIDGE', active: true });
+    // Anzeigedaten der Kasse (Modul 2.10): übersetzte Namen, Kategorien, Bereiche, Tischpositionen
+    const burgerId = A().catalog!.productIds.BURGER!;
+    const shown = md.display!.products.find((p) => p.id === burgerId)!;
+    expect(Object.keys(shown.name).sort()).toEqual(['de', 'en', 'fr']);
+    expect(md.display!.categories.map((c) => c.id)).toContain(shown.categoryId);
+    expect(md.display!.tables.map((t) => t.id).sort()).toEqual(md.tables.map((t) => t.id).sort());
+    expect(md.display!.areas.length).toBeGreaterThan(0);
+    const optionIds = md.modifierGroups.flatMap((g) => g.options.map((o) => o.id));
+    expect(md.display!.modifierOptions.map((o) => o.id).sort()).toEqual(optionIds.sort());
     // kein Datensatz eines anderen Mandanten (TEN-002)
     const foreign = await h.db.owner.diningTable.findMany({ where: { tenantId: ISO().tenantId }, select: { id: true } });
     expect(JSON.stringify(md)).not.toContain(foreign[0]?.id ?? 'none');

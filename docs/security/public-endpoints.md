@@ -19,7 +19,9 @@ Liste und Routen (`apps/api/src/api.test.ts`).
 
 | Endpunkt | Warum ohne Anmeldung | Schutz |
 |---|---|---|
-| `GET /lan/v1/health` | Erreichbarkeitsprüfung im LAN | nur Status und „eingerichtet ja/nein“, keine Betriebsdaten |
+| `GET /lan/v1/health` | Erreichbarkeitsprüfung im LAN | nur Status, „eingerichtet ja/nein“ und Uhrzeit der Bridge (Uhrabgleich der Tablets, Modul 2.10), keine Betriebsdaten |
+| `POST /lan/v1/device/pair` | Tablet hat noch keine Identität (Modul 2.10) | reicht nur Kopplungscode und öffentlichen Schlüssel an `POST /devices/pair` der Cloud weiter (dort Code-Prüfung, Ablauf, Rate Limit); höchstens 10 Versuche pro Minute an der Bridge; Gerät eines anderen Standorts abgelehnt; ohne Cloud 503 |
+| `GET /`, `/assets/*`, `/sw.js`, `/manifest.webmanifest` | Auslieferung der Kassen-App (Modul 2.10) | nur statische Dateien ohne Daten; strenge Content-Security-Policy ohne Inline-Skripte; versteckte Dateien gesperrt |
 | `POST /lan/v1/device/token` | Gerät meldet sich an der Bridge an | signierte Geräte-Assertion (Ed25519, Zielgruppe `boho-bridge:<Standort>`, Replay-Schutz); nur aktive Geräte aus den Stammdaten |
 
 Öffentliche Endpunkte späterer Phasen (Reservierungs-Widget, Gutscheinshop, Gruppenanfrage,

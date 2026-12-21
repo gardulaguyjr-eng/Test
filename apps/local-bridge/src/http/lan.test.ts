@@ -26,7 +26,8 @@ async function setup() {
 describe('[TST-048] [OFF-023] [SEC-003] LAN-Schnittstelle der Bridge', () => {
   it('[SEC-003] jeder Endpunkt außer health/device-token verlangt ein Gerätetoken; Bestellaktionen eine PIN-Sitzung', async () => {
     const { http, auth } = await setup();
-    await http.get('/lan/v1/health').expect(200, { status: 'ok', provisioned: true });
+    const health = (await http.get('/lan/v1/health').expect(200)).body;
+    expect(health).toEqual({ status: 'ok', provisioned: true, serverTime: expect.any(String) });
     for (const [m, p] of [['get', '/lan/v1/staff'], ['get', '/lan/v1/state'], ['post', '/lan/v1/session/pin'], ['post', '/lan/v1/commands'], ['get', '/lan/v1/printers'], ['post', `/lan/v1/printers/${PR_BAR}/test`], ['post', '/lan/v1/sold-out'], ['post', '/lan/v1/session/logout']] as const) {
       const r = await http[m](p).send({});
       expect(r.status, `${m} ${p}`).toBe(401);
@@ -128,7 +129,7 @@ describe('[TST-048] [SEC-003] TLS im LAN', () => {
     const dir = mkdtempSync(join(tmpdir(), 'boho-tls-'));
     execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1', '-subj', '/CN=bridge.test', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem')], { stdio: 'ignore' });
     const h = await harness();
-    current = await createBridgeApp(h.bridge, { cert: readFileSync(join(dir, 'c.pem')), key: readFileSync(join(dir, 'k.pem')) });
+    current = await createBridgeApp(h.bridge, { https: { cert: readFileSync(join(dir, 'c.pem')), key: readFileSync(join(dir, 'k.pem')) } });
     const r = await request(current.app.getHttpServer()).get('/lan/v1/health').ca(readFileSync(join(dir, 'c.pem'))).disableTLSCerts();
     expect(r.status).toBe(200);
     expect(current.app.getHttpServer().constructor.name).toBe('Server');

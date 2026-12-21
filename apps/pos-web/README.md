@@ -1,5 +1,11 @@
 # apps/pos-web
 
-Kassenoberfläche für Tablets als installierbare Web-App (PWA), entschieden mit DEC-052 (DEC-002 = PWA).
-Sie wird von der Bridge im Restaurant-LAN ausgeliefert und arbeitet als Thin Client mit Outbox und
-Lese-Cache (ARC-010, DEC-025). Umsetzung in Phase 2, Modul 2.10 (`docs/plans/PHASE2_PLAN.md`).
+Kassenoberfläche für Tablets als installierbare Web-App (DEC-052), gebaut mit Vite und React
+(DEC-061) und von der Local Bridge ausgeliefert. Beschreibung: `docs/architecture/pos-web.md`,
+Bedienung: `docs/user-guides/kasse.md`.
+
+```bash
+pnpm --filter @boho/pos-web build      # dist/ für die Bridge (BRIDGE_POS_DIR)
+pnpm --filter @boho/pos-web test       # Unit-Tests
+pnpm --filter @boho/pos-web test:e2e   # Browser-Tests gegen die Demo-Bridge
+```

@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+/* Kasse: keine Textauswahl und kein Doppeltipp-Zoom bei schneller Bedienung (NFR-004) */
+html,
+body {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}

@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 import ts from 'typescript';
 import { ROOT } from './requirements.mjs';
 
-const UI_DIRS = ['apps/admin-web/src'];
+const UI_DIRS = ['apps/admin-web/src', 'apps/pos-web/src'];
 const TEXT_ATTRS = new Set(['aria-label', 'title', 'placeholder', 'alt', 'label']);
 
 function walk(d, out = []) {

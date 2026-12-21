@@ -3,6 +3,7 @@ import { signDeviceAssertion } from '@boho/auth';
 import {
   bridgeHeartbeatResponseSchema,
   masterDataPullResponseSchema,
+  pairDeviceResponseSchema,
   syncPushResponseSchema,
   type MasterDataSnapshot,
 } from '@boho/validation';
@@ -82,6 +83,11 @@ export class CloudClient implements CloudApi {
   }
   async heartbeat(body: HeartbeatBody) {
     return bridgeHeartbeatResponseSchema.parse(await this.request('POST', '/sync/heartbeat', body));
+  }
+
+  /** Kopplung eines Tablets (öffentlicher Endpunkt der Cloud, ohne Gerätetoken; Modul 2.10) */
+  async pairDevice(body: { code: string; publicKeyPem: string; appVersion?: string }) {
+    return pairDeviceResponseSchema.parse(await this.raw('POST', '/devices/pair', body, null));
   }
 
   private async accessToken(): Promise<string> {

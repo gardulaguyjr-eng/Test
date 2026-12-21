@@ -3,11 +3,11 @@
 Automatisch erzeugt von `node scripts/check-licenses.mjs` (Regel 30, ARC-020). Nicht von Hand bearbeiten.
 Die Pflegeprüfung (aktive Wartung) ist in `docs/compliance/dependency-review.md` dokumentiert.
 
-## Übersicht (542 Pakete inkl. transitiver)
+## Übersicht (544 Pakete inkl. transitiver)
 
 | Lizenz | Anzahl |
 |---|---|
-| MIT | 418 |
+| MIT | 420 |
 | Apache-2.0 | 59 |
 | ISC | 32 |
 | BlueOak-1.0.0 | 7 |
@@ -34,21 +34,23 @@ Die Pflegeprüfung (aktive Wartung) ist in `docs/compliance/dependency-review.md
 | @nestjs/platform-express | 12.7.3 | MIT | Laufzeit | @boho/api, @boho/local-bridge |
 | @nestjs/testing | 12.7.3 | MIT | Entwicklung | @boho/api, @boho/local-bridge |
 | @node-rs/argon2 | 2.2.2 | MIT | Laufzeit | @boho/auth |
-| @playwright/test | 1.66.1 | Apache-2.0 | Entwicklung | @boho/admin-web |
+| @playwright/test | 1.66.1 | Apache-2.0 | Entwicklung | @boho/admin-web, @boho/pos-web |
 | @prisma/adapter-pg | 7.10.1 | Apache-2.0 | Laufzeit | @boho/database |
 | @prisma/client | 7.10.1 | Apache-2.0 | Laufzeit | @boho/database |
 | @sentry/node | 11.28.0 | MIT | Laufzeit | @boho/api |
 | @swc/core | 1.16.31 | Apache-2.0 | Entwicklung | @boho/api, @boho/local-bridge |
 | @tailwindcss/postcss | 4.3.5 | MIT | Entwicklung | @boho/admin-web |
+| @tailwindcss/vite | 4.3.5 | MIT | Entwicklung | @boho/pos-web |
 | @types/better-sqlite3 | 9.6.0 | MIT | Entwicklung | @boho/local-bridge |
 | @types/express | 5.0.6 | MIT | Entwicklung | @boho/api, @boho/local-bridge |
 | @types/node | 22.19.3 | MIT | Entwicklung | (root) |
 | @types/papaparse | 5.5.3 | MIT | Entwicklung | @boho/api |
 | @types/pg | 8.23.1 | MIT | Entwicklung | @boho/database |
-| @types/react | 19.3.4 | MIT | Entwicklung | @boho/admin-web |
-| @types/react-dom | 19.3.0 | MIT | Entwicklung | @boho/admin-web |
+| @types/react | 19.3.4 | MIT | Entwicklung | @boho/admin-web, @boho/pos-web |
+| @types/react-dom | 19.3.0 | MIT | Entwicklung | @boho/admin-web, @boho/pos-web |
 | @types/supertest | 7.2.1 | MIT | Entwicklung | @boho/api, @boho/local-bridge |
 | @types/ws | 8.18.2 | MIT | Entwicklung | @boho/local-bridge |
+| @vitejs/plugin-react | 6.3.1 | MIT | Entwicklung | @boho/pos-web |
 | @vitest/coverage-v8 | 5.1.2 | MIT | Entwicklung | (root) |
 | better-sqlite3 | 13.2.0 | MIT | Laufzeit | @boho/local-bridge |
 | bullmq | 5.81.6 | MIT | Laufzeit | @boho/api |
@@ -64,13 +66,13 @@ Die Pflegeprüfung (aktive Wartung) ist in `docs/compliance/dependency-review.md
 | pino | 10.4.0 | MIT | Laufzeit | @boho/api |
 | pino-http | 11.0.0 | MIT | Laufzeit | @boho/api |
 | prisma | 7.10.1 | Apache-2.0 | Laufzeit | @boho/database |
-| react | 19.3.1 | MIT | Laufzeit | @boho/admin-web |
-| react-dom | 19.3.1 | MIT | Laufzeit | @boho/admin-web |
+| react | 19.3.1 | MIT | Laufzeit | @boho/admin-web, @boho/pos-web |
+| react-dom | 19.3.1 | MIT | Laufzeit | @boho/admin-web, @boho/pos-web |
 | read-excel-file | 9.3.30 | MIT | Laufzeit | @boho/api |
 | reflect-metadata | 0.2.2 | Apache-2.0 | Laufzeit | @boho/api, @boho/local-bridge |
 | rxjs | 7.8.2 | Apache-2.0 | Laufzeit | @boho/api, @boho/local-bridge |
 | supertest | 7.3.2 | MIT | Entwicklung | @boho/api, @boho/local-bridge |
-| tailwindcss | 4.3.5 | MIT | Entwicklung | @boho/admin-web |
+| tailwindcss | 4.3.5 | MIT | Entwicklung | @boho/admin-web, @boho/pos-web |
 | tsx | 4.23.16 | MIT | Entwicklung | (root) |
 | turbo | 2.11.17 | MIT | Entwicklung | (root) |
 | typescript | 5.9.3 | Apache-2.0 | Entwicklung | (root) |

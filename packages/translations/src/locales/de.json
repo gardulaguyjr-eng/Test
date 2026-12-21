@@ -580,5 +580,166 @@
       "journal": "Journal",
       "audit": "Audit"
     }
+  },
+  "pos": {
+    "common": {
+      "ok": "OK",
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "loading": "Wird geladen…",
+      "language": "Sprache"
+    },
+    "setup": {
+      "title": "Kasse einrichten",
+      "hint": "Geben Sie den Kopplungscode aus dem Backoffice (Geräte) ein.",
+      "code": "Kopplungscode",
+      "pair": "Koppeln",
+      "insecure": "Dieser Browser kann keinen Geräteschlüssel erzeugen. Öffnen Sie die Kasse über die HTTPS-Adresse der Bridge."
+    },
+    "login": {
+      "title": "Wer arbeitet?",
+      "noStaff": "Keine Mitarbeiter mit PIN für diesen Standort.",
+      "logout": "Abmelden",
+      "delete": "Löschen",
+      "pinLength": "{n} Ziffern eingegeben"
+    },
+    "status": {
+      "bridgeOnline": "Bridge verbunden",
+      "bridgeOffline": "Bridge nicht erreichbar",
+      "cloudOnline": "Cloud verbunden",
+      "cloudOffline": "Cloud offline",
+      "cloudOfflineSince": "Cloud offline seit {time}",
+      "pending": "{n} noch nicht gesendet",
+      "rejected": "{n} abgelehnt – bitte prüfen",
+      "allSent": "Alles gesendet",
+      "clockSkew": "Uhr weicht {minutes} Min. ab"
+    },
+    "floor": {
+      "title": "Tischplan",
+      "counter": "Theke",
+      "counterOrder": "Theke Nr. {n}",
+      "minutes": "{n} Min.",
+      "tableLabel": "Tisch {name}, {status}",
+      "status": {
+        "FREE": "Frei",
+        "OCCUPIED": "Belegt",
+        "CLEANING": "Zu reinigen"
+      }
+    },
+    "order": {
+      "title": "Bestellung Nr. {n}",
+      "titleTable": "Tisch {table} · Nr. {n}",
+      "back": "Tischplan",
+      "empty": "Noch keine Artikel. Rechts auswählen.",
+      "guests": "{n} Gäste",
+      "guestsLess": "Ein Gast weniger",
+      "guestsMore": "Ein Gast mehr",
+      "decrease": "Weniger",
+      "increase": "Mehr",
+      "hold": "Halten",
+      "release": "Freigeben",
+      "void": "Stornieren",
+      "voided": "{n} storniert",
+      "total": "Summe",
+      "send": "An Küche senden",
+      "fireCourse": "{course} abrufen",
+      "soldOutMode": "Ausverkauft",
+      "kitchen": {
+        "PENDING": "Nicht gesendet",
+        "HELD": "Gehalten",
+        "SENT": "Gesendet"
+      }
+    },
+    "product": {
+      "variant": "Variante",
+      "quantity": "Menge",
+      "course": "Gang",
+      "noCourse": "Ohne Gang",
+      "add": "Hinzufügen",
+      "required": "Pflicht, {min} bis {max}",
+      "optional": "optional, bis {max}",
+      "issue": {
+        "BELOW_MIN": "Bitte mindestens {min} wählen.",
+        "ABOVE_MAX": "Höchstens {max}."
+      },
+      "unavailable": {
+        "INACTIVE": "Inaktiv",
+        "SOLD_OUT": "Ausverkauft",
+        "OUT_OF_PERIOD": "Außerhalb des Zeitraums",
+        "OUT_OF_HOURS": "Außerhalb der Zeiten"
+      }
+    },
+    "void": {
+      "title": "Stornieren: {name}",
+      "reason": "Grund (Pflicht)",
+      "confirm": "Position stornieren"
+    },
+    "approval": {
+      "title": "Freigabe durch Vorgesetzte",
+      "hint": "Diese Aktion muss eine andere berechtigte Person mit ihrer PIN freigeben.",
+      "request": "Freigabe anfordern"
+    },
+    "outbox": {
+      "title": "Sendungen",
+      "empty": "Nichts ausstehend.",
+      "pending": "Ausstehend ({attempts} Versuche)",
+      "dismiss": "Gesehen",
+      "command": {
+        "order_open": "Bestellung öffnen",
+        "order_setGuests": "Gästezahl",
+        "order_addLine": "Artikel hinzufügen",
+        "order_updateLine": "Position ändern",
+        "order_removeLine": "Position entfernen",
+        "order_holdLines": "Halten/Freigeben",
+        "order_send": "Küchenbon",
+        "order_fireCourse": "Gang abrufen",
+        "order_resend": "Erneut senden",
+        "order_voidLine": "Storno",
+        "order_returnLine": "Retoure",
+        "order_setLineDiscount": "Positionsrabatt",
+        "order_setDiscount": "Rabatt",
+        "order_setAllergyNote": "Allergien",
+        "order_move": "Tisch wechseln",
+        "order_moveLines": "Positionen verschieben",
+        "order_merge": "Zusammenlegen",
+        "order_transfer": "Übergeben",
+        "order_cancel": "Bestellung abbrechen",
+        "table_setStatus": "Tischstatus"
+      }
+    },
+    "errors": {
+      "generic": "Fehler ({code})",
+      "BRIDGE_UNREACHABLE": "Bridge nicht erreichbar. Der Befehl bleibt gespeichert und wird automatisch gesendet.",
+      "AUTH_PIN_INVALID": "PIN falsch.",
+      "AUTH_PIN_LOCKED": "Zu viele Versuche. PIN vorübergehend gesperrt.",
+      "SESSION_EXPIRED": "Sitzung abgelaufen. Bitte neu anmelden.",
+      "SESSION_REQUIRED": "Bitte anmelden.",
+      "DEVICE_REVOKED": "Dieses Gerät wurde deaktiviert. Bitte neu koppeln.",
+      "DEVICE_ASSERTION_INVALID": "Gerät von der Bridge nicht erkannt.",
+      "RIGHTS_SNAPSHOT_EXPIRED": "Rechte zu alt (Cloud zu lange offline). Eine verantwortliche Person muss sich anmelden.",
+      "BRIDGE_NOT_PROVISIONED": "Die Bridge hat noch keine Stammdaten.",
+      "CLOUD_UNAVAILABLE": "Koppeln ohne Cloud-Verbindung nicht möglich.",
+      "PAIRING_CODE_INVALID": "Kopplungscode ungültig oder abgelaufen.",
+      "PAIRING_WRONG_LOCATION": "Dieser Code gehört zu einem anderen Standort.",
+      "RATE_LIMITED": "Zu viele Versuche. Bitte in einer Minute erneut.",
+      "FORBIDDEN": "Für diese Aktion fehlt Ihnen das Recht.",
+      "APPROVAL_REQUIRED": "Freigabe durch Vorgesetzte nötig.",
+      "APPROVAL_INSUFFICIENT": "Die freigebende Person hat dieses Recht nicht.",
+      "APPROVAL_SELF": "Sie können nicht selbst freigeben.",
+      "APPROVAL_CANCELLED": "Freigabe abgebrochen.",
+      "TABLE_OCCUPIED": "Dieser Tisch ist bereits belegt.",
+      "ORDER_NOT_OPEN": "Die Bestellung ist nicht mehr offen.",
+      "ORDER_NOT_FOUND": "Bestellung nicht gefunden.",
+      "LINE_ALREADY_SENT": "Position bereits gesendet: bitte stornieren.",
+      "NOTHING_TO_SEND": "Nichts zu senden.",
+      "QUANTITY_EXCEEDED": "Menge zu hoch.",
+      "PRODUCT_UNAVAILABLE": "Artikel nicht verfügbar.",
+      "PRICE_MISMATCH": "Der Preis hat sich geändert. Artikel bitte neu hinzufügen.",
+      "SNAPSHOT_MISMATCH": "Artikeldaten veraltet. Bitte neu hinzufügen.",
+      "MODIFIER_INVALID": "Auswahl unvollständig.",
+      "NO_PRICE": "Für diesen Artikel ist hier kein Preis hinterlegt.",
+      "OPEN_ITEM": "Offene Artikel sind an der Kasse noch nicht verfügbar.",
+      "VALIDATION": "Ungültige Eingabe."
+    }
   }
 }

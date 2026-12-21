@@ -69,8 +69,11 @@ Cloud-Kontakt gilt der Schnappschuss 72 Stunden (einstellbar); danach melden sic
 
 | Endpunkt | Zugang |
 |---|---|
-| `GET /lan/v1/health` | öffentlich, nur Status und „eingerichtet ja/nein“ |
+| `GET /lan/v1/health` | öffentlich, nur Status, „eingerichtet ja/nein“ und Uhrzeit der Bridge |
 | `POST /lan/v1/device/token` | signierte Gerätebehauptung |
+| `POST /lan/v1/device/pair` | öffentlich, Kopplungscode wird an die Cloud weitergereicht; 10 Versuche/Minute (Modul 2.10) |
+| `GET /lan/v1/catalog` | Gerätetoken; Katalog ohne PIN-Hashes, Geräteschlüssel und Druckeradressen (Modul 2.10) |
+| `GET /` und statische Dateien | Kassen-App aus `BRIDGE_POS_DIR` mit strenger CSP (Modul 2.10) |
 | `GET /lan/v1/staff`, `POST /lan/v1/session/pin`, `GET /lan/v1/state`, `POST /lan/v1/session/logout` | Gerätetoken |
 | `POST /lan/v1/commands`, `GET /lan/v1/printers`, `POST /lan/v1/printers/:id/test`, `POST /lan/v1/sold-out` | Gerätetoken und PIN-Sitzung; Recht je Aktion |
 | `WS /lan/v1/ws` | Gerätetoken als Subprotokoll (nicht in der URL) |
@@ -85,6 +88,7 @@ Umgesetzt in `src/sync/` (Ablauf: `docs/architecture/orders-and-sync.md` §6). K
 | `BRIDGE_DEVICE_ID` | Geräte-ID der gekoppelten Bridge (Gerätetyp BRIDGE) |
 | `BRIDGE_DEVICE_KEY_FILE` | privater Ed25519-Schlüssel (PKCS#8-PEM); nur auf der Bridge, nie in Git |
 | `BRIDGE_SYNC_INTERVAL_SECONDS` | Abstand der Durchläufe (Standard 5 s; nach Fehlern exponentiell bis 60 s) |
+| `BRIDGE_POS_DIR` | Verzeichnis der gebauten Kassen-App (`apps/pos-web/dist`); ohne Angabe keine Oberfläche (Modul 2.10) |
 
 Stammdaten aus einer Datei (`BRIDGE_MASTER_DATA_FILE`) bleiben für Entwicklung und Test möglich, in Produktion
 verboten. Der Rechte-Schnappschuss gilt ab dem letzten Cloud-Kontakt 72 Stunden (AUTH-014).

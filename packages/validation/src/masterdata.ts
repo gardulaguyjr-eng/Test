@@ -111,5 +111,23 @@ export const masterDataSnapshotSchema = z.strictObject({
     )
     .max(2000),
   devices: z.array(z.strictObject({ id: uuidSchema, type: z.enum(['POS', 'KDS', 'BRIDGE']), publicKeyPem: z.string().min(1).max(4000), active: z.boolean() })).max(500),
+  /**
+   * Anzeigedaten für die Kassenoberfläche (Modul 2.10, ARC-010): übersetzte Namen, Kategorien,
+   * Bereiche, Sortierung. Optional, damit ältere Schnappschüsse gültig bleiben; die Bridge reicht
+   * sie über `GET /lan/v1/catalog` an die Tablets weiter (ohne PIN-Hashes und Geräteschlüssel).
+   */
+  display: z
+    .strictObject({
+      categories: z.array(z.strictObject({ id: uuidSchema, parentId: uuidSchema.nullable(), name: i18nTextSchema, sortOrder: z.int(), color: z.string().max(20).nullable() })).max(500),
+      areas: z.array(z.strictObject({ id: uuidSchema, name: i18nTextSchema, sortOrder: z.int(), planWidth: z.int().min(1).max(10_000), planHeight: z.int().min(1).max(10_000) })).max(100),
+      tables: z
+        .array(z.strictObject({ id: uuidSchema, shape: z.enum(['ROUND', 'SQUARE', 'RECTANGLE']), x: z.int(), y: z.int(), width: z.int().min(1), height: z.int().min(1), rotation: z.int() }))
+        .max(1000),
+      products: z.array(z.strictObject({ id: uuidSchema, categoryId: uuidSchema, name: i18nTextSchema, sortOrder: z.int(), defaultCourseId: uuidSchema.nullable() })).max(10_000),
+      variants: z.array(z.strictObject({ id: uuidSchema, productId: uuidSchema, name: i18nTextSchema, sortOrder: z.int() })).max(20_000),
+      modifierGroups: z.array(z.strictObject({ id: uuidSchema, name: i18nTextSchema })).max(2000),
+      modifierOptions: z.array(z.strictObject({ id: uuidSchema, groupId: uuidSchema, name: i18nTextSchema, kitchenName: z.string().max(200).nullable() })).max(20_000),
+    })
+    .optional(),
 });
 export type MasterDataSnapshot = z.infer<typeof masterDataSnapshotSchema>;

@@ -116,6 +116,26 @@ DEC-053 (kein Lightspeed-Connector), DEC-054 (vorläufige Standards).
   (Internet fällt aus) und Szenario 7 (zwei Geräte an einem Tisch).
 - Doku: `docs/architecture/orders-and-sync.md`.
 
+**Modul 2.10 – Kassen-App (POS)** (abgeschlossen)
+- `apps/pos-web` (bisher nur README): installierbare Web-App mit Vite + React (DEC-061), Tailwind, von der
+  Bridge ausgeliefert. Einrichtung per Kopplungscode, PIN-Anmeldung mit automatischer Abmeldung, Tischplan
+  nach Bereichen mit Status, Betrag und Tischzeit, Thekenbestellung, Bestellbildschirm mit Kategorien,
+  Varianten, Modifiern (Pflicht/Mindest/Höchst), Gängen, Halten, Senden, Gang abrufen, Gästezahl,
+  „ausverkauft“-Modus, Storno mit Grund und Manager-Freigabe, Statusleiste (Bridge, Cloud, Warteschlange,
+  Uhrabweichung), Sprachen FR/DE/EN.
+- Gerätedaten in IndexedDB: Ed25519-Schlüssel (nicht exportierbar) und dauerhafte Warteschlange; vorläufige
+  Anzeige mit der Domänenlogik; Uhrabgleich für die Gerätebehauptung; Service Worker nur für die App-Hülle.
+- Bridge: `GET /lan/v1/catalog` (ohne PIN-Hashes, Schlüssel, Druckeradressen), `POST /lan/v1/device/pair`
+  (Kopplung über die Cloud, 10 Versuche/Minute), Auslieferung der App mit strenger CSP (`BRIDGE_POS_DIR`),
+  Uhrzeit in `health`, Rechte mit Einschränkungen bei der PIN-Anmeldung; Demo-Bridge für Tests und
+  Vorführung (`pnpm --filter @boho/local-bridge demo`).
+- Stammdaten-Schnappschuss: optionaler Block `display` (übersetzte Namen, Kategorien, Bereiche,
+  Tischpositionen, Varianten, Modifier); keine Migration.
+- Übersetzungen `pos.*` (127 Schlüssel je Sprache); Prüfung fest codierter Texte umfasst `apps/pos-web`.
+- Tests: 19 Unit-Tests der App, 5 Bridge-Tests, 3 Browser-Tests (zwei Tablets, Bridge-Ausfall mit Neuladen,
+  Storno mit Freigabe, Sprache) (TST-051); API-Test des Schnappschusses erweitert.
+- Dokumentation: `docs/architecture/pos-web.md`, `docs/user-guides/kasse.md`; Einschränkungen K-39…K-43.
+
 **Modul 2.9 – Abgleich Bridge ↔ Cloud** (abgeschlossen)
 - Migration `20261223000000_sync` (additiv): `master_data_versions`, `domain_events` (append-only per
   Trigger), `sync_cursors`, `sync_conflicts`, `bridge_heartbeats`, `orders` (abgeleitete Bestellsicht);

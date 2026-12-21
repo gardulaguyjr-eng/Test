@@ -580,5 +580,166 @@
       "journal": "Journal",
       "audit": "Audit"
     }
+  },
+  "pos": {
+    "common": {
+      "ok": "OK",
+      "cancel": "Cancel",
+      "close": "Close",
+      "loading": "Loading…",
+      "language": "Language"
+    },
+    "setup": {
+      "title": "Set up the till",
+      "hint": "Enter the pairing code created in the back office (Devices).",
+      "code": "Pairing code",
+      "pair": "Pair",
+      "insecure": "This browser cannot create a device key. Open the till via the Bridge HTTPS address."
+    },
+    "login": {
+      "title": "Who is working?",
+      "noStaff": "No staff with a PIN for this location.",
+      "logout": "Log out",
+      "delete": "Delete",
+      "pinLength": "{n} digits entered"
+    },
+    "status": {
+      "bridgeOnline": "Bridge connected",
+      "bridgeOffline": "Bridge unreachable",
+      "cloudOnline": "Cloud connected",
+      "cloudOffline": "Cloud offline",
+      "cloudOfflineSince": "Cloud offline since {time}",
+      "pending": "{n} waiting to be sent",
+      "rejected": "{n} rejected – please check",
+      "allSent": "Everything sent",
+      "clockSkew": "Clock off by {minutes} min"
+    },
+    "floor": {
+      "title": "Floor plan",
+      "counter": "Counter",
+      "counterOrder": "Counter no. {n}",
+      "minutes": "{n} min",
+      "tableLabel": "Table {name}, {status}",
+      "status": {
+        "FREE": "Free",
+        "OCCUPIED": "Occupied",
+        "CLEANING": "To clean"
+      }
+    },
+    "order": {
+      "title": "Order no. {n}",
+      "titleTable": "Table {table} · no. {n}",
+      "back": "Floor",
+      "empty": "No items yet. Choose on the right.",
+      "guests": "{n} guests",
+      "guestsLess": "One guest fewer",
+      "guestsMore": "One guest more",
+      "decrease": "Decrease",
+      "increase": "Increase",
+      "hold": "Hold",
+      "release": "Release",
+      "void": "Void",
+      "voided": "{n} voided",
+      "total": "Total",
+      "send": "Send to kitchen",
+      "fireCourse": "Fire {course}",
+      "soldOutMode": "Sold out",
+      "kitchen": {
+        "PENDING": "Not sent",
+        "HELD": "Held",
+        "SENT": "Sent"
+      }
+    },
+    "product": {
+      "variant": "Variant",
+      "quantity": "Quantity",
+      "course": "Course",
+      "noCourse": "No course",
+      "add": "Add",
+      "required": "required, {min} to {max}",
+      "optional": "optional, up to {max}",
+      "issue": {
+        "BELOW_MIN": "Choose at least {min}.",
+        "ABOVE_MAX": "At most {max}."
+      },
+      "unavailable": {
+        "INACTIVE": "Inactive",
+        "SOLD_OUT": "Sold out",
+        "OUT_OF_PERIOD": "Out of period",
+        "OUT_OF_HOURS": "Out of hours"
+      }
+    },
+    "void": {
+      "title": "Void: {name}",
+      "reason": "Reason (required)",
+      "confirm": "Void item"
+    },
+    "approval": {
+      "title": "Manager approval",
+      "hint": "Another authorised person must approve this action with their PIN.",
+      "request": "Request approval"
+    },
+    "outbox": {
+      "title": "Outbox",
+      "empty": "Nothing pending.",
+      "pending": "Pending ({attempts} attempts)",
+      "dismiss": "Dismiss",
+      "command": {
+        "order_open": "Open order",
+        "order_setGuests": "Guests",
+        "order_addLine": "Add item",
+        "order_updateLine": "Change item",
+        "order_removeLine": "Remove item",
+        "order_holdLines": "Hold/release",
+        "order_send": "Kitchen ticket",
+        "order_fireCourse": "Fire course",
+        "order_resend": "Resend",
+        "order_voidLine": "Void",
+        "order_returnLine": "Return",
+        "order_setLineDiscount": "Item discount",
+        "order_setDiscount": "Discount",
+        "order_setAllergyNote": "Allergies",
+        "order_move": "Move table",
+        "order_moveLines": "Move items",
+        "order_merge": "Merge",
+        "order_transfer": "Transfer",
+        "order_cancel": "Cancel order",
+        "table_setStatus": "Table status"
+      }
+    },
+    "errors": {
+      "generic": "Error ({code})",
+      "BRIDGE_UNREACHABLE": "Bridge unreachable. The command is kept and will be sent automatically.",
+      "AUTH_PIN_INVALID": "Wrong PIN.",
+      "AUTH_PIN_LOCKED": "Too many attempts. PIN temporarily locked.",
+      "SESSION_EXPIRED": "Session expired. Please log in again.",
+      "SESSION_REQUIRED": "Please log in.",
+      "DEVICE_REVOKED": "This device was deactivated. Please pair it again.",
+      "DEVICE_ASSERTION_INVALID": "Device not recognised by the Bridge.",
+      "RIGHTS_SNAPSHOT_EXPIRED": "Permissions too old (cloud offline too long). A manager must log in.",
+      "BRIDGE_NOT_PROVISIONED": "The Bridge has no master data yet.",
+      "CLOUD_UNAVAILABLE": "Pairing is not possible without a cloud connection.",
+      "PAIRING_CODE_INVALID": "Pairing code invalid or expired.",
+      "PAIRING_WRONG_LOCATION": "This code belongs to another location.",
+      "RATE_LIMITED": "Too many attempts. Try again in a minute.",
+      "FORBIDDEN": "You do not have permission for this action.",
+      "APPROVAL_REQUIRED": "Manager approval required.",
+      "APPROVAL_INSUFFICIENT": "The approving person lacks this permission.",
+      "APPROVAL_SELF": "You cannot approve yourself.",
+      "APPROVAL_CANCELLED": "Approval cancelled.",
+      "TABLE_OCCUPIED": "This table is already occupied.",
+      "ORDER_NOT_OPEN": "The order is no longer open.",
+      "ORDER_NOT_FOUND": "Order not found.",
+      "LINE_ALREADY_SENT": "Item already sent: please void it.",
+      "NOTHING_TO_SEND": "Nothing to send.",
+      "QUANTITY_EXCEEDED": "Quantity too high.",
+      "PRODUCT_UNAVAILABLE": "Item unavailable.",
+      "PRICE_MISMATCH": "The price has changed. Please add the item again.",
+      "SNAPSHOT_MISMATCH": "Item data outdated. Please add it again.",
+      "MODIFIER_INVALID": "Option selection incomplete.",
+      "NO_PRICE": "No price set for this item here.",
+      "OPEN_ITEM": "Open items are not yet available on the till.",
+      "VALIDATION": "Invalid input."
+    }
   }
 }

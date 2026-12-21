@@ -23,6 +23,8 @@ const schema = z
     BRIDGE_DEVICE_ID: z.uuid().optional(),
     BRIDGE_DEVICE_KEY_FILE: z.string().min(1).optional(),
     BRIDGE_SYNC_INTERVAL_SECONDS: z.coerce.number().int().min(1).max(300).default(5),
+    /** Verzeichnis der gebauten Kassen-App (Modul 2.10); ohne Angabe liefert die Bridge keine Oberfläche aus */
+    BRIDGE_POS_DIR: z.string().min(1).optional(),
   })
   .superRefine((c, ctx) => {
     const needsTls = c.BRIDGE_ENV === 'staging' || c.BRIDGE_ENV === 'production';

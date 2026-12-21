@@ -7,3 +7,5 @@ export const commandBody = z.strictObject({ command: z.unknown(), approval: pinB
 export const soldOutBody = z.strictObject({ productId: uuidSchema, soldOut: z.boolean() });
 export const testPageBody = z.strictObject({ locale: z.enum(['fr', 'de', 'en']).default('fr') });
 export const idParams = z.strictObject({ id: uuidSchema });
+/** Kopplung über die Bridge: wie `POST /devices/pair` der Cloud, nur Kassen- und Küchengeräte */
+export const pairBody = z.strictObject({ code: z.string().trim().min(4).max(20), publicKeyPem: z.string().min(1).max(2000), appVersion: z.string().max(40).optional() });
