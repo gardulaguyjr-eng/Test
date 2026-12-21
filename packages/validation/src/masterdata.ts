@@ -3,6 +3,7 @@ import { constraintsSchema } from './admin.js';
 import { isoDateSchema, saleContextRuleSchema, windowsSchema } from './catalog.js';
 import { i18nTextSchema, uuidSchema } from './common.js';
 import { printerHostSchema, stationOutputSchema, ticketModeSchema } from './floor.js';
+import { partySnapshotSchema } from './commands.js';
 
 /**
  * Stammdaten-Schnappschuss eines Standorts für die Local Bridge (OFF-007, AUTH-014, PERM-007).
@@ -127,6 +128,30 @@ export const masterDataSnapshotSchema = z.strictObject({
       variants: z.array(z.strictObject({ id: uuidSchema, productId: uuidSchema, name: i18nTextSchema, sortOrder: z.int() })).max(20_000),
       modifierGroups: z.array(z.strictObject({ id: uuidSchema, name: i18nTextSchema })).max(2000),
       modifierOptions: z.array(z.strictObject({ id: uuidSchema, groupId: uuidSchema, name: i18nTextSchema, kitchenName: z.string().max(200).nullable() })).max(20_000),
+    })
+    .optional(),
+  /**
+   * Kasseneinstellungen des Standorts (Modul 3.3, DEC-064/065): Steuersätze mit Gültigkeit, Aussteller,
+   * Nummernkreise, Kassen mit Belegdrucker und Schublade, Schulungsgeräte. Optional, damit Schnappschüsse
+   * ohne Kasse gültig bleiben; ohne diesen Teil lehnt die Bridge Kassenbefehle ab (FINANCE_NOT_CONFIGURED).
+   */
+  finance: z
+    .strictObject({
+      taxRates: z.array(z.strictObject({ taxClassId: uuidSchema, saleContext: saleContextRuleSchema, rateBp: z.int().min(0).max(10_000), validFrom: isoDateSchema, validTo: isoDateSchema.nullable() })).max(500),
+      taxRounding: z.enum(['PER_RATE', 'PER_LINE']),
+      issuer: partySnapshotSchema,
+      sequences: z.strictObject({
+        RECEIPT: z.strictObject({ sequenceId: uuidSchema, prefix: z.string().regex(/^[A-Z0-9-]{0,12}$/) }),
+        INVOICE: z.strictObject({ sequenceId: uuidSchema, prefix: z.string().regex(/^[A-Z0-9-]{0,12}$/) }),
+        CREDIT_NOTE: z.strictObject({ sequenceId: uuidSchema, prefix: z.string().regex(/^[A-Z0-9-]{0,12}$/) }),
+      }),
+      registers: z.array(z.strictObject({ id: uuidSchema, name: name, deviceIds: z.array(uuidSchema).max(50), receiptPrinterId: uuidSchema.nullable(), drawerPrinterId: uuidSchema.nullable() })).max(50),
+      trainingDeviceIds: z.array(uuidSchema).max(50),
+      /** Tisch nach dem Schließen: „zu reinigen“ (Standard) oder direkt „frei“ (POS-024) */
+      tableAfterClose: z.enum(['CLEANING', 'FREE']),
+      /** Beginn des Geschäftstags in Ortszeit, z. B. 05:00 (Nachtbetrieb zählt zum Vortag) */
+      businessDayStart: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/),
+      receiptLocale: z.enum(['fr', 'de', 'en']),
     })
     .optional(),
 });

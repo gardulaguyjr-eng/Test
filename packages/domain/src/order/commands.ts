@@ -1,3 +1,4 @@
+import type { FinanceStamp, RegisterCommand } from '../register/types.js';
 import type { Discount } from '../pricing.js';
 import type { ComponentSnapshot, ModifierSnapshot, ProductSnapshot, ServiceType } from './types.js';
 
@@ -54,7 +55,8 @@ export type Command =
   | { type: 'order.merge'; orderId: string; intoOrderId: string }
   | { type: 'order.transfer'; orderId: string; toEmployeeId: string }
   | { type: 'order.cancel'; orderId: string; reason: string }
-  | { type: 'table.setStatus'; tableId: string; status: 'FREE' | 'CLEANING' };
+  | { type: 'table.setStatus'; tableId: string; status: 'FREE' | 'CLEANING' }
+  | RegisterCommand;
 export type CommandType = Command['type'];
 
 export interface CommandEnvelope<C extends Command = Command> {
@@ -68,4 +70,6 @@ export interface CommandEnvelope<C extends Command = Command> {
   /** Manager-Freigabe (POS-016): von der Bridge nach PIN-Prüfung gesetzt */
   approvedBy: string | null;
   command: C;
+  /** Fakten der Bridge für Kassenbefehle (Steuersätze, Geschäftstag, Nummernkreis …), DEC-064 */
+  stamp?: FinanceStamp;
 }

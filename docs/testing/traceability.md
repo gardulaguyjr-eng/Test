@@ -87,7 +87,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | DB-007 | 1/3 | Test | 4 Test(s): packages/database/src/db.int.test.ts |
 | DB-008 | 1 | Test | 4 Test(s): apps/api/src/catalog.int.test.ts, apps/api/src/floor.int.test.ts, packages/database/src/db.int.test.ts |
 | DB-009 | 1 | Test | 2 Test(s): packages/database/src/db.int.test.ts |
-| DB-010 | 1 | Test | 1 Test(s): packages/database/src/db.int.test.ts |
+| DB-010 | 1 | Test | 2 Test(s): apps/local-bridge/src/core/finance.test.ts, packages/database/src/db.int.test.ts |
 | DB-011 | 1 | Test | 6 Test(s): apps/api/src/api.test.ts, apps/api/src/catalog.int.test.ts, packages/database/src/db.int.test.ts |
 | DB-012 | 1 | Test | 1 Test(s): packages/validation/src/validation.test.ts |
 | DB-014 | 1/3/4 | Test | 1 Test(s): packages/auth/src/auth.test.ts |
@@ -130,13 +130,13 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | OFF-005 | 2 | Test | 10 Test(s): apps/api/src/bridge-chaos.int.test.ts, apps/api/src/sync.int.test.ts, apps/local-bridge/src/core/bridge.test.ts, packages/offline-sync/src/sync.test.ts |
 | OFF-006 | 2 | Test | 11 Test(s): apps/api/src/bridge-chaos.int.test.ts, apps/api/src/sync.int.test.ts, apps/local-bridge/src/sync/cloud-sync.test.ts, packages/offline-sync/src/sync.test.ts |
 | OFF-007 | 2 | Test | 6 Test(s): apps/api/src/bridge-chaos.int.test.ts, apps/api/src/sync.int.test.ts, apps/local-bridge/src/sync/cloud-sync.test.ts |
-| OFF-008 | 2 | Test | 4 Test(s): apps/api/src/sync.int.test.ts, apps/local-bridge/src/sync/cloud-sync.test.ts, packages/domain/src/order/machine.test.ts |
+| OFF-008 | 2 | Test | 5 Test(s): apps/api/src/sync.int.test.ts, apps/local-bridge/src/sync/cloud-sync.test.ts, packages/domain/src/order/machine.test.ts, packages/domain/src/register/register.test.ts |
 | OFF-009 | 2/7 | Test | 2 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/sync.int.test.ts |
 | OFF-010 | 2 | Test | 1 Test(s): apps/pos-web/e2e/pos.spec.ts |
 | OFF-011 | 2/3 | Test | 1 Test(s): apps/api/src/bridge-chaos.int.test.ts |
 | OFF-012 | 2/3 | Ausnahme (2) | Ausnahme (Später) |
 | OFF-017 | 2 | Test | 2 Test(s): apps/local-bridge/src/core/bridge.test.ts |
-| OFF-019 | 2 | Test | 3 Test(s): apps/local-bridge/src/core/bridge.test.ts, apps/pos-web/src/core/bridge-client.test.ts |
+| OFF-019 | 2 | Test | 5 Test(s): apps/local-bridge/src/core/bridge.test.ts, apps/local-bridge/src/sync/cloud-sync.test.ts, apps/pos-web/src/core/bridge-client.test.ts, packages/domain/src/register/register.test.ts |
 | OFF-020 | 2 | Test | 1 Test(s): packages/domain/src/order/machine.test.ts |
 | OFF-021 | 2 | Test | 5 Test(s): apps/api/src/sync.int.test.ts, packages/offline-sync/src/sync.test.ts, packages/validation/src/commands.test.ts |
 | OFF-022 | 2/7 | Test | 1 Test(s): apps/api/src/bridge-chaos.int.test.ts |
@@ -195,7 +195,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | PRT-008 | 2 | Test | 4 Test(s): packages/printing/src/layouts/kitchen-ticket.test.ts |
 | PRT-009 | 2 | Test | 3 Test(s): packages/printing/src/layouts/kitchen-ticket.test.ts |
 | PRT-010 | 2 | Test | 4 Test(s): packages/printing/src/layouts/kitchen-ticket.test.ts |
-| PRT-011 | 2 | Test | 9 Test(s): apps/local-bridge/src/core/bridge.test.ts, packages/printing/src/layouts/kitchen-ticket.test.ts, packages/printing/src/node/transport.test.ts, packages/printing/src/retry.test.ts |
+| PRT-011 | 2 | Test | 10 Test(s): apps/local-bridge/src/core/bridge.test.ts, apps/local-bridge/src/core/finance.test.ts, packages/printing/src/layouts/kitchen-ticket.test.ts, packages/printing/src/node/transport.test.ts, packages/printing/src/retry.test.ts |
 | PRT-012 | 2 | Test | 6 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/floor.int.test.ts, apps/local-bridge/src/core/bridge.test.ts, apps/local-bridge/src/http/lan.test.ts, packages/printing/src/layouts/kitchen-ticket.test.ts |
 | PRT-016 | 2 | Test | 11 Test(s): apps/api/src/floor.int.test.ts, packages/printing/src/codepage.test.ts, packages/printing/src/layouts/kitchen-ticket.test.ts |
 | PRT-017 | 2 | Test | 4 Test(s): apps/api/src/floor.int.test.ts, packages/printing/src/document.test.ts |
@@ -208,7 +208,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | PRV-016 | 1 | Test | 1 Test(s): apps/api/src/api.test.ts |
 | SEC-001 | 1 | Ausnahme (Dokument) | `docs/security/asvs-checklist.md` mit Stand Phase 1. |
 | SEC-002 | 1 | Test | 3 Test(s): apps/api/src/api.test.ts, apps/local-bridge/src/core/bridge.test.ts, packages/offline-sync/src/sync.test.ts |
-| SEC-003 | 2 | Test | 11 Test(s): apps/api/src/sync.int.test.ts, apps/local-bridge/src/core/bridge.test.ts, apps/local-bridge/src/http/lan.test.ts, apps/local-bridge/src/http/pos.test.ts, apps/local-bridge/src/ops/ops.test.ts, infrastructure/bridge/test/image-smoke.sh |
+| SEC-003 | 2 | Test | 12 Test(s): apps/api/src/sync.int.test.ts, apps/local-bridge/src/core/bridge.test.ts, apps/local-bridge/src/core/finance.test.ts, apps/local-bridge/src/http/lan.test.ts, apps/local-bridge/src/http/pos.test.ts, apps/local-bridge/src/ops/ops.test.ts, infrastructure/bridge/test/image-smoke.sh |
 | SEC-004 | 1/4 | Test | 3 Test(s): apps/admin-web/e2e/admin.spec.ts, apps/api/src/auth.int.test.ts |
 | SEC-005 | 1 | Test | 4 Test(s): apps/admin-web/src/admin-web.test.ts, apps/api/src/auth.int.test.ts |
 | SEC-006 | 1 | Test | 11 Test(s): apps/api/src/api.test.ts, apps/api/src/auth.int.test.ts, apps/api/src/matrix.int.test.ts, packages/printing/src/codepage.test.ts, packages/validation/src/commands.test.ts, packages/validation/src/validation.test.ts |
@@ -226,7 +226,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | STF-001 | 1 | Test | 3 Test(s): apps/api/src/admin.int.test.ts |
 | STF-002 | 1 | Test | 1 Test(s): apps/api/src/admin.int.test.ts |
 | TAX-001 | 2 | Test | 7 Test(s): apps/admin-web/src/admin-web.test.ts, apps/api/src/catalog.int.test.ts, packages/database/src/db.int.test.ts, packages/domain/src/pricing.test.ts |
-| TAX-002 | 2 | Test | 3 Test(s): apps/api/src/catalog.int.test.ts, packages/domain/src/pricing.test.ts |
+| TAX-002 | 2 | Test | 4 Test(s): apps/api/src/catalog.int.test.ts, apps/local-bridge/src/core/finance.test.ts, packages/domain/src/pricing.test.ts |
 | TAX-003 | 2 | Test | 2 Test(s): packages/database/src/db.int.test.ts, packages/domain/src/pricing.test.ts |
 | TAX-005 | 2/3 | Test | 3 Test(s): packages/domain/src/billing/billing.test.ts, packages/domain/src/billing/tax-catalog.test.ts, packages/domain/src/pricing.test.ts |
 | TBL-001 | 2 | Test | 5 Test(s): apps/api/src/floor.int.test.ts, packages/database/src/db.int.test.ts |
@@ -235,7 +235,7 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 | TBL-004 | 2 | Test | 4 Test(s): apps/api/src/floor.int.test.ts |
 | TBL-005 | 2 | Test | 2 Test(s): packages/domain/src/order/machine.test.ts |
 | TBL-006 | 2 | Test | 2 Test(s): packages/domain/src/order/machine.test.ts |
-| TBL-007 | 2 | Test | 3 Test(s): packages/domain/src/order/machine.test.ts |
+| TBL-007 | 2 | Test | 4 Test(s): packages/domain/src/order/machine.test.ts, packages/domain/src/register/register.test.ts |
 | TEN-001 | 1 | Test | 2 Test(s): apps/api/src/floor.int.test.ts, packages/database/src/db.int.test.ts |
 | TEN-002 | 1 | Test | 3 Test(s): apps/api/src/sync.int.test.ts, packages/database/src/db.int.test.ts |
 | TEN-003 | 1 | Test | 4 Test(s): apps/api/src/admin.int.test.ts, packages/database/src/db.int.test.ts, packages/validation/src/validation.test.ts |
@@ -269,4 +269,4 @@ Ergebnis der Tests: siehe CI-Lauf desselben Commits (die Pipeline schlägt fehl,
 
 ## Weitere getestete Anforderungen (andere Prioritäten oder spätere Phasen)
 
-AUD-003, BAK-008, CAT-019, GEN-008, INV-002, INV-003, INV-009, INV-010, INV-011, MIG-001, PERM-009, POS-022, PRT-022, SEC-010, SEC-015, SEC-016, SEC-019, TAX-004, TAX-006, TAX-009, TAX-010, TAX-011, TEN-005, TST-041, TST-052, TST-053, TST-054
+AUD-003, BAK-008, CASH-001, CASH-004, CASH-005, CASH-006, CASH-007, CASH-008, CASH-009, CASH-010, CASH-012, CASH-013, CASH-014, CAT-019, GEN-008, INV-001, INV-002, INV-003, INV-004, INV-005, INV-009, INV-010, INV-011, INV-012, INV-013, INV-017, INV-018, INV-020, MIG-001, OFF-016, PAY-005, PAY-008, PAY-009, PAY-010, PAY-011, PAY-015, PERM-009, POS-022, POS-024, PRT-013, PRT-014, PRT-022, RPT-009, SEC-010, SEC-015, SEC-016, SEC-019, TAX-004, TAX-006, TAX-009, TAX-010, TAX-011, TEN-005, TST-023, TST-041, TST-052, TST-053, TST-054, TST-055, TST-056, TST-057, TST-058

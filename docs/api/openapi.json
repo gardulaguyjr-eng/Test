@@ -53818,6 +53818,256 @@
                             "modifierOptions"
                           ],
                           "additionalProperties": false
+                        },
+                        "finance": {
+                          "type": "object",
+                          "properties": {
+                            "taxRates": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "taxClassId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "saleContext": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DINE_IN",
+                                      "TAKEAWAY",
+                                      "ANY"
+                                    ]
+                                  },
+                                  "rateBp": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 10000
+                                  },
+                                  "validFrom": {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  "validTo": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "date"
+                                  }
+                                },
+                                "required": [
+                                  "taxClassId",
+                                  "saleContext",
+                                  "rateBp",
+                                  "validFrom",
+                                  "validTo"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 500
+                            },
+                            "taxRounding": {
+                              "type": "string",
+                              "enum": [
+                                "PER_RATE",
+                                "PER_LINE"
+                              ]
+                            },
+                            "issuer": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "addressLines": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "maxItems": 6
+                                },
+                                "vatNumber": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "minLength": 1,
+                                  "maxLength": 30
+                                },
+                                "extra": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  }
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "addressLines",
+                                "vatNumber",
+                                "extra"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "sequences": {
+                              "type": "object",
+                              "properties": {
+                                "RECEIPT": {
+                                  "type": "object",
+                                  "properties": {
+                                    "sequenceId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "prefix": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z0-9-]{0,12}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "sequenceId",
+                                    "prefix"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "INVOICE": {
+                                  "type": "object",
+                                  "properties": {
+                                    "sequenceId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "prefix": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z0-9-]{0,12}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "sequenceId",
+                                    "prefix"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "CREDIT_NOTE": {
+                                  "type": "object",
+                                  "properties": {
+                                    "sequenceId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "prefix": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z0-9-]{0,12}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "sequenceId",
+                                    "prefix"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "RECEIPT",
+                                "INVOICE",
+                                "CREDIT_NOTE"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "registers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "deviceIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "maxItems": 50
+                                  },
+                                  "receiptPrinterId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
+                                  },
+                                  "drawerPrinterId": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "deviceIds",
+                                  "receiptPrinterId",
+                                  "drawerPrinterId"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 50
+                            },
+                            "trainingDeviceIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "maxItems": 50
+                            },
+                            "tableAfterClose": {
+                              "type": "string",
+                              "enum": [
+                                "CLEANING",
+                                "FREE"
+                              ]
+                            },
+                            "businessDayStart": {
+                              "type": "string",
+                              "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                            },
+                            "receiptLocale": {
+                              "type": "string",
+                              "enum": [
+                                "fr",
+                                "de",
+                                "en"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "taxRates",
+                            "taxRounding",
+                            "issuer",
+                            "sequences",
+                            "registers",
+                            "trainingDeviceIds",
+                            "tableAfterClose",
+                            "businessDayStart",
+                            "receiptLocale"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [

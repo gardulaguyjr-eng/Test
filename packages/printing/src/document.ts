@@ -94,8 +94,10 @@ export function layoutLines(doc: PrintDocument, opts: RenderOptions): Line[] {
 }
 
 /** ESC/POS-Bytes für einen Bon; deterministisch (gleiche Eingabe → gleiche Bytes, PRT-024). */
-export function renderEscPos(doc: PrintDocument, opts: RenderOptions, extra: { cut?: boolean } = {}): Uint8Array {
+export function renderEscPos(doc: PrintDocument, opts: RenderOptions, extra: { cut?: boolean; drawerKick?: boolean } = {}): Uint8Array {
   const out: number[] = [...CMD.init, ...CMD.codePage(ESC_T_NUMBER[opts.codePage])];
+  // Schublade zuerst öffnen, damit das Rückgeld nicht auf den Druck wartet (PRT-014)
+  if (extra.drawerKick) out.push(...CMD.drawerKick);
   for (const l of layoutLines(doc, opts)) {
     const s = l.style;
     const styled = s.bold || s.invert || s.size !== 'normal' || s.align !== 'left';

@@ -51,7 +51,7 @@ class FakeCloud implements CloudApi {
           locationId: LOC,
           fromSeq: body.journal.fromSeq,
           entries: body.journal.entries.map((e) => {
-            const p = parseEnvelope(e.envelope);
+            const p = parseEnvelope(e.envelope, { stamped: true });
             if (!p.ok) throw new Error('ungültiger Befehl');
             return { locationSeq: e.locationSeq, envelope: p.envelope };
           }),
@@ -118,6 +118,21 @@ async function setup() {
 }
 
 describe('[TST-049] [OFF-006] Upload Bridge → Cloud', () => {
+  it('[OFF-019] [INV-009] Kassenbefehle mit Fakten der Bridge: die Cloud spielt Belege und Prüfwerte identisch nach', async () => {
+    const { h, cloud, sync, order } = await setup();
+    const chef = await login(h, CHEF);
+    accepted(await h.bridge.submitCommand(chef, envelope({ type: 'cash.open', cashSessionId: U(8800), openingFloatCents: 5_000 }, { actorId: CHEF })));
+    const o1 = await order();
+    accepted(await h.bridge.submitCommand(chef, envelope({ type: 'bill.open', orderId: o1, billId: U(8801), split: { kind: 'EQUAL', index: 1, of: 2 } }, { actorId: CHEF })));
+    accepted(await h.bridge.submitCommand(chef, envelope({ type: 'payment.add', billId: U(8801), paymentId: U(8802), method: 'CASH', amountCents: 0, givenCents: 1_000, tipCents: 50, reference: null }, { actorId: CHEF })));
+    const r = accepted(await h.bridge.submitCommand(chef, envelope({ type: 'bill.issue', billId: U(8801), invoiceId: U(8803), customer: null }, { actorId: CHEF })));
+    const hash = r.events.flatMap((e) => (e.type === 'invoice.issued' ? [e.hash] : []))[0];
+    expect(await sync.runOnce()).toMatchObject({ ok: true });
+    expect(cloud.journal.state.register).toEqual(h.bridge.state.register);
+    expect(cloud.journal.state.register!.invoices[U(8803)]!.hash).toBe(hash);
+    expect(h.bridge.cloudStatus.diverged).toBeNull();
+  });
+
   it('[OFF-006][OFF-004] überträgt Journal und Audit in Reihenfolge; Cloud-Zustand gleicht der Bridge; Quittung erreicht die Geräte', async () => {
     const { h, cloud, sync, order } = await setup();
     const messages: unknown[] = [];

@@ -22,6 +22,8 @@ export const CMD = {
    * verarbeitet hat (anders als DLE EOT, das sofort antwortet).
    */
   completionProbe: [GS, 0x72, 1],
+  /** Kassenschublade: Impuls an Pin 2, 50 ms an, 500 ms aus (ESC p 0 25 250; PRT-014) */
+  drawerKick: [ESC, 0x70, 0, 25, 250],
 } as const;
 
 /** Bits der Antwort auf DLE EOT 2 */

@@ -350,3 +350,12 @@ Alle Tabellen haben `tenantId` und RLS; die Systemrolle hat keinen Zugriff.
 
 Abweichung vom Datenmodell (§ Bestellungen): Positionen werden in Phase 2 nicht als eigene Tabelle gespiegelt,
 sondern stehen im Zustand (`orders.state`). Auswertungen nach Artikel kommen mit den Rechnungen in Phase 3.
+
+## 11. Umsetzungsstand Phase 3 – Modul 3.3 Belege auf der Bridge
+
+- **Bridge-SQLite, Migration 2:** Tabelle `invoices` (invoice_id, type, number UNIQUE, sequence_id + sequence_no
+  UNIQUE, training, business_date, order_id, corrects_id → invoices, total_gross_cents, hash UNIQUE,
+  previous_hash, snapshot JSON, location_seq → journal, issued_at). Trigger verhindern UPDATE/DELETE.
+  `print_jobs.kind` erweitert um RECEIPT und DRAWER (Tabelle neu aufgebaut, alle Zeilen übernommen).
+- **Zustand:** `LocationState.register` mit Teilbelegen, Belegindex, Nummernkreisen (nächste Nummer, letzter
+  Prüfwert) und Kassensitzungen. Quelle der Wahrheit bleibt das Journal; die Cloud-Tabellen folgen mit 3.4.

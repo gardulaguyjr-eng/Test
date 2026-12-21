@@ -14,6 +14,7 @@ export type ParserEvent =
   | { type: 'status'; n: number }
   | { type: 'probe'; n: number }
   | { type: 'cut' }
+  | { type: 'drawer'; pin: number }
   | { type: 'unknown'; byte: number };
 
 const CP_BY_NUMBER = new Map(Object.entries(ESC_T_NUMBER).map(([k, v]) => [v, k as CodePage]));
@@ -42,7 +43,7 @@ export class EscPosParser {
         if (!need(2)) break;
         const c = this.buf[i + 1]!;
         const key = `${b}:${c}`;
-        const argc: Record<string, number> = { [`${ESC}:64`]: 0, [`${ESC}:116`]: 1, [`${ESC}:97`]: 1, [`${ESC}:69`]: 1, [`${ESC}:100`]: 1, [`${GS}:33`]: 1, [`${GS}:66`]: 1, [`${GS}:114`]: 1, [`${DLE}:4`]: 1, [`${GS}:86`]: 2 };
+        const argc: Record<string, number> = { [`${ESC}:64`]: 0, [`${ESC}:116`]: 1, [`${ESC}:97`]: 1, [`${ESC}:69`]: 1, [`${ESC}:100`]: 1, [`${GS}:33`]: 1, [`${GS}:66`]: 1, [`${GS}:114`]: 1, [`${DLE}:4`]: 1, [`${GS}:86`]: 2, [`${ESC}:112`]: 3 };
         const n = argc[key];
         if (n === undefined) { this.emit({ type: 'unknown', byte: b }); i += 1; continue; }
         if (!need(2 + n)) break;
@@ -74,6 +75,7 @@ export class EscPosParser {
       case `${GS}:86`: this.emit({ type: 'cut' }); break;
       case `${GS}:114`: this.emit({ type: 'probe', n: a }); break;
       case `${DLE}:4`: this.emit({ type: 'status', n: a }); break;
+      case `${ESC}:112`: this.emit({ type: 'drawer', pin: a }); break;
     }
   }
 

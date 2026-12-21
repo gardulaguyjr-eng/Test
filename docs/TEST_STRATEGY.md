@@ -59,6 +59,9 @@ Stand: 2026-12-19 · Status: **Entwurf**
 | TST-053 | MUST | Gesamttests Phase 2: echte Bridge gegen echte API über gestörte Verbindung (Internetausfall, verlorene Anfragen und Antworten, doppelte, verspätete und umsortierte Uploads; deterministischer Zufall, Seed über `CHAOS_SEED`), danach Abgleich ohne Lücken, Dubletten oder Konflikte; Zielzeiten NFR-001…004 (p95) an Bridge, Kassen-App und Artikelsuche; Touch-Ziele ≥ 48 px (NFR-006). | `apps/api/src/bridge-chaos.int.test.ts`, `apps/api/src/catalog.int.test.ts`, `apps/pos-web/e2e/pos.spec.ts` |
 | TST-054 | MUST | Beleglogik: Teilen nach Sitzplatz, Artikeln, Bruchteilen, gleichmäßig und nach Betrag mit exakter Summe je Steuerklasse (inkl. 2 000 zufälliger Teilungsfolgen), Belegzeilen, Steuerzusammenfassung, Gutschriften voll/teilweise, kanonisches JSON. | 3 |
 | TST-055 | MUST | Zahlungs- und Kassenlogik: Zustandsautomat (nur vorwärts, veraltete Meldungen ignoriert, Widersprüche als Fehler), Deckung und Rest, Rückgeld und Trinkgeld, Erstattungsgrenze, Kassenbestand aus Bewegungen, Stückelung und Differenz, X-/Z-Berichtsinhalt reproduzierbar. | 3 |
+| TST-056 | MUST | Kassenbefehle im Zustandsautomaten: Teilbelege und Sperren, Szenario 8, Gutschrift gegen Original-Prüfwert, Duplikat, Zwischenrechnung, Schulungsmodus, Kassensitzung, Idempotenz, deterministische Wiederholung; SHA-256 gegen node:crypto. | 3 |
+| TST-057 | MUST | Belegdruck: Beleg, Duplikat, Zwischenrechnung, Kassenabschluss, Schubladenimpuls (ESC p) im Simulator. | 3 |
+| TST-058 | MUST | Bridge: Verkauf mit Druck, unveränderliches Archiv und Kette über Neustart, gefälschter Stempel abgewiesen, Kassensitzung erforderlich, Take-away-Satz, Schulungsgerät, Rechte, Wiederholung als Duplikat, Migration 2 mit Sicherung; Cloud spielt Kassenbefehle identisch nach. | 3 |
 | TST-050 | MUST | Abnahmetests je Phase als ausführbare Suite (`pnpm test:acceptance --phase N`). | 1–9 |
 
 ## 3. Testpyramide und Werkzeuge

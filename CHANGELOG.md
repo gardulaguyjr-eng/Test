@@ -28,6 +28,18 @@
   Trinkgeld, Stornos und Retouren, Kassendifferenzen, Gäste, Belegnummernbereiche; Schulungsbelege
   ausgeschlossen; unabhängig von der Reihenfolge der Grunddaten.
 
+**Modul 3.3 – Belege und Bargeld auf der Bridge** (abgeschlossen)
+- `packages/domain/src/register`: Kassenbefehle (Teilbelege, Zwischenrechnung, Ausstellen, Bar-/Manuell-/
+  Externzahlung, Storno einer Zahlung, Tisch schließen, Gutschrift mit Erstattung, Duplikat, Kassensitzung
+  öffnen/bewegen/schließen) im Bestell-Zustandsautomaten; Positionssperren während der Abrechnung;
+  `FinanceStamp` mit den Fakten der Bridge; Nummernkreise und SHA-256-Prüfwertkette.
+- Validierung: Schemas aller Kassenbefehle, Stempel nur für Bridge/Journal/Cloud; Stammdaten-Abschnitt `finance`.
+- Druck: Belegvorlagen (Beleg, Duplikat, Zwischenrechnung, Kassenabschluss), Schubladenimpuls ESC p.
+- Bridge: Migration 2 (Druckarten RECEIPT/DRAWER, unveränderliches Belegarchiv mit Triggern, Sicherung vor
+  der Migration); Stempeln der Kassenbefehle; Belegdruck; LAN-Endpunkte `GET invoices/:id`,
+  `GET orders/:id/invoices`.
+- Übersetzungen `print.receipt.*` (FR/DE/EN). Tests TST-056…058. Neue Einschränkungen K-53…K-58.
+
 ## 2026-12-21 – Entscheidung Steuerrundung und Menüaufteilung
 
 - DEC-063: Der Fiduciaire bestätigt die Vorschläge zu Q-LEG-04 (Steuerrundung je Beleg und Steuersatz) und

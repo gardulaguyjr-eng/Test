@@ -1,6 +1,9 @@
 import { combineAllergens } from '../catalog.js';
 import { computeLine, discountAmount, discountEquivalentBp, type Discount } from '../pricing.js';
 import type { Command, CommandEnvelope, NewLine } from './commands.js';
+import { authorize, reject, Reject, requirePermission, type ApplyContext, type ApplyResult, type Check } from './errors.js';
+import { handleRegister, isRegisterCommand, emptyRegister } from '../register/machine.js';
+export type { Authorizer, ApplyContext, ApplyResult, OrderError, OrderErrorCode } from './errors.js';
 import type {
   AuditHint,
   DomainEvent,
@@ -20,56 +23,10 @@ import type {
  * die Cloud kann denselben Verlauf nachspielen. Konfliktregeln: OFFLINE_STRATEGY §5 (OFF-008).
  */
 
-/** Rechteprüfung, strukturell kompatibel mit `PermissionSet` aus `@boho/permissions` */
-export interface Authorizer {
-  has(key: string): boolean;
-  constraintsFor(key: string): { maxDiscountBp?: number; ownOnly?: boolean; withinMinutes?: number } | null;
-}
-export interface ApplyContext {
-  actor: Authorizer;
-  /** Rechte der freigebenden Person (Manager-Freigabe, POS-016), falls vorhanden */
-  approver?: Authorizer | null;
-}
-
-export type OrderErrorCode =
-  | 'VALIDATION'
-  | 'ORDER_EXISTS'
-  | 'ORDER_NOT_FOUND'
-  | 'ORDER_NOT_OPEN'
-  | 'LINE_EXISTS'
-  | 'LINE_NOT_FOUND'
-  | 'LINE_ALREADY_SENT'
-  | 'LINE_NOT_SENT'
-  | 'QUANTITY_EXCEEDED'
-  | 'NOTHING_TO_SEND'
-  | 'SEND_EXISTS'
-  | 'SEND_NOT_FOUND'
-  | 'TABLE_NOT_FOUND'
-  | 'TABLE_OCCUPIED'
-  | 'TABLE_HAS_ORDERS'
-  | 'ORDER_HAS_SENT_LINES'
-  | 'FORBIDDEN'
-  | 'APPROVAL_REQUIRED'
-  | 'APPROVAL_INSUFFICIENT';
-export interface OrderError {
-  code: OrderErrorCode;
-  details?: Record<string, unknown>;
-}
-export type ApplyResult = { ok: true; state: LocationState; events: DomainEvent[] } | { ok: false; error: OrderError };
-
-class Reject extends Error {
-  constructor(readonly error: OrderError) {
-    super(error.code);
-  }
-}
-const reject = (code: OrderErrorCode, details?: Record<string, unknown>): never => {
-  throw new Reject({ code, ...(details ? { details } : {}) });
-};
-
 export function createLocationState(locationId: string, tableIds: readonly string[]): LocationState {
   const tables: Record<string, TableState> = {};
   for (const id of tableIds) tables[id] = { tableId: id, status: 'FREE', orderIds: [], lastActivityAt: null };
-  return { locationId, orders: {}, tables, nextOrderNumber: 1, nextTicketNumber: 1 };
+  return { locationId, orders: {}, tables, nextOrderNumber: 1, nextTicketNumber: 1, register: emptyRegister() };
 }
 
 /** Neue Tische aus den Stammdaten übernehmen, ohne laufende Belegungen anzutasten (OFF-020) */
@@ -103,26 +60,6 @@ export const activeQuantity = (l: OrderLine) => l.quantity - l.voidedQuantity - 
 export const isSent = (l: OrderLine) => (l.components ? l.components.some((c) => c.kitchen === 'SENT') : l.kitchen === 'SENT');
 const isFullyPending = (l: OrderLine) => (l.components ? l.components.every((c) => c.kitchen !== 'SENT') : l.kitchen !== 'SENT');
 
-type Check = (c: NonNullable<ReturnType<Authorizer['constraintsFor']>>, who: 'actor' | 'approver') => boolean;
-/**
- * Prüft eine Permission für den Mitarbeiter; reicht sie nicht, für die freigebende Person (POS-016).
- * Ergebnis: `approvedBy` gesetzt, wenn die Freigabe nötig war.
- */
-function authorize(ctx: ApplyContext, env: CommandEnvelope, key: string, check: Check = () => true): string | null {
-  const ok = (a: Authorizer | null | undefined, who: 'actor' | 'approver') => {
-    const c = a?.constraintsFor(key) ?? null;
-    return a?.has(key) === true && c !== null && check(c, who);
-  };
-  if (ok(ctx.actor, 'actor')) return null;
-  if (!ctx.approver || !env.approvedBy) return reject(ctx.actor.has(key) ? 'APPROVAL_REQUIRED' : 'FORBIDDEN', { permission: key });
-  if (!ok(ctx.approver, 'approver')) return reject('APPROVAL_INSUFFICIENT', { permission: key });
-  return env.approvedBy;
-}
-/** Grundrecht ohne Freigabe-Möglichkeit für einfache Bedienschritte */
-function requirePermission(ctx: ApplyContext, key: string) {
-  if (!ctx.actor.has(key)) reject('FORBIDDEN', { permission: key });
-}
-
 /** Bruttobetrag der aktiven Menge vor Rabatt */
 export function lineGross(l: OrderLine, qty = activeQuantity(l)): number {
   if (qty <= 0) return 0;
@@ -147,7 +84,9 @@ export function applyCommand(state: LocationState, env: CommandEnvelope, ctx: Ap
     return { ok: true, state: s, events };
   } catch (e) {
     if (e instanceof Reject) return { ok: false, error: e.error };
-    if (e instanceof Error && e.name === 'DomainError') return { ok: false, error: { code: 'VALIDATION', details: { message: e.message } } };
+    if (e instanceof Error && e.name === 'DomainError') {
+      return { ok: false, error: { code: 'VALIDATION', details: { message: e.message, domainCode: (e as Error & { code?: string }).code } } };
+    }
     throw e;
   }
 }
@@ -199,6 +138,21 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
     }
   };
   const releaseTables = (o: Order) => assignTables(o, []);
+  /** Abrechnung sperrt Änderungen an bereits (teil-)abgerechneten Positionen und am Bestellrabatt (Modul 3.3) */
+  const activeBills = (o: Order) => Object.values(s.register?.bills ?? {}).filter((b) => b.orderId === o.orderId && b.status !== 'CANCELLED');
+  const lockOrder = (o: Order) => {
+    if (activeBills(o).length) reject('ORDER_IN_BILLING', { orderId: o.orderId });
+  };
+  const lockLine = (o: Order, lineId: string) => {
+    for (const b of activeBills(o)) {
+      if (b.part.mode === 'AMOUNT' || b.part.lines.some((x) => x.lineId === lineId)) reject('ORDER_IN_BILLING', { orderId: o.orderId, lineId });
+    }
+  };
+
+  if (isRegisterCommand(c)) {
+    handleRegister(s, env, ctx, events, { order, touch, releaseTables, audit });
+    return;
+  }
 
   switch (c.type) {
     case 'order.open': {
@@ -232,6 +186,7 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
       const n = c.line;
       // gleichzeitiges Hinzufügen auf zwei Geräten ist additiv und kein Konflikt (§5)
       if (o.lines.some((l) => l.lineId === n.lineId)) reject('LINE_EXISTS', { lineId: n.lineId });
+      if (o.discount) lockOrder(o); // Verteilung des Bestellrabatts würde sich verschieben
       validateNewLine(n);
       let approvedBy: string | null = null;
       if (n.product.openItem || n.product.manualPrice) approvedBy = authorize(ctx, env, 'order.price.override');
@@ -252,6 +207,7 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
       requirePermission(ctx, 'order.edit');
       const o = order(c.orderId);
       const l = line(o, c.lineId);
+      lockLine(o, l.lineId);
       // gesendete Positionen werden nicht geändert, nur storniert (§5, POS-004/005)
       if (!isFullyPending(l)) reject('LINE_ALREADY_SENT', { lineId: l.lineId });
       const ch = c.changes;
@@ -272,6 +228,7 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
       requirePermission(ctx, 'order.edit');
       const o = order(c.orderId);
       const l = line(o, c.lineId);
+      lockLine(o, l.lineId);
       if (!isFullyPending(l)) reject('LINE_ALREADY_SENT', { lineId: l.lineId });
       o.lines = o.lines.filter((x) => x !== l);
       touch(o);
@@ -355,6 +312,7 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
     case 'order.returnLine': {
       const o = order(c.orderId);
       const l = line(o, c.lineId);
+      lockLine(o, l.lineId);
       reasonRequired(c.reason);
       if (!isQty(c.quantity)) reject('VALIDATION', { field: 'quantity' });
       if (!isSent(l)) reject('LINE_NOT_SENT', { lineId: l.lineId }); // ungesendete einfach entfernen (POS-004)
@@ -383,6 +341,7 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
       const o = order(c.orderId);
       reasonRequired(c.reason);
       const target = c.type === 'order.setLineDiscount' ? line(o, c.lineId) : null;
+      if (target) lockLine(o, target.lineId); else lockOrder(o);
       const gross = target ? lineGross(target) : o.lines.reduce((sum, l) => sum + lineGross(l) - lineDiscountCents(l), 0);
       let approvedBy: string | null = null;
       if (c.discount) {
@@ -424,6 +383,8 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
       const from = order(c.orderId);
       const to = order(c.toOrderId);
       if (from === to || c.lineIds.length === 0 || new Set(c.lineIds).size !== c.lineIds.length) reject('VALIDATION', { field: 'lineIds' });
+      lockOrder(from);
+      lockOrder(to);
       const moving = c.lineIds.map((id) => line(from, id));
       from.lines = from.lines.filter((l) => !moving.includes(l));
       to.lines.push(...moving);
@@ -438,6 +399,8 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
       const from = order(c.orderId);
       const into = order(c.intoOrderId);
       if (from === into) reject('VALIDATION', { field: 'intoOrderId' });
+      lockOrder(from);
+      lockOrder(into);
       if (into.serviceType !== 'TABLE' || from.serviceType !== 'TABLE') reject('VALIDATION', { field: 'serviceType' });
       into.lines.push(...from.lines);
       into.allergyNotes.push(...from.allergyNotes.filter((n) => !into.allergyNotes.some((x) => x.seat === n.seat && x.note === n.note)));
@@ -466,6 +429,7 @@ function handle(s: LocationState, env: CommandEnvelope, ctx: ApplyContext, event
       requirePermission(ctx, 'order.edit');
       const o = order(c.orderId);
       reasonRequired(c.reason);
+      lockOrder(o);
       if (o.lines.some(isSent)) reject('ORDER_HAS_SENT_LINES');
       o.status = 'CANCELLED';
       releaseTables(o);

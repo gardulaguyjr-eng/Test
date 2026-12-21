@@ -1,5 +1,8 @@
 import {
+  buildCashClosing,
+  buildInvoiceReceipt,
   buildKitchenTicket,
+  buildProvisionalReceipt,
   buildTestPage,
   decideAfterAttempt,
   initialJobState,
@@ -15,13 +18,14 @@ import type { MasterDataSnapshot } from '@boho/validation';
 import type { Clock } from '../core/clock.js';
 import type { Db } from '../store/database.js';
 import type { PlannedJob } from './routing.js';
+import type { ReceiptJob, ReceiptPayload } from '../core/finance.js';
 
 type Printer = MasterDataSnapshot['printers'][number];
 export type PrintTransport = (data: Uint8Array, printer: Printer) => Promise<AttemptOutcome>;
 
 export interface PrintJobRow {
   id: string;
-  kind: 'KITCHEN' | 'TEST';
+  kind: 'KITCHEN' | 'TEST' | 'RECEIPT' | 'DRAWER';
   ticket_id: string | null;
   station_id: string | null;
   printer_id: string;
@@ -93,6 +97,16 @@ export class PrintSpooler {
        VALUES (?, 'KITCHEN', ?, ?, ?, 'QUEUED', ?, ?, ?, ?, ?, ?)`,
     );
     for (const j of jobs) ins.run(j.id, j.ticketId, j.stationId, j.printerId, JSON.stringify(initialJobState(j.printerId)), JSON.stringify(j.payload), j.locale, now.getTime(), now.toISOString(), now.toISOString());
+  }
+
+  /** Kassenbelege und Schubladenimpulse; ebenfalls in der Journal-Transaktion (PRT-013, PRT-014) */
+  enqueueReceipts(jobs: readonly ReceiptJob[]): void {
+    const now = this.clock.now();
+    const ins = this.db.prepare(
+      `INSERT OR IGNORE INTO print_jobs (id, kind, ticket_id, station_id, printer_id, status, state, payload, locale, next_attempt_at, created_at, updated_at)
+       VALUES (?, ?, ?, NULL, ?, 'QUEUED', ?, ?, ?, ?, ?, ?)`,
+    );
+    for (const j of jobs) ins.run(j.id, j.kind, j.refId, j.printerId, JSON.stringify(initialJobState(j.printerId)), JSON.stringify(j.payload), j.locale, now.getTime(), now.toISOString(), now.toISOString());
   }
 
   enqueueTestPage(id: string, printerId: string, locale: Locale, input: TestPageInput): void {
@@ -173,6 +187,17 @@ export class PrintSpooler {
     const opts = { locale: job.locale, timeZone: this.timeZone() };
     const render = { codePage: printer.codePage, paperWidthMm: printer.paperWidthMm };
     if (job.kind === 'TEST') return renderEscPos(buildTestPage(JSON.parse(job.payload) as TestPageInput, opts), render);
+    // Schublade: nur der Impuls, kein Papier (PRT-014). Bei unbekanntem Ausgang nicht wiederholen lassen wäre
+    // falsch herum: ein zweiter Impuls ist harmlos, ein fehlender verzögert nur das Rückgeld.
+    if (job.kind === 'DRAWER') return renderEscPos({ blocks: [] }, render, { cut: false, drawerKick: true });
+    if (job.kind === 'RECEIPT') {
+      const p = JSON.parse(job.payload) as ReceiptPayload;
+      if (p.kind === 'PROVISIONAL') return renderEscPos(buildProvisionalReceipt(p.provisional, opts), render);
+      if (p.kind === 'CASH_CLOSING') return renderEscPos(buildCashClosing({ ...p.closing, duplicate: st.markRetry }, opts), render);
+      // Wiederholung nach unbekanntem Ausgang druckt nie ein zweites Original, sondern ein Duplikat (INV-009, PRT-011)
+      const duplicate = p.kind === 'DUPLICATE' ? { copyNo: p.copyNo } : st.markRetry ? { copyNo: null } : null;
+      return renderEscPos(buildInvoiceReceipt(p.invoice, { ...opts, tableNames: p.tableNames, hash: p.hash, duplicate }), render);
+    }
     const input = JSON.parse(job.payload) as KitchenTicketInput;
     const flags = [...input.flags];
     // Auf dem Ersatzdrucker steht der Stationsname groß oben; NOTFALL bleibt dem Notfallablauf vorbehalten (OFF-015)

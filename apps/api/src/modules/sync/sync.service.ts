@@ -144,7 +144,7 @@ export class SyncService {
     const meta = new Map<number, { deviceIssuedAt: string; acceptedAt: string }>();
     let invalid: { atSeq: number; error: { code: string; details?: unknown } } | null = null;
     for (const e of batch.entries) {
-      const parsed = parseEnvelope(e.envelope);
+      const parsed = parseEnvelope(e.envelope, { stamped: true });
       if (!parsed.ok) {
         invalid = { atSeq: e.locationSeq, error: parsed.error };
         break;

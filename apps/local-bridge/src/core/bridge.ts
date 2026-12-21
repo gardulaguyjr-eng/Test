@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_LOCKOUT_POLICY, getDummyHash, isLocked, randomToken, registerFailure, verifyDeviceAssertion, verifySecret } from '@boho/auth';
-import { createLocationState, type ApplyContext, type CommandEnvelope, type DomainEvent, type LocationState } from '@boho/domain';
+import { businessDate, createLocationState, type ApplyContext, type CommandEnvelope, type DomainEvent, type LocationState } from '@boho/domain';
 import { Journal, parseEnvelope, type ContextResolver, type JournalEntry } from '@boho/offline-sync';
 import { PermissionSet, type PermissionKey } from '@boho/permissions';
 import type { Locale } from '@boho/translations';
@@ -8,6 +8,7 @@ import { masterDataSnapshotSchema, type MasterDataSnapshot } from '@boho/validat
 import { planKitchenJobs } from '../print/routing.js';
 import { PrintSpooler, type PrintEvent, type PrintTransport, type PrinterStatus } from '../print/spooler.js';
 import { Catalog, checkCommand } from './catalog-check.js';
+import { archiveInvoices, financeStamp, FinanceError, loadInvoice, planReceiptJobs } from './finance.js';
 import type { Db } from '../store/database.js';
 import type { Clock } from './clock.js';
 import { BridgeError } from './errors.js';
@@ -378,16 +379,28 @@ export class BridgeCore {
     env.issuedAt = now.toISOString();
     const catalogError = checkCommand(env.command, this.catalog!, this.journal.state, this.soldOut, now);
     if (catalogError) return this.reject(env.eventId, catalogError);
+    // Fakten für Kassenbefehle (Steuersätze, Geschäftstag, Nummernkreis, Original), DEC-064
+    try {
+      const stamp = financeStamp(this.catalog!.md, this.journal.state, env, this.opts.db, now);
+      if (stamp) env.stamp = stamp;
+    } catch (e) {
+      if (e instanceof FinanceError) return this.reject(env.eventId, { code: e.code, ...(e.details ? { details: e.details } : {}) });
+      throw e;
+    }
 
     const r = this.journal.submit(env);
     if (r.status === 'rejected') return this.reject(env.eventId, r.error);
     const md = this.catalog!.md;
     const jobs = r.events.flatMap((e) => (e.type === 'kitchen.ticket' ? planKitchenJobs(e.ticket, md) : []));
     const db = this.opts.db;
+    const receipts = planReceiptJobs(md, this.journal.state, env.eventId, r.events, db);
     try {
       db.transaction(() => {
         db.prepare('INSERT INTO journal (location_seq, event_id, envelope, device_issued_at, accepted_at) VALUES (?, ?, ?, ?, ?)').run(r.locationSeq, env.eventId, JSON.stringify(env), deviceIssuedAt, now.toISOString());
+        // Beleg, Druckauftrag und Journal entstehen gemeinsam oder gar nicht (INV-004: keine Nummer ohne Beleg)
+        archiveInvoices(db, r.events, r.locationSeq);
         this.spooler.enqueueKitchen(jobs);
+        this.spooler.enqueueReceipts(receipts);
         for (const e of r.events) {
           if (e.type !== 'audit') continue;
           this.audit({ deviceId: env.deviceId, employeeId: env.actorId, approvedBy: e.audit.approvedBy, action: e.audit.action, resourceType: e.audit.resourceType, resourceId: e.audit.resourceId, before: e.audit.before, after: e.audit.after, reason: e.audit.reason, locationSeq: r.locationSeq, at: now.toISOString() });
@@ -398,7 +411,7 @@ export class BridgeCore {
       throw err;
     }
     this.broadcast({ type: 'journal', locationSeq: r.locationSeq, eventId: env.eventId, events: r.events });
-    return { status: 'accepted', eventId: env.eventId, locationSeq: r.locationSeq, duplicate: false, events: r.events, printJobIds: jobs.map((j) => j.id), clockSkewMs: skew, clockSkewWarning: Math.abs(skew) > CLOCK_SKEW_WARN_MS };
+    return { status: 'accepted', eventId: env.eventId, locationSeq: r.locationSeq, duplicate: false, events: r.events, printJobIds: [...jobs.map((j) => j.id), ...receipts.map((j) => j.id)], clockSkewMs: skew, clockSkewWarning: Math.abs(skew) > CLOCK_SKEW_WARN_MS };
   }
 
   // ------------------------------------------------------------------ Ausverkauft (CAT-012)
@@ -424,6 +437,33 @@ export class BridgeCore {
     this.spooler.enqueueTestPage(id, p.id, locale, { printerName: p.name, host: p.host, port: p.port, codePage: p.codePage, paperWidthMm: p.paperWidthMm, printedAt: this.opts.clock.now().toISOString() });
     return id;
   }
+  /** Beleg aus dem Archiv (Anzeige am POS, Duplikat); nur mit `invoice.view` */
+  invoice(session: EmployeeSession, invoiceId: string): { invoice: unknown; hash: string } {
+    if (!this.hasPermission(session.employeeId, 'invoice.view')) throw new BridgeError(403, 'FORBIDDEN', { permission: 'invoice.view' });
+    const inv = loadInvoice(this.opts.db, invoiceId);
+    if (!inv) throw new BridgeError(404, 'NOT_FOUND');
+    // Service sieht nur Belege des laufenden Geschäftstags (Rechtematrix, SECURITY.md)
+    if (this.viewLimitedToToday(session) && inv.snapshot.businessDate !== this.todayBusinessDate()) throw new BridgeError(403, 'FORBIDDEN', { permission: 'invoice.view', constraint: 'currentBusinessDayOnly' });
+    return { invoice: inv.snapshot, hash: inv.hash };
+  }
+
+  /** Belege einer Bestellung (Kopfdaten) */
+  invoicesOfOrder(session: EmployeeSession, orderId: string): { invoiceId: string; type: string; number: string | null; totalGrossCents: number; issuedAt: string }[] {
+    if (!this.hasPermission(session.employeeId, 'invoice.view')) throw new BridgeError(403, 'FORBIDDEN', { permission: 'invoice.view' });
+    const today = this.viewLimitedToToday(session) ? this.todayBusinessDate() : null;
+    const rows = this.opts.db.prepare('SELECT invoice_id, type, number, total_gross_cents, issued_at FROM invoices WHERE order_id = ? AND (? IS NULL OR business_date = ?) ORDER BY location_seq').all(orderId, today, today) as { invoice_id: string; type: string; number: string | null; total_gross_cents: number; issued_at: string }[];
+    return rows.map((r) => ({ invoiceId: r.invoice_id, type: r.type, number: r.number, totalGrossCents: r.total_gross_cents, issuedAt: r.issued_at }));
+  }
+
+  private viewLimitedToToday(session: EmployeeSession): boolean {
+    const staff = this.requireMasterData().staff.find((x) => x.employeeId === session.employeeId);
+    return staff ? this.permissionsOf(staff).constraintsFor('invoice.view')?.currentBusinessDayOnly === true : true;
+  }
+  private todayBusinessDate(): string {
+    const md = this.requireMasterData();
+    return businessDate(this.opts.clock.now(), md.timeZone, md.finance?.businessDayStart ?? '05:00');
+  }
+
   printerStatus(): PrinterStatus[] {
     return this.spooler.status();
   }

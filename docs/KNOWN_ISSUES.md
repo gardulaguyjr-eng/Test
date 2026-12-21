@@ -80,4 +80,10 @@ verfälscht. Die Einträge sind Einschränkungen, offene Abhängigkeiten oder be
 |---|---|---|---|---|
 | K-51 | Menüs: Steueraufteilung | Die anteilige Aufteilung braucht den Einzelpreis jedes Bestandteils im Positions-Snapshot (`referencePriceCents`). Fehlt er, gilt für das ganze Menü die Steuerklasse des Menüartikels. Die Kassen-App bietet Menüs noch nicht an (K-39), Positionen ohne diese Angabe gibt es daher nicht. | Keine, solange Menüs an der Kasse fehlen. | Bridge setzt und prüft den Einzelpreis aus dem Katalog, sobald Menüs an der Kasse kommen (Modul 3.3/3.11). |
 | K-52 | Steuer-Testkatalog | 58 Fälle laufen in der CI; die Freigabe durch den Fiduciaire (TAX-011, Abnahmekriterium 6) steht aus. Die Sätze und die Klasse „vor Ort 3 % / Take-away 8 %“ sind Annahmen zur Prüfung der Rechenregeln. | Rechenregeln nicht extern bestätigt. | Fiduciaire prüft `docs/compliance/tax-test-catalog.md`. |
+| K-53 | Belegindex im Zustand | Der Index aller Belege wird im Bestellzustand geführt und wächst bis zum Tagesabschluss; das Kürzen folgt mit Modul 3.9. | 3.9 |
+| K-54 | Kassensummen sichtbar | Der Zustand, den alle Geräte erhalten, enthält die Summen der Kassensitzungen. Eine Filterung je Recht folgt mit den Oberflächen (3.11). | 3.11 |
+| K-55 | Kartenzahlung | Bis Modul 3.5 nur „Karte manuell“ (separates Terminal) und „extern“. | 3.5 |
+| K-56 | Belegtexte Luxemburgisch | Die Belegtexte gibt es auf Französisch, Deutsch und Englisch, nicht auf Luxemburgisch. | offen |
+| K-57 | Finanzdaten aus der Cloud | Der Stammdatenexport der Cloud liefert den Abschnitt `finance` noch nicht; bisher nur über die Datei der Bridge. | 3.4 |
+| K-58 | Kassen-App | Bezahlen, Belege und Kassensitzung sind noch nicht in der Kassen-App bedienbar. | 3.11 |
 

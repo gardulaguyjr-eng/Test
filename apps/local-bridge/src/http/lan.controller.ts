@@ -132,6 +132,23 @@ export class LanController {
     return this.bridge.submitCommand(session, b.command, b.approval);
   }
 
+  /** Beleg aus dem Archiv der Bridge (INV-009); Rechte und Tagesgrenze prüft die Bridge */
+  @Get('invoices/:id')
+  invoice(@Req() req: Request, @Param() params: unknown) {
+    const deviceId = this.bridge.authenticateDevice(bearer(req));
+    const session = this.bridge.authenticateSession(deviceId, sessionHeader(req));
+    const { id } = parse(idParams, params);
+    return this.bridge.invoice(session, id);
+  }
+
+  @Get('orders/:id/invoices')
+  orderInvoices(@Req() req: Request, @Param() params: unknown) {
+    const deviceId = this.bridge.authenticateDevice(bearer(req));
+    const session = this.bridge.authenticateSession(deviceId, sessionHeader(req));
+    const { id } = parse(idParams, params);
+    return { items: this.bridge.invoicesOfOrder(session, id) };
+  }
+
   @Get('printers')
   printers(@Req() req: Request) {
     const deviceId = this.bridge.authenticateDevice(bearer(req));

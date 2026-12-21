@@ -102,3 +102,31 @@ Geschäftstags. Gäste zählen je Bestellung einmal, auch bei mehreren Teilbeleg
 vor Belegausgabe kommen aus den Bestellungen (`voidStats`). Gleiche Grunddaten ergeben in jeder
 Reihenfolge denselben Bericht (RPT-009). Fortlaufende Z-Nummer, Snapshot und Hash setzt die Bridge
 (Modul 3.9).
+
+## 9. Belege und Bargeld auf der Bridge (Modul 3.3)
+
+**Kassenbefehle** laufen durch denselben Zustandsautomaten wie Bestellungen (`packages/domain/src/register`):
+`bill.open`, `bill.cancel`, `bill.provisional`, `bill.issue`, `payment.add` (Bar, Karte manuell, extern),
+`payment.void`, `order.close`, `invoice.credit`, `invoice.duplicate`, `cash.open`, `cash.movement`, `cash.close`.
+
+- **Sperren:** Solange ein offener Teilbeleg existiert, sind die betroffenen Positionen gesperrt
+  (`ORDER_IN_BILLING`). Ein Tisch kann während einer Teilzahlung verschoben werden; die Positionen bleiben
+  beim Beleg (Szenario 8).
+- **Fakten der Bridge (`FinanceStamp`):** Steuersätze zum Geschäftstag, Geschäftstag, Kasse, Schulungsmodus,
+  Aussteller, Nummernkreise, Tischstatus nach Abschluss, Belegsprache und bei Gutschrift/Duplikat das
+  Original. Die Bridge setzt sie in den Umschlag; ein Gerät darf keinen Stempel senden (wird abgewiesen).
+  Journal und Cloud übernehmen den Stempel, dadurch ist die Wiederholung deterministisch (OFF-019).
+- **Nummern:** Präfix + 6-stelliger Zähler je Nummernkreis (Beleg, Rechnung, Gutschrift); Vergabe nur im
+  Zustandsautomaten, also streng fortlaufend in Journalreihenfolge. Schulungsbelege erhalten keine Nummer.
+- **Prüfwertkette:** `hash = SHA-256(kanonisches JSON des Snapshots inkl. previousHash)` je Nummernkreis.
+- **Archiv:** SQLite-Tabelle `invoices` (Migration 2) mit eindeutiger Nummer, Folge und Prüfwert; Trigger
+  verhindern UPDATE und DELETE. Vor jeder Migration einer bestehenden Datei legt die Bridge eine Kopie
+  `*.pre-v{n}-{zeit}.sqlite` an (Regel 32).
+- **Bargeld:** Barzahlung braucht eine offene Kassensitzung der Kasse des Geräts; Betrag + Trinkgeld werden
+  als Verkauf gebucht, die Schublade öffnet (ESC p). Entnahmen über den erwarteten Bestand werden abgewiesen;
+  eine Differenz beim Abschluss braucht einen Grund (CASH-007).
+- **Druck:** Beleg, Zwischenrechnung, Duplikat (mit Zählnummer) und Kassenabschluss über die bestehende
+  Druckwarteschlange. Eine Wiederholung nach unklarem Ausgang druckt als Duplikat, nie als zweites Original.
+- **Rechte:** `invoice.view` (SERVICE nur Belege des laufenden Geschäftstags), `invoice.correct` und
+  `payment.refund` für Gutschriften und Erstattungen, `invoice.reprint` für Duplikate, `cash.drawer.open`
+  für Öffnen ohne Verkauf.

@@ -65,7 +65,7 @@ export class Journal {
       const rej = this.rejected.get(eventId);
       if (rej) return { status: 'rejected', eventId, error: rej, duplicate: true };
     }
-    const parsed = parseEnvelope(raw);
+    const parsed = parseEnvelope(raw, { stamped: true }); // von der Bridge ergänzte Fakten sind hier erlaubt; Geräte prüft die Bridge vorher ohne
     if (!parsed.ok) return { status: 'rejected', eventId, error: parsed.error, duplicate: false };
     const env = parsed.envelope;
     const ctx = this.resolve(env);

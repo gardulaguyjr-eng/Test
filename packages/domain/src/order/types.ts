@@ -1,4 +1,5 @@
 import type { Discount, MenuTaxSplitMethod } from '../pricing.js';
+import type { RegisterEvent, RegisterState } from '../register/types.js';
 
 /**
  * Bestell-Domäne (POS-001…022, TBL-005…007): Datentypen. Positionen tragen einen Snapshot von Name,
@@ -96,7 +97,8 @@ export interface SendRecord {
   /** gesendete Einheiten (für den Nachdruck, POS-010) */
   units: { lineId: string; componentId: string | null }[];
 }
-export type OrderStatus = 'OPEN' | 'CANCELLED' | 'MERGED';
+/** CLOSED: vollständig abgerechnet und geschlossen (POS-024) */
+export type OrderStatus = 'OPEN' | 'CANCELLED' | 'MERGED' | 'CLOSED';
 export interface Order {
   orderId: string;
   number: number;
@@ -131,6 +133,8 @@ export interface LocationState {
   tables: Record<string, TableState>;
   nextOrderNumber: number;
   nextTicketNumber: number;
+  /** Kassenzustand (Phase 3); fehlt in älteren Zuständen und wird bei Bedarf angelegt */
+  register?: RegisterState;
 }
 
 export type TicketFlag = 'RESEND' | 'VOID' | 'REPRINT';
@@ -167,7 +171,7 @@ export interface KitchenTicketDraft {
 /** Hinweis für den Audit-Log; geschrieben von der Bridge in derselben Transaktion (AUD-004) */
 export interface AuditHint {
   action: string;
-  resourceType: 'order' | 'order_line' | 'table';
+  resourceType: 'order' | 'order_line' | 'table' | 'bill' | 'invoice' | 'payment' | 'cash_session' | 'cash_movement';
   resourceId: string;
   before: unknown;
   after: unknown;
@@ -178,4 +182,5 @@ export type DomainEvent =
   | { type: 'order.changed'; orderId: string; version: number }
   | { type: 'table.changed'; tableId: string; status: TableStatus }
   | { type: 'kitchen.ticket'; ticket: KitchenTicketDraft }
-  | { type: 'audit'; audit: AuditHint };
+  | { type: 'audit'; audit: AuditHint }
+  | RegisterEvent;

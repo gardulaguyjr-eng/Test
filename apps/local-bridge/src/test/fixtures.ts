@@ -47,6 +47,11 @@ export const CHEF = U(102); // Manager
 export const KARL = U(103); // Küche
 export const DEV_A = U(200);
 export const DEV_B = U(201);
+export const DEV_TRAIN = U(202);
+export const REG_1 = U(310);
+export const SEQ_R = U(300);
+export const SEQ_F = U(301);
+export const SEQ_G = U(302);
 export const PINS: Record<string, string> = { [ANNA]: '2580', [BEN]: '1397', [CHEF]: '8642', [KARL]: '5173' };
 
 const grants = (role: SystemRoleKey) => ROLE_TEMPLATES.find((r) => r.key === role)!.grants.map((g) => ({ key: g.key, constraints: g.constraints ?? null }));
@@ -132,6 +137,22 @@ export async function masterData(devices: Record<string, TestDevice>, o: Partial
         { id: O_CHEESE, groupId: G_EXTRA, name: i18n('Fromage', 'Käse', 'Cheese'), kitchenName: 'FROMAGE' },
       ],
     },
+    finance: {
+      taxRates: [
+        // fiktive Sätze zum Testen der Rechenregeln, nicht die Luxemburger Sätze (Q-LEG-03)
+        { taxClassId: TAX_FOOD, saleContext: 'DINE_IN', rateBp: 300, validFrom: '2020-01-01', validTo: null },
+        { taxClassId: TAX_FOOD, saleContext: 'TAKEAWAY', rateBp: 800, validFrom: '2020-01-01', validTo: null },
+        { taxClassId: TAX_DRINK, saleContext: 'ANY', rateBp: 1700, validFrom: '2020-01-01', validTo: null },
+      ],
+      taxRounding: 'PER_RATE',
+      issuer: { name: 'Restaurant Démo SARL', addressLines: ['1, rue de l’Exemple', 'L-0000 Démoville'], vatNumber: 'LU00000000', extra: {} },
+      sequences: { RECEIPT: { sequenceId: SEQ_R, prefix: 'R-' }, INVOICE: { sequenceId: SEQ_F, prefix: 'F-' }, CREDIT_NOTE: { sequenceId: SEQ_G, prefix: 'G-' } },
+      registers: [{ id: REG_1, name: 'Bar', deviceIds: [DEV_A, DEV_TRAIN], receiptPrinterId: PR_BAR, drawerPrinterId: PR_BAR }],
+      trainingDeviceIds: [DEV_TRAIN],
+      tableAfterClose: 'CLEANING',
+      businessDayStart: '05:00',
+      receiptLocale: 'fr',
+    },
     ...o,
   };
 }
@@ -162,7 +183,7 @@ export interface Harness {
 }
 
 export async function harness(path = ':memory:'): Promise<Harness> {
-  const devices = { [DEV_A]: createTestDevice(), [DEV_B]: createTestDevice() };
+  const devices = { [DEV_A]: createTestDevice(), [DEV_B]: createTestDevice(), [DEV_TRAIN]: createTestDevice() };
   const db = openDatabase(path);
   const clock = new ManualClock(Date.parse('2026-12-21T11:00:00Z'));
   const printers = new FakePrinters();

@@ -10,3 +10,4 @@ export * from './retry.js';
 export * from './layouts/format.js';
 export * from './layouts/kitchen-ticket.js';
 export * from './layouts/test-page.js';
+export * from './layouts/receipt.js';
