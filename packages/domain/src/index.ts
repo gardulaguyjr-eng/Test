@@ -10,3 +10,4 @@ export * from './order/index.js';
 export * from './billing/index.js';
 export * from './finance/index.js';
 export * from './register/index.js';
+export * from './voucher/index.js';

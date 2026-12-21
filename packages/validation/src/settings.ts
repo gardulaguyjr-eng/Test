@@ -35,6 +35,15 @@ export const SETTING_DEFINITIONS = {
    * Bis Q-PAY-01 entschieden ist, gibt es nur den Simulator, und den nicht in Produktion.
    */
   'payment.provider': { scope: 'tenant', schema: z.enum(['NONE', 'SIMULATOR']), default: 'NONE' },
+  /** Gutscheine (Q-LEG-09, DEC-065): Laufzeit in Monaten, Erstattung des Restwerts, Steuerart, freie Beträge */
+  'voucher.validityMonths': { scope: 'tenant', schema: z.int().min(1).max(360), default: 36 },
+  'voucher.refundAllowed': { scope: 'tenant', schema: z.boolean(), default: false },
+  'voucher.purpose': { scope: 'tenant', schema: z.enum(['SINGLE', 'MULTI']), default: 'MULTI' },
+  'voucher.openRange': {
+    scope: 'tenant',
+    schema: z.strictObject({ minCents: z.int().min(100).max(1_000_000), maxCents: z.int().min(100).max(10_000_000) }).refine((v) => v.minCents <= v.maxCents),
+    default: { minCents: 1_000, maxCents: 50_000 },
+  },
 } as const satisfies Record<string, { scope: 'tenant' | 'location'; schema: z.ZodType; default: unknown }>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;

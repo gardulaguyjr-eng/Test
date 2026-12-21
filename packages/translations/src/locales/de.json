@@ -72,7 +72,21 @@
     "PAYMENT_ATTEMPT_MISMATCH": "Diese Zahlung existiert bereits mit anderen Daten.",
     "PAYMENT_ATTEMPT_NOT_FOUND": "Kartenzahlung nicht gefunden.",
     "PAYMENT_INVALID_STATE": "Im aktuellen Zahlungsstatus nicht möglich.",
-    "WEBHOOK_SIGNATURE_INVALID": "Ungültige Webhook-Signatur."
+    "WEBHOOK_SIGNATURE_INVALID": "Ungültige Webhook-Signatur.",
+    "VOUCHER_NOT_FOUND": "Gutschein nicht gefunden.",
+    "VOUCHER_CODE_INVALID": "Ungültiger Gutscheincode.",
+    "VOUCHER_CODE_TAKEN": "Dieser Gutscheincode existiert bereits.",
+    "VOUCHER_NOT_ACTIVE": "Der Gutschein ist noch nicht aktiv.",
+    "VOUCHER_EXPIRED": "Der Gutschein ist abgelaufen.",
+    "VOUCHER_BLOCKED": "Der Gutschein ist gesperrt.",
+    "VOUCHER_CANCELLED": "Der Gutschein ist storniert.",
+    "VOUCHER_INSUFFICIENT": "Restwert des Gutscheins reicht nicht aus.",
+    "VOUCHER_USED": "Der Gutschein wurde bereits verwendet und kann nicht mehr storniert werden.",
+    "VOUCHER_AMOUNT_INVALID": "Ungültiger Betrag für diesen Gutschein.",
+    "VOUCHER_VALIDITY_INVALID": "Ungültiges Gültigkeitsdatum.",
+    "VOUCHER_REFUND_NOT_ALLOWED": "Die Erstattung von Gutscheinen ist nicht erlaubt.",
+    "VOUCHER_IDEMPOTENCY_MISMATCH": "Dieser Schlüssel wurde bereits für einen anderen Vorgang verwendet.",
+    "VOUCHER_REDEMPTION_NOT_FOUND": "Einlösung des Gutscheins nicht gefunden."
   },
   "roles": {
     "title": "Rollen",

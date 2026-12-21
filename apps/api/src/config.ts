@@ -21,6 +21,8 @@ export const configSchema = z
     REDIS_KEY_PREFIX: z.string().default('boho:'),
     JWT_SECRET: z.string().min(32),
     FIELD_ENCRYPTION_KEYS: z.string().min(10),
+    /** Schlüssel für den HMAC der Gutscheincodes (Suche ohne Klartext, SEC-022); nicht rotierbar ohne Neuberechnung */
+    VOUCHER_CODE_HASH_KEY: z.string().min(32),
     COOKIE_SECURE: bool.default(true),
     TRUST_PROXY: bool.default(false),
     ADMIN_WEB_ORIGIN: z.url().default('http://localhost:3000'),

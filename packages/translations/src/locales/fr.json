@@ -72,7 +72,21 @@
     "PAYMENT_ATTEMPT_MISMATCH": "Ce paiement existe déjà avec d'autres données.",
     "PAYMENT_ATTEMPT_NOT_FOUND": "Paiement par carte introuvable.",
     "PAYMENT_INVALID_STATE": "Action impossible dans l'état actuel du paiement.",
-    "WEBHOOK_SIGNATURE_INVALID": "Signature du webhook invalide."
+    "WEBHOOK_SIGNATURE_INVALID": "Signature du webhook invalide.",
+    "VOUCHER_NOT_FOUND": "Bon d'achat introuvable.",
+    "VOUCHER_CODE_INVALID": "Code de bon invalide.",
+    "VOUCHER_CODE_TAKEN": "Ce code de bon existe déjà.",
+    "VOUCHER_NOT_ACTIVE": "Le bon n'est pas encore actif.",
+    "VOUCHER_EXPIRED": "Le bon est expiré.",
+    "VOUCHER_BLOCKED": "Le bon est bloqué.",
+    "VOUCHER_CANCELLED": "Le bon est annulé.",
+    "VOUCHER_INSUFFICIENT": "Solde du bon insuffisant.",
+    "VOUCHER_USED": "Le bon a déjà été utilisé et ne peut plus être annulé.",
+    "VOUCHER_AMOUNT_INVALID": "Montant invalide pour ce bon.",
+    "VOUCHER_VALIDITY_INVALID": "Date de validité invalide.",
+    "VOUCHER_REFUND_NOT_ALLOWED": "Le remboursement des bons n'est pas autorisé.",
+    "VOUCHER_IDEMPOTENCY_MISMATCH": "Cette clé a déjà été utilisée pour une autre opération.",
+    "VOUCHER_REDEMPTION_NOT_FOUND": "Utilisation du bon introuvable."
   },
   "roles": {
     "title": "Rôles",

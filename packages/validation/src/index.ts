@@ -12,3 +12,4 @@ export * from './sync.js';
 export * from './finance.js';
 export * from './card-data.js';
 export * from './payments.js';
+export * from './vouchers.js';

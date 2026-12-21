@@ -120,6 +120,8 @@ model Location {
   refunds           Refund[]
   cardAttempts      CardPaymentAttempt[]
   paymentWebhooks   PaymentWebhookEvent[]
+  vouchersSold      Voucher[]
+  voucherEntries    VoucherEntry[]
   cashSessionEvents CashSessionEvent[]
   cashMovements     CashMovementRecord[]
 
@@ -1585,4 +1587,64 @@ model CashMovementRecord {
   @@unique([tenantId, locationId, movementId])
   @@index([tenantId, cashSessionId])
   @@map("cash_movements")
+}
+
+/// Gutschein (Modul 3.6, VOU-001…016). Der Wert steht nur im Ledger (voucher_entries), nie hier.
+/// Der Code liegt als HMAC zur Suche und verschlüsselt mit Schlüsselversion (SEC-009/010) vor.
+model Voucher {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @db.Uuid
+  /// Standort des Verkaufs (null: Import oder Backoffice)
+  locationId     String?   @db.Uuid
+  codeHash       String
+  codeEnc        String
+  codeLast4      String
+  /// FIXED (fester Wert) oder OPEN (frei wählbar, VOU-002)
+  kind           String
+  /// SINGLE (Einzweck) oder MULTI (Mehrzweck, TAX-008, VOU-019)
+  purpose        String
+  /// POS, ONLINE, IMPORT
+  source         String
+  saleInvoiceId  String?   @db.Uuid
+  saleLineId     String?   @db.Uuid
+  buyerName      String?
+  buyerEmail     String?
+  recipientName  String?
+  recipientEmail String?
+  message        String?
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy      String?   @db.Uuid
+
+  location Location?      @relation(fields: [tenantId, locationId], references: [tenantId, id])
+  entries  VoucherEntry[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, codeHash])
+  @@index([tenantId, createdAt])
+  @@map("vouchers")
+}
+
+/// Buchung im Gutschein-Ledger; nur anfügen (VOU-006). Idempotenz je Gutschein über den Schlüssel (VOU-018).
+model VoucherEntry {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @db.Uuid
+  voucherId      String    @db.Uuid
+  type           String
+  amountCents    Int
+  validUntil     DateTime? @db.Date
+  idempotencyKey String
+  reverses       String?
+  locationId     String?   @db.Uuid
+  invoiceId      String?   @db.Uuid
+  paymentId      String?   @db.Uuid
+  reason         String?
+  at             DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy      String?   @db.Uuid
+
+  voucher  Voucher   @relation(fields: [tenantId, voucherId], references: [tenantId, id])
+  location Location? @relation(fields: [tenantId, locationId], references: [tenantId, id])
+
+  @@unique([tenantId, voucherId, idempotencyKey])
+  @@index([tenantId, at])
+  @@map("voucher_entries")
 }

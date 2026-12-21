@@ -483,6 +483,32 @@ describe('[TST-060] [PAY-006] [PAY-008] Kartenzahlungen', () => {
   });
 });
 
+describe('[TST-061] [VOU-017] [DB-009] Gutscheine', () => {
+  const vId = '01900000-0000-7000-8000-000000000d01';
+  const entry = (o: Record<string, unknown>) => withTenant(db.app, A.tenantId, (tx) => tx.voucherEntry.create({ data: { tenantId: A.tenantId, voucherId: vId, at: new Date(), ...o } as never }));
+  it('[VOU-017] Vorzeichen je Buchungsart, kein negativer Restwert, Buchungen unveränderlich', async () => {
+    await withTenant(db.app, A.tenantId, (tx) => tx.voucher.create({ data: { id: vId, tenantId: A.tenantId, codeHash: 'a'.repeat(64), codeEnc: 'v1:x', codeLast4: 'ABCD', kind: 'FIXED', purpose: 'MULTI', source: 'IMPORT' } }));
+    await entry({ type: 'IMPORT', amountCents: 1_000, validUntil: new Date('2030-01-01'), idempotencyKey: 'imp' });
+    await expect(entry({ type: 'IMPORT', amountCents: 1_000, idempotencyKey: 'imp2' })).rejects.toThrow(/voucher_entries/); // ohne Gültigkeit
+    await expect(entry({ type: 'REDEEM', amountCents: 500, idempotencyKey: 'r1' })).rejects.toThrow(/voucher_entries/); // falsches Vorzeichen
+    await expect(entry({ type: 'REDEEM', amountCents: -1_001, idempotencyKey: 'r2' })).rejects.toThrow(/balance|Restwert|negative/i);
+    await entry({ type: 'REDEEM', amountCents: -400, idempotencyKey: 'r3' });
+    await expect(entry({ type: 'REDEEM', amountCents: -400, idempotencyKey: 'r3' })).rejects.toThrow(); // Schlüssel einmalig
+    const q = (sql: string) => withTenant(db.app, A.tenantId, (tx) => tx.$executeRawUnsafe(sql));
+    await expect(q(`UPDATE voucher_entries SET "amountCents" = -1 WHERE "idempotencyKey" = 'r3'`)).rejects.toThrow(/permission denied|immutable/);
+    await expect(q(`DELETE FROM voucher_entries`)).rejects.toThrow(/permission denied/);
+    await expect(q(`DELETE FROM vouchers`)).rejects.toThrow(/permission denied/);
+    await expect(q(`UPDATE vouchers SET "codeHash" = 'b'`)).rejects.toThrow(/permission denied/);
+    expect(await q(`UPDATE vouchers SET "recipientName" = 'Erika Beispiel' WHERE id = '${vId}'`)).toBe(1);
+  });
+
+  it('[SEC-024] Fremder Mandant sieht keine Gutscheine; Bericht nur lesend', async () => {
+    expect(await withTenant(db.app, B.tenantId, (tx) => tx.voucher.count())).toBe(0);
+    expect(await withTenant(db.app, B.tenantId, (tx) => tx.voucherEntry.count())).toBe(0);
+    await expect(db.report.$executeRawUnsafe(`DELETE FROM voucher_entries`)).rejects.toThrow(/permission denied/);
+  });
+});
+
 describe('[TST-008] [DB-010] Migrationen', () => {
   function tempConfig(migrations: string[], extra?: { name: string; sql: string }): string {
     const dir = mkdtempSync(join(tmpdir(), 'boho-mig-'));

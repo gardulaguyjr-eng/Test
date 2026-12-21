@@ -38,6 +38,8 @@ export const PERMISSIONS = [
   'voucher.extend',
   'voucher.cancel',
   'voucher.refund',
+  /** Übernahme bestehender Gutscheine mit Originalcode (MIG-005) */
+  'voucher.import',
   'deposit.manage',
   'deposit.refund',
   'product.edit',

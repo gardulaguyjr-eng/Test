@@ -53,6 +53,28 @@
 - Seed: fiktive Nummernkreise T/F/G, fiktiver Aussteller, Kasse am Bardrucker. Test TST-059; K-57 behoben,
   neue Einschränkungen K-59, K-60.
 
+**Modul 3.6a – Gutschein-Ledger in der Cloud** (abgeschlossen)
+- Domäne `voucher/`: Codes mit 16 Zeichen aus 31 eindeutigen Zeichen (ohne 0/1/I/L/O) und Prüfzeichen
+  (gewichtete Summe mod 31: erkennt jede Einzelvertauschung und jede Vertauschung benachbarter Zeichen);
+  Ledger mit den Buchungsarten Ausgabe, Import, Einlösung, Rückbuchung, Verlängerung, Storno, Erstattung,
+  Verfall, Sperre, Entsperrung; Restwert und Status werden nur aus den Buchungen berechnet (VOU-017).
+  Jede Planung ist idempotent über einen Schlüssel; gleicher Schlüssel mit anderem Inhalt ⇒ Konflikt.
+- Migration `20261226000000_vouchers` (nur hinzufügend): Tabellen `vouchers` und `voucher_entries`;
+  Vorzeichen je Buchungsart, Gültigkeit nur bei Ausgabe/Import/Verlängerung, Trigger gegen negativen
+  Restwert (mit Zeilensperre), Buchungen unveränderlich, Gutscheine nicht löschbar; RLS.
+- Code nur als HMAC (`VOUCHER_CODE_HASH_KEY`, neu in `.env`) und verschlüsselt gespeichert; Antworten und
+  Audit enthalten nur die letzten vier Zeichen (SEC-010, SEC-019).
+- API: `GET /vouchers`, `GET /vouchers/:id`, `POST /vouchers/lookup` (Sperre nach 5 Fehlversuchen für
+  15 Minuten je Benutzer, jede Prüfung im Audit), `…/extend`, `…/cancel`, `…/refund` (nur mit Einstellung
+  `voucher.refundAllowed`, Rollengrenze), `…/block`, `PATCH …/party`, `POST /vouchers/import`
+  (wiederholbar, Fehlerliste je Zeile), `GET /vouchers/liability?date=` (Verbindlichkeit zum Stichtag).
+- Neues Recht `voucher.import` (Owner, Manager); Einstellungen `voucher.validityMonths` (36),
+  `voucher.refundAllowed` (nein), `voucher.purpose` (Mehrzweck), `voucher.openRange` (10–500 €).
+- Fehler beim Bau gefunden: Eine wiederholte Verlängerung mit gleichem Schlüssel, aber anderem Datum wurde
+  still als erledigt behandelt; jetzt Konflikt `VOUCHER_IDEMPOTENCY_MISMATCH`.
+- Tests TST-061: 17 Domänentests, 14 API-Integrationstests (u. a. 6 gleichzeitige Erstattungen),
+  2 Datenbanktests, Endpunkt-Matrix um alle Gutschein-Routen erweitert.
+
 **Modul 3.5 – Kartenzahlung über den Zahlungsanbieter** (abgeschlossen)
 - Domäne: Befehle `payment.card.start` (Gerät) und `payment.card.status` (nur die Bridge, mit Fakten im
   Stempel); Status nur vorwärts, ein offener Kartenvorgang je Rechnung, Storno einer Kartenzahlung nur über

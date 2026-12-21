@@ -94,3 +94,9 @@ verfälscht. Die Einträge sind Einschränkungen, offene Abhängigkeiten oder be
 | K-64 | Abgleich im Worker | Der Worker prüft stündlich nur hängende Vorgänge und gescheiterte Erstattungen. Der Abgleich gegen den Anbieter läuft auf Abruf (`GET /payments/reconciliation`), weil der Simulator nur im API-Prozess lebt. | mit echtem Anbieter |
 | K-65 | Kartenerstattung | Eine Gutschrift erstattet auf genau eine Kartenzahlung. Scheitert die Erstattung beim Anbieter, bleibt die Gutschrift bestehen; das Personal erstattet anders (Warnung im Monitoring). | 3.11 |
 | K-66 | Kartenzahlung in der Kassen-App | Starten, Status und Abbrechen gibt es über die LAN-Schnittstelle; die Bedienung in der Kassen-App folgt mit den Oberflächen. | 3.11 |
+| K-67 | Schlüssel für Gutscheincodes | Der HMAC-Schlüssel `VOUCHER_CODE_HASH_KEY` lässt sich noch nicht wechseln, ohne alle Codes neu zu berechnen; ein Wechselverfahren (Neuberechnung aus dem verschlüsselten Code) folgt vor dem Produktionsstart. | 8 |
+| K-68 | PDF-Gutschein und E-Mail | Gutscheine als PDF und per E-Mail kommen mit den PDF-Belegen in 3.8; der Bon-Druck an der Kasse mit 3.6b. | 3.6b / 3.8 |
+| K-69 | Importierte Zifferncodes | Ein importierter Code aus 15–19 Ziffern mit gültiger Kartenprüfziffer würde vom Kartennummernfilter (K-61) an der Kasse abgelehnt. Vor dem Lightspeed/Zenchef-Import mit den echten Codes prüfen. | 3.6b |
+| K-70 | Verfall abgelaufener Gutscheine | Abgelaufene Restwerte werden als „abgelaufen, nicht ausgebucht“ ausgewiesen; die Ausbuchung (Buchung EXPIRE) und ihre buchhalterische Behandlung warten auf Q-LEG-09. | Q-LEG-09 |
+| K-71 | Stichtag der Verbindlichkeit | Die Verbindlichkeit schneidet am Kalendertag in UTC; der Schnitt am Geschäftstag folgt mit dem Tagesabschluss in 3.9. | 3.9 |
+| K-72 | Gutscheine im Backoffice | Liste, Detail und Buchungen gibt es über die Schnittstelle; die Backoffice-Seiten folgen mit den Oberflächen. | 3.11 |

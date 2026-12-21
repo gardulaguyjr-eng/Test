@@ -383,3 +383,13 @@ Kartennummern, Ablaufdatum und Prüfnummer werden nirgends gespeichert (PAY-001)
 
 Alle Finanzzeilen sind aus `domain_events` reproduzierbar (`GET /finance/integrity`, Abschnitt Nachbildung).
 Z-Berichte und Geschäftstage entstehen mit Modul 3.9.
+
+## 14. Umsetzungsstand Phase 3 – Modul 3.6a Gutscheine
+
+| Tabelle | Inhalt | Schutz |
+|---|---|---|
+| `vouchers` | Gutschein je Mandant: HMAC des Codes (Suche), verschlüsselter Code, letzte vier Zeichen, Art (fester/frei wählbarer Wert), Zweck (Einzel-/Mehrzweck), Herkunft (Kasse/online/Import), Verkaufsbeleg, Käufer, Empfänger, Nachricht | nicht löschbar; änderbar sind nur Käufer-, Empfängerangaben und Nachricht (Berichtigung); Code-HMAC je Mandant eindeutig |
+| `voucher_entries` | jede Wertänderung als eigene Buchung: Art, Betrag mit Vorzeichen, Gültigkeit, Idempotenzschlüssel, Bezug auf eine Einlösung, Standort, Beleg, Zahlung, Grund, Zeit, Benutzer | append-only; Vorzeichen je Art per CHECK; Trigger mit Zeilensperre verhindert negativen Restwert; Schlüssel je Gutschein eindeutig |
+
+Restwert, Status und Gültigkeit stehen nirgends als Feld, sondern werden aus den Buchungen berechnet
+(VOU-017). Gutscheine gelten mandantenweit; Einlösung braucht die Cloud (DEC-064).

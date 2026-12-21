@@ -10,13 +10,15 @@ import { Client, createHarness, PIN, type Harness } from './test/harness.js';
  * Die gültige Anfrage prüfen die fachlichen Tests (auth/devices/admin.int.test.ts).
  */
 let h: Harness;
-const clients: Partial<Record<'owner' | 'host' | 'platform' | 'device' | 'employee', Client>> = {};
+const clients: Partial<Record<'owner' | 'host' | 'compta' | 'platform' | 'device' | 'employee', Client>> = {};
 const foreignIds: Record<string, string> = {};
 
 beforeAll(async () => {
   h = await createHarness('boho_test_api_matrix');
   clients.owner = await h.login('owner@demo-bistro.example.com');
   clients.host = await h.login('host@demo-bistro.example.com');
+  // Buchhaltung: für Routen, die der Host bedienen darf (Gutschein prüfen)
+  clients.compta = await h.login('compta@demo-bistro.example.com');
   clients.platform = await h.login('platform@boho-demo.example.com');
   const A = h.seed.tenants['demo-bistro']!;
   const code = await clients.owner.post('/devices/pairing-codes', { locationId: A.locationId, type: 'POS', name: 'Matrix' });
@@ -58,6 +60,7 @@ beforeAll(async () => {
     foreignIds.invoice = (await tx.invoice.create({
       data: { id: '01900000-0000-7000-8000-00000000f001', tenantId: B.tenantId, locationId: B.locationId, type: 'RECEIPT', training: true, businessDate: new Date('2026-12-21T00:00:00Z'), totalGrossCents: 0, totalNetCents: 0, totalTaxCents: 0, tipCents: 0, hash: 'c'.repeat(64), snapshot: {}, locationSeq: 1, issuedAt: new Date() },
     })).id;
+    foreignIds.voucher = (await tx.voucher.create({ data: { tenantId: B.tenantId, codeHash: 'e'.repeat(64), codeEnc: 'v1:x', codeLast4: 'WXYZ', kind: 'FIXED', purpose: 'MULTI', source: 'IMPORT' } })).id;
     foreignIds.importRun = (await tx.importRun.create({ data: { tenantId: B.tenantId, kind: 'CATALOG_PRODUCTS', format: 'csv', sourceSha256: 'b'.repeat(64), rowCount: 0, status: 'PREVIEWED', summary: {}, planHash: 'x' } })).id;
   });
   foreignIds.taxRate = (await h.db.app.$transaction(async (tx) => {
@@ -87,7 +90,7 @@ function authorized(r: RouteDef): Client {
 /** Ein Prinzipal, der die Route nicht verwenden darf. */
 function unauthorized(r: RouteDef): Client | null {
   const a = r.auth as string[];
-  if (r.permission && a.includes('user')) return clients.host!;
+  if (r.permission && a.includes('user')) return routeKey(r) === 'POST /vouchers/lookup' ? clients.compta! : clients.host!;
   if (!a.includes('user')) return clients.host!;
   if (!a.includes('device')) return clients.device!;
   return null;
@@ -174,6 +177,12 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       'POST /sync/conflicts/:id/resolve': { resolution: 'Test fremder Mandant' },
       'PATCH /finance/registers/:id': { version: 1, name: 'Fremd' },
       'GET /finance/invoices/:id': undefined,
+      'GET /vouchers/:id': undefined,
+      'POST /vouchers/:id/extend': { idempotencyKey: '0190a0a0-0000-7000-8000-0000000000e1', validUntil: '2031-01-01', reason: 'fremder Mandant' },
+      'POST /vouchers/:id/cancel': { idempotencyKey: '0190a0a0-0000-7000-8000-0000000000e2', reason: 'fremder Mandant' },
+      'POST /vouchers/:id/refund': { idempotencyKey: '0190a0a0-0000-7000-8000-0000000000e3', amountCents: 1, reason: 'fremder Mandant' },
+      'POST /vouchers/:id/block': { idempotencyKey: '0190a0a0-0000-7000-8000-0000000000e4', block: true, reason: 'fremder Mandant' },
+      'PATCH /vouchers/:id/party': { recipientName: 'Fremd' },
     };
     const idFor = (r: RouteDef): string => {
       const p = r.path;
@@ -201,6 +210,7 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       if (p.startsWith('/sync/conflicts')) return foreignIds.syncConflict!;
       if (p.startsWith('/finance/registers')) return foreignIds.register!;
       if (p.startsWith('/finance/invoices')) return foreignIds.invoice!;
+      if (p.startsWith('/vouchers')) return foreignIds.voucher!;
       throw new Error(`keine fremde ID für ${routeKey(r)}`);
     };
     const idRoutes = protectedRoutes().filter((r) => r.path.includes(':id'));

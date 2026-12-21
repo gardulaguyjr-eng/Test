@@ -72,7 +72,21 @@
     "PAYMENT_ATTEMPT_MISMATCH": "This payment already exists with different data.",
     "PAYMENT_ATTEMPT_NOT_FOUND": "Card payment not found.",
     "PAYMENT_INVALID_STATE": "Not possible in the payment's current state.",
-    "WEBHOOK_SIGNATURE_INVALID": "Invalid webhook signature."
+    "WEBHOOK_SIGNATURE_INVALID": "Invalid webhook signature.",
+    "VOUCHER_NOT_FOUND": "Voucher not found.",
+    "VOUCHER_CODE_INVALID": "Invalid voucher code.",
+    "VOUCHER_CODE_TAKEN": "This voucher code already exists.",
+    "VOUCHER_NOT_ACTIVE": "The voucher is not active yet.",
+    "VOUCHER_EXPIRED": "The voucher has expired.",
+    "VOUCHER_BLOCKED": "The voucher is blocked.",
+    "VOUCHER_CANCELLED": "The voucher is cancelled.",
+    "VOUCHER_INSUFFICIENT": "Insufficient voucher balance.",
+    "VOUCHER_USED": "The voucher has already been used and can no longer be cancelled.",
+    "VOUCHER_AMOUNT_INVALID": "Invalid amount for this voucher.",
+    "VOUCHER_VALIDITY_INVALID": "Invalid validity date.",
+    "VOUCHER_REFUND_NOT_ALLOWED": "Voucher refunds are not allowed.",
+    "VOUCHER_IDEMPOTENCY_MISMATCH": "This key was already used for a different operation.",
+    "VOUCHER_REDEMPTION_NOT_FOUND": "Voucher redemption not found."
   },
   "roles": {
     "title": "Roles",

@@ -15,7 +15,7 @@ import { buildOpenApiDocument } from './openapi/document.js';
 const SRC = fileURLToPath(new URL('.', import.meta.url));
 const validEnv = {
   APP_ENV: 'development', BOHO_APP_PASSWORD: 'a'.repeat(20), BOHO_SYSTEM_PASSWORD: 'b'.repeat(20),
-  REDIS_PASSWORD: 'c'.repeat(20), JWT_SECRET: 'd'.repeat(40), FIELD_ENCRYPTION_KEYS: `v1:${Buffer.alloc(32).toString('base64')}`,
+  REDIS_PASSWORD: 'c'.repeat(20), JWT_SECRET: 'd'.repeat(40), FIELD_ENCRYPTION_KEYS: `v1:${Buffer.alloc(32).toString('base64')}`, VOUCHER_CODE_HASH_KEY: 'h'.repeat(40),
 };
 
 function files(dir: string): string[] {
