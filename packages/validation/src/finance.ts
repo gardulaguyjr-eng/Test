@@ -123,3 +123,6 @@ export const financeIntegrityReportSchema = z.object({
     }),
   ),
 });
+
+/** PDF eines archivierten Belegs (INV-008); Sprache wählbar (I18N-007), sonst die des Belegs */
+export const invoicePdfQuerySchema = z.strictObject({ locale: z.enum(['fr', 'de', 'en']).optional() });

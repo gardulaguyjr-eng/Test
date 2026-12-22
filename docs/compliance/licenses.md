@@ -3,11 +3,11 @@
 Automatisch erzeugt von `node scripts/check-licenses.mjs` (Regel 30, ARC-020). Nicht von Hand bearbeiten.
 Die Pflegeprüfung (aktive Wartung) ist in `docs/compliance/dependency-review.md` dokumentiert.
 
-## Übersicht (543 Pakete inkl. transitiver)
+## Übersicht (554 Pakete inkl. transitiver)
 
 | Lizenz | Anzahl |
 |---|---|
-| MIT | 419 |
+| MIT | 430 |
 | Apache-2.0 | 59 |
 | ISC | 32 |
 | BlueOak-1.0.0 | 7 |
@@ -45,6 +45,7 @@ Die Pflegeprüfung (aktive Wartung) ist in `docs/compliance/dependency-review.md
 | @types/express | 5.0.6 | MIT | Entwicklung | @boho/api, @boho/local-bridge |
 | @types/node | 22.19.3 | MIT | Entwicklung | (root) |
 | @types/papaparse | 5.5.3 | MIT | Entwicklung | @boho/api |
+| @types/pdfkit | 0.17.7 | MIT | Entwicklung | @boho/printing |
 | @types/pg | 8.23.1 | MIT | Entwicklung | @boho/database |
 | @types/react | 19.3.4 | MIT | Entwicklung | @boho/admin-web, @boho/pos-web |
 | @types/react-dom | 19.3.0 | MIT | Entwicklung | @boho/admin-web, @boho/pos-web |
@@ -62,6 +63,7 @@ Die Pflegeprüfung (aktive Wartung) ist in `docs/compliance/dependency-review.md
 | jose | 6.3.1 | MIT | Laufzeit | @boho/auth, @boho/test-utils |
 | next | 16.5.3 | MIT | Laufzeit | @boho/admin-web |
 | papaparse | 5.7.2 | MIT | Laufzeit | @boho/api |
+| pdfkit | 0.21.0 | MIT | Laufzeit | @boho/printing |
 | pg | 8.23.1 | MIT | Laufzeit | @boho/database |
 | pino | 10.4.0 | MIT | Laufzeit | @boho/api |
 | pino-http | 11.0.0 | MIT | Laufzeit | @boho/api |

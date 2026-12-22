@@ -3,7 +3,7 @@ import { constraintsSchema } from './admin.js';
 import { isoDateSchema, saleContextRuleSchema, windowsSchema } from './catalog.js';
 import { i18nTextSchema, uuidSchema } from './common.js';
 import { printerHostSchema, stationOutputSchema, ticketModeSchema } from './floor.js';
-import { partySnapshotSchema, providerRef } from './commands.js';
+import { invoiceRulesSchema, partySnapshotSchema, providerRef } from './commands.js';
 
 /**
  * Stammdaten-Schnappschuss eines Standorts für die Local Bridge (OFF-007, AUTH-014, PERM-007).
@@ -154,6 +154,13 @@ export const masterDataSnapshotSchema = z.strictObject({
       /** Beginn des Geschäftstags in Ortszeit, z. B. 05:00 (Nachtbetrieb zählt zum Vortag) */
       businessDayStart: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/),
       receiptLocale: z.enum(['fr', 'de', 'en']),
+      /** Pflichtangaben der Belegvorlage (INV-006, PRT-015); ohne Angabe der vorläufige Standard (DEC-067) */
+      invoiceRules: invoiceRulesSchema.optional(),
+      /** aktive Firmenkunden für die Auswahl an der Kasse (GST-008); ohne E-Mail und Notiz (Datenminimierung) */
+      customers: z
+        .array(z.strictObject({ id: uuidSchema, name: z.string().max(200), addressLines: z.array(z.string().max(200)).max(6), vatNumber: z.string().max(30).nullable(), extra: z.record(z.string(), z.string().max(200)), locale: z.enum(['fr', 'de', 'en']).nullable() }))
+        .max(5000)
+        .optional(),
       /** Gutscheine (Modul 3.6b): Spanne für frei wählbaren Wert */
       voucher: z.strictObject({ openMinCents: z.int().min(1), openMaxCents: z.int().min(1) }).optional(),
     })

@@ -34,6 +34,10 @@ export async function seedFinance(tx: Tx, tenantId: string, locationId: string, 
     const dep = await tx.deposit.create({ data: { tenantId, locationId, reference: DEMO_DEPOSIT_REFERENCE, requiredCents: 5_000, guestName: 'Gast Démo', guestEmail: 'gast@example.com', note: 'fiktiv', createKey: '01900000-0000-7000-8000-00000000de01' } });
     await tx.depositEntry.create({ data: { tenantId, depositId: dep.id, type: 'RECEIVE', amountCents: 5_000, method: 'TRANSFER', externalReference: 'DEMO-VIR-1', idempotencyKey: 'seed-receive' } });
   }
+  // Firmenkunde (Modul 3.8a): fiktiv, reservierte Beispieldomäne, Platzhalter-MwSt.-Nummer
+  if (opts.cardSimulator) {
+    await tx.businessCustomer.create({ data: { tenantId, name: 'Entreprise Démo SA', addressLines: ['10, avenue de l’Exemple', 'L-0000 Démoville'], vatNumber: 'LU11111111', extra: { rcs: 'B000000' }, email: 'factures@entreprise-demo.example.com', locale: 'fr', note: 'fiktiv' } });
+  }
   return { sequenceIds, registerId };
 }
 

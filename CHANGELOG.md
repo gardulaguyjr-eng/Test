@@ -98,6 +98,19 @@
 - Seed: eine fiktive, bezahlte Anzahlung im Testrestaurant.
 - Sicherheit: Override `mysql2 >=3.25.0` (GHSA-f763-mv98-7rv9, transitiv über Prisma; nicht genutzt).
 - Tests TST-062. Neue Einschränkungen K-77 bis K-81. Bildschirmfotos der Kassen-App in `docs/user-guides/screenshots`.
+
+**Modul 3.8a – Firmenrechnung, Pflichtangaben, Belegsprache, PDF** (abgeschlossen)
+- Beleglogik: Pflichtangaben der Belegvorlage (`InvoiceRules`, Felder `name`, `address`, `vatNumber`,
+  `extra.<schlüssel>`); `bill.issue` lehnt fehlende Angaben von Aussteller oder Kunde mit
+  `INVOICE_FIELDS_MISSING` ab, bevor eine Nummer vergeben wird. Belegsprache je Beleg (`locale`, I18N-007).
+- Bridge: Vorlage aus den Stammdaten im Stempel; Bon in der Sprache des Belegs.
+- Migration `20261229000000_business_customers` (nur hinzufügend): Firmenkunden mit Prüfungen, RLS, ohne
+  Löschrecht. API `/customers` (Suche, anlegen, berichtigen mit Version, archivieren); Audit ohne E-Mail
+  und Notiz. Aktive Firmenkunden ohne Kontaktdaten in den Stammdaten der Bridge.
+- Einstellung `finance.invoiceRules` (vorläufiger Standard DEC-067).
+- PDF-Rechnung (A4) mit `pdfkit` in `@boho/printing/node`, deterministisch, als Kopie gekennzeichnet;
+  Route `GET /finance/invoices/:id/pdf?locale=` (nicht zwischengespeichert).
+- Seed: ein fiktiver Firmenkunde. Tests TST-063. Neue Einschränkungen K-82 bis K-84.
 **Modul 3.6a – Gutschein-Ledger in der Cloud** (abgeschlossen)
 - Domäne `voucher/`: Codes mit 16 Zeichen aus 31 eindeutigen Zeichen (ohne 0/1/I/L/O) und Prüfzeichen
   (gewichtete Summe mod 31: erkennt jede Einzelvertauschung und jede Vertauschung benachbarter Zeichen);

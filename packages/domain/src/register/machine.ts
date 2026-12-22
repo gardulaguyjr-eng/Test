@@ -2,6 +2,7 @@ import { canonicalJson } from '../billing/canonical.js';
 import { allocateProportionally } from '../rounding.js';
 import { creditableCents, creditNoteLines, invoiceLinesFromPart, invoiceTotals, saleContextOf, type InvoicePayment, type InvoiceSnapshot, type InvoiceType, INVOICE_SCHEMA_VERSION } from '../billing/invoice.js';
 import { sha256Hex } from '../billing/sha256.js';
+import { DEFAULT_INVOICE_RULES, missingPartyFields } from '../billing/party-fields.js';
 import { isZero } from '../billing/fraction.js';
 import { billableLines, billAmount, billingProgress, billItems, billRemaining, billSeat, equalSplitAmounts, partGrossCents, remainingCents, remainingFraction, type BillableLine, type BillPart } from '../billing/split.js';
 import { assertMovement, assertWithdrawal, cashTotals, closeCash, countCash, type CashMovement } from '../finance/cash.js';
@@ -459,9 +460,17 @@ export function handleRegister(s: LocationState, env: CommandEnvelope, ctx: Appl
       const settled = b.payments.filter((p) => isSettled(p.status));
       const payments: InvoicePayment[] = settled.map((p) => ({ paymentId: p.paymentId, method: p.method, amountCents: p.amountCents, tipCents: p.tipCents, reference: p.reference }));
       const type: InvoiceType = c.customer ? 'INVOICE' : 'RECEIPT';
+      // Pflichtangaben der Belegvorlage (INV-006, INV-007, PRT-015): vor dem Vergeben der Nummer prüfen
+      const rules = st.invoiceRules ?? DEFAULT_INVOICE_RULES;
+      const missingIssuer = missingPartyFields(st.issuer, rules.issuer);
+      if (missingIssuer.length > 0) reject('INVOICE_FIELDS_MISSING', { party: 'issuer', fields: missingIssuer });
+      if (type === 'INVOICE') {
+        const missingCustomer = missingPartyFields(c.customer, rules.customer);
+        if (missingCustomer.length > 0) reject('INVOICE_FIELDS_MISSING', { party: 'customer', fields: missingCustomer });
+      }
       const { snapshot } = issue({
         schemaVersion: INVOICE_SCHEMA_VERSION, invoiceId: c.invoiceId, type, training: st.training, tenantId: st.tenantId, locationId: s.locationId,
-        businessDate: st.businessDate, issuedAt: at, issuedBy: env.actorId, deviceId: env.deviceId, locale: st.locale,
+        businessDate: st.businessDate, issuedAt: at, issuedBy: env.actorId, deviceId: env.deviceId, locale: c.locale ?? st.locale,
         order: { orderId: o.orderId, number: o.number, serviceType: o.serviceType, tableIds: [...o.tableIds], guestCount: o.guestCount },
         saleContext: saleContextOf(o.serviceType), splitMode: b.part.mode, splitPart: b.splitPart, corrects: null, issuer: st.issuer, customer: c.customer,
         lines: invLines, taxRounding: st.taxRounding, ...totals, payments, tipCents: settled.reduce((sum, p) => sum + p.tipCents, 0),

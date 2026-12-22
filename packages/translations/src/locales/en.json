@@ -643,6 +643,20 @@
       "invoice": "Sold with receipt {number}",
       "issuedAt": "Issued on {date} at {time}",
       "note": "Not redeemable for cash. Any remaining balance stays available."
+    },
+    "pdf": {
+      "billTo": "Bill to",
+      "description": "Description",
+      "quantity": "Qty",
+      "amount": "Amount incl. VAT",
+      "rate": "VAT rate",
+      "net": "Net",
+      "tax": "VAT",
+      "gross": "Gross",
+      "copy": "COPY – generated from the archive",
+      "footer": "Check: {hash} · Page {page}/{pages}",
+      "payments": "Payments",
+      "total": "Total incl. VAT"
     }
   },
   "sync": {
@@ -845,7 +859,8 @@
       "MODIFIER_INVALID": "Option selection incomplete.",
       "NO_PRICE": "No price set for this item here.",
       "OPEN_ITEM": "Open items are not yet available on the till.",
-      "VALIDATION": "Invalid input."
+      "VALIDATION": "Invalid input.",
+      "INVOICE_FIELDS_MISSING": "Mandatory invoice details are missing"
     }
   }
 }

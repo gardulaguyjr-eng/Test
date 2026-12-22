@@ -643,6 +643,20 @@
       "invoice": "Vendu avec le ticket {number}",
       "issuedAt": "Émis le {date} à {time}",
       "note": "Non remboursable en espèces. Le montant restant reste disponible."
+    },
+    "pdf": {
+      "billTo": "Facturé à",
+      "description": "Désignation",
+      "quantity": "Qté",
+      "amount": "Montant TTC",
+      "rate": "Taux TVA",
+      "net": "Base HT",
+      "tax": "TVA",
+      "gross": "TTC",
+      "copy": "COPIE – document généré depuis l’archive",
+      "footer": "Contrôle : {hash} · Page {page}/{pages}",
+      "payments": "Paiements",
+      "total": "Total TTC"
     }
   },
   "sync": {
@@ -845,7 +859,8 @@
       "MODIFIER_INVALID": "Choix des options incomplet.",
       "NO_PRICE": "Aucun prix défini pour cet article ici.",
       "OPEN_ITEM": "Les articles libres ne sont pas encore disponibles sur la caisse.",
-      "VALIDATION": "Saisie invalide."
+      "VALIDATION": "Saisie invalide.",
+      "INVOICE_FIELDS_MISSING": "Mentions obligatoires manquantes sur la facture"
     }
   }
 }

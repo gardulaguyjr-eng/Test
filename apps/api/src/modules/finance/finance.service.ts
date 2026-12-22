@@ -7,6 +7,8 @@ import { AuditService } from '../../infra/audit.service.js';
 import { DatabaseService } from '../../infra/database.service.js';
 import { actorId, archiveData, assertVersion, mapUnique } from '../catalog/util.js';
 import { checkFinanceIntegrity } from './integrity.js';
+import { renderInvoicePdf } from '@boho/printing/node';
+import type { ReceiptInvoice } from '@boho/printing';
 
 type SequenceType = 'RECEIPT' | 'INVOICE' | 'CREDIT_NOTE';
 interface RegisterFields { name: string; deviceIds: string[]; receiptPrinterId: string | null; drawerPrinterId: string | null; terminalId: string | null }
@@ -179,6 +181,31 @@ export class FinanceService {
       const credits = await tx.invoice.findMany({ where: { correctsId: id }, orderBy: { locationSeq: 'asc' }, select: { id: true } });
       return { ...invoiceSummary(i), previousHash: i.previousHash, snapshot: i.snapshot as never, creditNoteIds: credits.map((c) => c.id) };
     });
+  }
+
+  /**
+   * PDF eines archivierten Belegs (INV-008). Inhalt ausschließlich aus dem unveränderten Snapshot; jede so
+   * erzeugte PDF ist als Kopie gekennzeichnet (INV-012). Gleiche Sichtbarkeitsregeln wie die Belegansicht.
+   */
+  async invoicePdf(ctx: RequestContext, tenantId: string, id: string, locale?: 'fr' | 'de' | 'en') {
+    const data = await this.db.tenant(tenantId, async (tx) => {
+      const i = await tx.invoice.findUnique({ where: { id } });
+      if (!i) throw notFound();
+      const d = isoDate(i.businessDate);
+      if (!(await this.visibleRange(tx, ctx, i.locationId, d, d))) throw notFound();
+      const snap = i.snapshot as unknown as ReceiptInvoice & { locale: string; order: (ReceiptInvoice['order'] & { tableIds?: string[] }) | null };
+      const tableIds = snap.order?.tableIds ?? [];
+      const [loc, tables] = await Promise.all([
+        tx.location.findUnique({ where: { id: i.locationId }, select: { timezone: true } }),
+        tableIds.length ? tx.diningTable.findMany({ where: { id: { in: tableIds } }, select: { id: true, name: true } }) : Promise.resolve([]),
+      ]);
+      const names = tableIds.map((t) => tables.find((x) => x.id === t)?.name ?? '').filter(Boolean);
+      return { snap, hash: i.hash, number: i.number, timeZone: loc?.timezone ?? 'Europe/Luxembourg', tableNames: names };
+    });
+    const lang = locale ?? (['fr', 'de', 'en'].includes(data.snap.locale) ? (data.snap.locale as 'fr' | 'de' | 'en') : 'fr');
+    const pdf = await renderInvoicePdf(data.snap, { locale: lang, timeZone: data.timeZone, hash: data.hash, tableNames: data.tableNames, copy: true });
+    const fileName = `${(data.number ?? id).replace(/[^A-Za-z0-9-]/g, '_')}.pdf`;
+    return { pdf, fileName };
   }
 
   /** Sichtbarer Zeitraum nach der Einschränkung `currentBusinessDayOnly` (PERM-004); null = nichts sichtbar */

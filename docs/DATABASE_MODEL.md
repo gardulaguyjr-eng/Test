@@ -416,3 +416,15 @@ Migration `20261228000000_deposits` (nur hinzufügend):
 Guthaben und Status stehen nirgends als Feld, sondern werden aus den Buchungen berechnet (DEP-008).
 `FORFEIT` ist vorbereitet; Verfall und No-show-Gebühr folgen mit Phase 4 (DEP-007).
 
+## 16. Umsetzungsstand Phase 3 – Modul 3.8a Firmenkunden
+
+Migration `20261229000000_business_customers` (nur hinzufügend):
+
+| Tabelle | Inhalt | Schutz |
+|---|---|---|
+| `business_customers` | Firmenkunde je Mandant: Name, bis zu 6 Adresszeilen, MwSt.-Nummer (normalisiert), Zusatzangaben der Belegvorlage (`extra`, z. B. RCS), E-Mail für den Rechnungsversand, bevorzugte Belegsprache, Notiz, Version, Archivierung | RLS; Rechte: anlegen und berichtigen, kein Löschen; Prüfungen für Name, Adresszeilen, Sprache und `extra` |
+
+Ein ausgestellter Beleg enthält die Kundenangaben als Snapshot (`customer` im Beleg-JSON); spätere
+Änderungen am Firmenkunden ändern keinen Beleg (INV-007). Die Bridge erhält nur Name, Anschrift,
+MwSt.-Nummer, Zusatzangaben und Sprache aktiver Firmenkunden, nie E-Mail oder Notiz.
+

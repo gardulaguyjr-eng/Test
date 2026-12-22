@@ -14,3 +14,4 @@ export * from './card-data.js';
 export * from './payments.js';
 export * from './vouchers.js';
 export * from './deposits.js';
+export * from './customers.js';

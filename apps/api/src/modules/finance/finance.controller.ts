@@ -1,4 +1,5 @@
-import { Controller, Inject } from '@nestjs/common';
+import { Controller, Inject, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import type { z } from 'zod';
 import {
   cashRegisterDtoSchema,
@@ -12,6 +13,7 @@ import {
   invoiceDetailSchema,
   invoiceListQuerySchema,
   invoiceListSchema,
+  invoicePdfQuerySchema,
   numberSequenceDtoSchema,
   numberSequenceListSchema,
   updateCashRegisterRequestSchema,
@@ -61,6 +63,23 @@ export class FinanceController {
   @Endpoint({ method: 'get', path: '/finance/invoices/:id', auth: ['user'], permission: 'invoice.view', params: idParamsSchema, response: invoiceDetailSchema, summary: 'Beleg mit unverändertem Snapshot, Prüfwert und Gutschriften', tags: T, requirements: ['INV-009', 'INV-020'] })
   getInvoice(@Ctx() ctx: RequestContext, @Params() p: In<typeof idParamsSchema>) {
     return this.finance.getInvoice(ctx, tenantOf(ctx.principal), p.id);
+  }
+
+  @Endpoint({
+    method: 'get', path: '/finance/invoices/:id/pdf', auth: ['user'], permission: 'invoice.view', params: idParamsSchema, query: invoicePdfQuerySchema, response: null, fileResponse: { contentTypes: ['application/pdf'] },
+    summary: 'Beleg als PDF (A4) aus dem Archiv, als Kopie gekennzeichnet', tags: T, requirements: ['INV-008', 'INV-012', 'I18N-007', 'PRT-015'],
+  })
+  async invoicePdf(@Ctx() ctx: RequestContext, @Params() p: In<typeof idParamsSchema>, @Query() q: In<typeof invoicePdfQuerySchema>, @Res() res: Response) {
+    const { pdf, fileName } = await this.finance.invoicePdf(ctx, tenantOf(ctx.principal), p.id, q.locale);
+    res.status(200);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Length', String(pdf.length));
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    // Rechnungen enthalten Kundendaten: nicht zwischenspeichern
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(pdf);
   }
 
   @Endpoint({ method: 'get', path: '/finance/integrity', auth: ['user'], permission: ['audit.view', 'report.financial.view'], query: financeIntegrityQuerySchema, response: financeIntegrityReportSchema, summary: 'Lückencheck der Nummernkreise, Prüfwertkette und Nachbildung aus dem Journal', tags: T, requirements: ['INV-004', 'INV-009', 'OFF-027'] })

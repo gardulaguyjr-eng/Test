@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ORDER_SCHEMA_VERSION, type Command, type CommandEnvelope } from '@boho/domain';
+import { ORDER_SCHEMA_VERSION, PARTY_FIELD_PATTERN, RECEIPT_LOCALES, type Command, type CommandEnvelope, type PartyField } from '@boho/domain';
 import { allergenKeySchema } from './catalog.js';
 import { uuidSchema } from './common.js';
 
@@ -177,6 +177,14 @@ const sequenceRef = z.strictObject({ sequenceId: uuidSchema, prefix: z.string().
 /** Referenz eines Zahlungsanbieters (Terminal, Zahlung, Terminalbeleg); nie Kartendaten (PAY-001) */
 export const providerRef = z.string().regex(/^[A-Za-z0-9_.:-]{1,100}$/);
 
+/** Pflichtangaben der Belegvorlage (INV-006, PRT-015) */
+export const partyFieldSchema = z.string().regex(PARTY_FIELD_PATTERN).transform((v) => v as PartyField);
+export const invoiceRulesSchema = z.strictObject({
+  issuer: z.array(partyFieldSchema).max(20),
+  customer: z.array(partyFieldSchema).max(20),
+});
+export const receiptLocaleSchema = z.enum(RECEIPT_LOCALES);
+
 /** Von der Bridge gesetzte Fakten eines Kassenbefehls (DEC-064); nie vom Gerät */
 export const financeStampSchema = z.strictObject({
   tenantId: uuidSchema,
@@ -187,6 +195,7 @@ export const financeStampSchema = z.strictObject({
   taxRounding: z.enum(['PER_RATE', 'PER_LINE']),
   rates: z.record(uuidSchema, z.int().min(0).max(10_000)),
   issuer: partySnapshotSchema,
+  invoiceRules: invoiceRulesSchema.optional(),
   sequences: z.strictObject({ RECEIPT: sequenceRef, INVOICE: sequenceRef, CREDIT_NOTE: sequenceRef }),
   tableAfterClose: z.enum(['CLEANING', 'FREE']),
   original: invoiceSnapshotSchema.optional(),
@@ -205,7 +214,8 @@ export const financeStampSchema = z.strictObject({
     .optional(),
   voucher: z
     .strictObject({ voucherId: uuidSchema, codeLast4: z.string().regex(/^[A-Z0-9]{4}$/), amountCents: z.int().min(1).max(10_000_000), balanceAfterCents: z.int().min(0).max(100_000_000) })
-    .optional(),  deposit: z
+    .optional(),
+  deposit: z
     .strictObject({
       depositId: uuidSchema,
       reference: z.string().regex(/^AZ-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/),
@@ -252,7 +262,7 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('bill.open'), ...order, billId: uuidSchema, split: billSplitSchema }),
   z.strictObject({ type: z.literal('bill.cancel'), billId: uuidSchema, reason }),
   z.strictObject({ type: z.literal('bill.provisional'), ...order }),
-  z.strictObject({ type: z.literal('bill.issue'), billId: uuidSchema, invoiceId: uuidSchema, customer: partySnapshotSchema.nullable() }),
+  z.strictObject({ type: z.literal('bill.issue'), billId: uuidSchema, invoiceId: uuidSchema, customer: partySnapshotSchema.nullable(), locale: receiptLocaleSchema.optional() }),
   z.strictObject({
     type: z.literal('payment.add'),
     billId: uuidSchema,

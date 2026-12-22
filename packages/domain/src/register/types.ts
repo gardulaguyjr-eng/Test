@@ -1,5 +1,10 @@
 import type { BillPart } from '../billing/split.js';
 import type { InvoiceSnapshot, InvoiceType, PartySnapshot } from '../billing/invoice.js';
+import type { InvoiceRules } from '../billing/party-fields.js';
+
+/** Sprachen der Kundenbelege (I18N-007) */
+export const RECEIPT_LOCALES = ['fr', 'de', 'en'] as const;
+export type ReceiptLocale = (typeof RECEIPT_LOCALES)[number];
 import type { CashClosing, CashMovement, CashMovementType, CashTotals } from '../finance/cash.js';
 import type { PaymentMethod, PaymentStatus } from '../finance/payment.js';
 import type { Fraction } from '../billing/fraction.js';
@@ -158,6 +163,8 @@ export interface FinanceStamp {
   /** Steuerklasse → Satz in Basispunkten, gültig am Geschäftstag (TAX-002) */
   rates: Record<string, number>;
   issuer: PartySnapshot;
+  /** Pflichtangaben der Belegvorlage (INV-006, PRT-015); ohne Angabe gilt DEFAULT_INVOICE_RULES */
+  invoiceRules?: InvoiceRules;
   sequences: Record<InvoiceType, SequenceRef>;
   tableAfterClose: 'CLEANING' | 'FREE';
   /** bei Gutschrift und Duplikat: das Original aus der Belegablage, mit Prüfwert verglichen */
@@ -215,7 +222,8 @@ export type RegisterCommand =
   | { type: 'bill.open'; orderId: string; billId: string; split: BillSplit }
   | { type: 'bill.cancel'; billId: string; reason: string }
   | { type: 'bill.provisional'; orderId: string }
-  | { type: 'bill.issue'; billId: string; invoiceId: string; customer: PartySnapshot | null }
+  /** locale: Sprache des Kundenbelegs (I18N-007); ohne Angabe die Belegsprache des Standorts */
+  | { type: 'bill.issue'; billId: string; invoiceId: string; customer: PartySnapshot | null; locale?: ReceiptLocale }
   | { type: 'payment.add'; billId: string; paymentId: string; method: 'CASH' | 'CARD_MANUAL' | 'EXTERNAL'; amountCents: number; givenCents: number | null; tipCents: number; reference: string | null }
   | { type: 'payment.void'; paymentId: string; reason: string }
   /** integrierte Kartenzahlung starten (PAY-002, PAY-006); nur online (PAY-015) */

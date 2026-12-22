@@ -25,6 +25,10 @@
     "print:test-page": "tsx --conditions=source src/node/cli.ts"
   },
   "dependencies": {
-    "@boho/translations": "workspace:*"
+    "@boho/translations": "workspace:*",
+    "pdfkit": "^0.21.0"
+  },
+  "devDependencies": {
+    "@types/pdfkit": "^0.17.7"
   }
 }

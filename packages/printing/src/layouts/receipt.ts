@@ -16,6 +16,8 @@ interface Party {
   name: string;
   addressLines: string[];
   vatNumber: string | null;
+  /** weitere Pflichtangaben der Belegvorlage (z. B. RCS); nur auf der PDF-Rechnung */
+  extra?: Record<string, string>;
 }
 export interface ReceiptInvoice {
   type: 'RECEIPT' | 'INVOICE' | 'CREDIT_NOTE';
@@ -64,7 +66,7 @@ export function formatRate(bp: number, locale: Locale): string {
   return locale === 'en' ? `${num}%` : `${num} %`;
 }
 
-function formatQuantity(q: Frac): string {
+export function formatQuantity(q: Frac): string {
   if (q.den === 1) return String(q.num);
   const whole = Math.floor(q.num / q.den);
   const rest = q.num % q.den;

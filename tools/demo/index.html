@@ -186,7 +186,7 @@ h3{font-size:16px;margin:16px 0 8px}
 <script>
 {
 // ------------------------------------------------------------------ Fortschritt (je Modul aktualisiert)
-const STAND = '3.7';
+const STAND = '3.8a';
 const PHASES = [
   ['0', 'Planung', 1], ['1', 'Grundlagen', 1], ['2', 'Kasse und Druck', 1], ['3', 'Rechnungen und Geld', 4 / 12],
   ['4', 'Reservierungen', 0], ['5', 'Küchenmonitor, Events', 0], ['6', 'Lager, Rezepturen', 0], ['7', 'Offline-Betrieb', 0],
@@ -208,13 +208,14 @@ const MODULES = [
   ['3.5', 'Kartenzahlung (Simulator)', 'done', 'Karte am Terminal: bezahlt, abgelehnt, Antwort verloren'],
   ['3.6', 'Gutscheine', 'done', 'Gutschein verkaufen (Gutscheinbon) und damit bezahlen'],
   ['3.7', 'Anzahlungen', 'done', 'Anzahlung über die Referenz mit der Rechnung verrechnen'],
-  ['3.8', 'Firmenrechnungen, PDF, E-Mail', 'next', ''],
+  ['3.8a', 'Firmenrechnung, Pflichtangaben, PDF', 'done', 'Firma wählen: ohne Anschrift lehnt die Kasse den Beleg ab; Belegsprache wählbar'],
+  ['3.8b', 'E-Mail-Versand, offene Posten, QR-Code', 'next', ''],
   ['3.9', 'Tagesabschluss, Z-Bericht', 'next', ''],
   ['3.10', 'Berichte und Export', 'next', ''],
   ['3.11', 'Oberflächen für Kasse und Backoffice', 'next', ''],
   ['3.12', 'Fiskal-Schnittstelle, Abnahme', 'next', ''],
 ];
-const TESTS = { total: '926', ci: 'grün' };
+const TESTS = { total: '944', ci: 'grün' };
 
 // ------------------------------------------------------------------ Fiktive Stammdaten
 const B = window.Boho;
@@ -237,6 +238,12 @@ const PRODUCTS = [
   ['p-gift-25', 'Bon cadeau 25 €', 'BON CADEAU', 'gift', 'tax-gift', 2500, true],
   ['p-gift-50', 'Bon cadeau 50 €', 'BON CADEAU', 'gift', 'tax-gift', 5000, true],
 ].map(([id, name, kitchen, cat, tax, price, voucher]) => ({ id, name, kitchen, cat, tax, price, voucher: !!voucher }));
+// Demo-Firmenkunden (Modul 3.8a): einer vollständig, einer ohne Anschrift
+const COMPANIES = {
+  demo: { name: 'Entreprise Démo SA', addressLines: ['10, avenue de l’Exemple', 'L-0000 Démoville'], vatNumber: 'LU11111111', extra: {} },
+  incomplete: { name: 'Firma ohne Anschrift', addressLines: [], vatNumber: null, extra: {} },
+};
+const issueCmd = (billId) => ({ type: 'bill.issue', billId, invoiceId: uid(), customer: ui.company ? COMPANIES[ui.company] : null, locale: ui.locale });
 const ISSUER = { name: 'Restaurant Démo SARL', addressLines: ['1, rue de l’Exemple', 'L-0000 Démoville'], vatNumber: 'LU00000000', extra: {} };
 const SEQ = { RECEIPT: { sequenceId: 'seq-t', prefix: 'T' }, INVOICE: { sequenceId: 'seq-f', prefix: 'F' }, CREDIT_NOTE: { sequenceId: 'seq-g', prefix: 'G' } };
 const REGISTER = 'reg-bar';
@@ -262,7 +269,7 @@ function reset() {
   vouchers = {}; // nachgebildete Cloud: Code → Restwert (Modul 3.6)
   // nachgebildete Cloud: Anzahlungen mit Referenz → Gast und Guthaben (Modul 3.7), fiktive Gäste
   deposits = { 'AZ-GAST-2HKW': { depositId: uid(), guestName: 'Gast Beispiel', balanceCents: 3000, paid: true }, 'AZ-GRUP-7EVJ': { depositId: uid(), guestName: 'Gruppe Démo', balanceCents: 20000, paid: false } };
-  ui = { table: TABLES[0].id, cat: 'food', role: 'manager', training: false, bill: null, paper: null, lastInvoice: null, given: '', tip: '', split: 'ALL', parts: 2, code: '' };
+  ui = { table: TABLES[0].id, cat: 'food', role: 'manager', training: false, bill: null, paper: null, lastInvoice: null, given: '', tip: '', split: 'ALL', parts: 2, code: '', company: '', locale: 'fr' };
   run({ type: 'cash.open', cashSessionId: uid(), openingFloatCents: 10000 }, { quiet: true });
 }
 function stamp(extra) {
@@ -275,6 +282,7 @@ const LABEL = {
   'cash.close': 'Kasse abgeschlossen', 'table.setStatus': 'Tischstatus', 'payment.card.start': 'Kartenzahlung gestartet', 'payment.voucher': 'Gutscheinzahlung', 'payment.deposit': 'Anzahlung verrechnet', 'voucher.issued': 'Gutschein ausgegeben (Cloud)', 'payment.card.status': 'Kartenstatus (Bridge)',
 };
 const ERR = {
+  INVOICE_FIELDS_MISSING: 'Pflichtangaben fehlen (z. B. Anschrift der Firma)',
   FORBIDDEN: 'Keine Berechtigung für diese Aktion', CASH_SESSION_REQUIRED: 'Keine offene Kassensitzung', CASH_INSUFFICIENT: 'Nicht genug Bargeld in der Kasse',
   BILL_NOT_COVERED: 'Rechnung ist noch nicht bezahlt', ORDER_NOT_SETTLED: 'Es ist noch ein Betrag offen', ORDER_IN_BILLING: 'Position ist in einer offenen Rechnung',
   VALIDATION: 'Ungültige Eingabe', TABLE_OCCUPIED: 'Tisch ist belegt', CASH_SESSION_OPEN: 'Kasse ist bereits geöffnet', REASON_REQUIRED: 'Begründung fehlt',
@@ -307,9 +315,10 @@ function handleEvents(events) {
   }
   for (const e of events) {
     if (e.type !== 'receipt.print') continue;
-    const opts = { locale: 'fr', timeZone: TZ };
+    let opts = { locale: 'fr', timeZone: TZ };
     if ((e.kind === 'INVOICE' || e.kind === 'DUPLICATE') && invoices[e.invoiceId]) {
       const inv = invoices[e.invoiceId];
+      opts = { ...opts, locale: inv.snapshot.locale };
       ui.paper = { title: e.kind === 'DUPLICATE' ? 'Duplikat' : inv.snapshot.type === 'CREDIT_NOTE' ? 'Gutschrift' : 'Beleg', invoiceId: e.invoiceId,
         doc: B.buildInvoiceReceipt(inv.snapshot, { ...opts, tableNames: tableNames(inv.snapshot.order?.tableIds ?? []), hash: inv.hash, duplicate: e.kind === 'DUPLICATE' ? { copyNo: e.copyNo ?? null } : null }) };
     } else if (e.kind === 'PROVISIONAL' && e.provisional) {
@@ -410,6 +419,9 @@ function renderOrder() {
       <div><label for="tip">Trinkgeld in €</label><input id="tip" inputmode="decimal" value="${esc(ui.tip)}" placeholder="0"></div></div>
       ${card ? terminalBox(card) : `<div class="actions" style="margin-top:8px"><button class="primary" id="pay-cash">Bar kassieren</button><button class="primary" id="pay-terminal">Karte am Terminal</button><button id="pay-card">Karte (separates Terminal)</button><button id="bill-cancel">Verwerfen</button></div>
       <div class="two" style="margin-top:8px;align-items:end"><div><label for="vcode">Gutscheincode</label><input id="vcode" autocomplete="off" value="${esc(ui.code)}" placeholder="XXXX-XXXX-XXXX-XXXX"></div><div><button id="pay-voucher">Mit Gutschein bezahlen</button></div></div>
+      <div class="two" style="margin-top:8px;align-items:end"><div><label for="company">Beleg für</label><select id="company"><option value="">Gast (Kassenbon)</option><option value="demo"${ui.company === 'demo' ? ' selected' : ''}>Firmenrechnung: Entreprise Démo SA</option><option value="incomplete"${ui.company === 'incomplete' ? ' selected' : ''}>Firmenrechnung: Firma ohne Anschrift</option></select></div>
+      <div><label for="rlocale">Belegsprache</label><select id="rlocale">${['fr', 'de', 'en'].map((l) => `<option value="${l}"${ui.locale === l ? ' selected' : ''}>${{ fr: 'Französisch', de: 'Deutsch', en: 'Englisch' }[l]}</option>`).join('')}</select></div></div>
+      ${cov.payableCents === 0 ? '<div class="actions" style="margin-top:8px"><button class="primary" id="issue">Beleg ausstellen</button></div>' : ''}
       <div class="two" style="margin-top:8px;align-items:end"><div><label for="dref">Anzahlung (Referenz)</label><input id="dref" autocomplete="off" value="${esc(ui.dref ?? '')}" placeholder="AZ-XXXX-XXXX"></div><div><button id="pay-deposit">Anzahlung verrechnen</button></div></div>
       <p class="note">Demo-Anzahlungen: ${Object.entries(deposits).map(([r, d]) => `${esc(r)} (${esc(d.guestName)}, ${d.paid ? `Guthaben ${money(d.balanceCents)}` : 'noch nicht bezahlt'})`).join(' · ')}</p>
       ${Object.keys(vouchers).length ? `<p class="note">Demo-Gutscheine zum Ausprobieren: ${Object.entries(vouchers).map(([c, v]) => `${esc(c.replace(/(.{4})(?=.)/g, '$1-'))} (Rest ${money(v.balanceCents)})`).join(' · ')}</p>` : ''}`}
@@ -494,7 +506,7 @@ document.addEventListener('click', (ev) => {
     const fact = { status: next, source, providerPaymentId: 'sim_' + p.paymentId.slice(0, 6), tipCents: null, reference: next === 'SUCCEEDED' ? 'SIM-' + p.paymentId.slice(0, 6).toUpperCase() : null, failureCode: next === 'FAILED' ? 'DECLINED' : next === 'CANCELLED' ? 'CANCELLED' : next === 'UNKNOWN' ? 'NO_RESPONSE' : null };
     if (!run({ type: 'payment.card.status', paymentId: p.paymentId }, { stamp: { cardStatus: fact }, info: CARD_LABEL[next] })) return;
     if (next === 'UNKNOWN') toast('Antwort verloren: Die Bridge fragt nach. Keine zweite Belastung.');
-    if (next === 'SUCCEEDED') run({ type: 'bill.issue', billId: bill.billId, invoiceId: uid(), customer: null });
+    if (next === 'SUCCEEDED') run(issueCmd(bill.billId));
     return;
   }
   if (el.dataset.void) { run({ type: 'order.voidLine', orderId: o.orderId, lineId: el.dataset.void, quantity: 1, reason: 'Demo: Gast hat abbestellt' }); return; }
@@ -525,7 +537,7 @@ document.addEventListener('click', (ev) => {
       const p = r.state.register.bills[bill.billId].payments.at(-1);
       if (p.changeCents > 0) toast(`Rückgeld: ${money(p.changeCents)}`);
       ui.given = ''; ui.tip = '';
-      run({ type: 'bill.issue', billId: bill.billId, invoiceId: uid(), customer: null });
+      run(issueCmd(bill.billId));
       break;
     }
     case 'pay-voucher': {
@@ -543,7 +555,12 @@ document.addEventListener('click', (ev) => {
       v.balanceCents -= amountCents;
       ui.code = '';
       toast(`Gutschein: ${money(amountCents)} eingelöst, Rest ${money(v.balanceCents)}`);
-      if (B.billCoverage(r.state.register.bills[bill.billId]).payableCents === 0) run({ type: 'bill.issue', billId: bill.billId, invoiceId: uid(), customer: null });
+      if (B.billCoverage(r.state.register.bills[bill.billId]).payableCents === 0) run(issueCmd(bill.billId));
+      break;
+    }
+    case 'issue': {
+      const bill = openBillOf(o.orderId);
+      if (bill) run(issueCmd(bill.billId));
       break;
     }
     case 'pay-deposit': {
@@ -563,7 +580,7 @@ document.addEventListener('click', (ev) => {
       d.balanceCents -= amountCents;
       ui.dref = '';
       toast(`Anzahlung: ${money(amountCents)} verrechnet, Rest ${money(d.balanceCents)}`);
-      if (B.billCoverage(r.state.register.bills[bill.billId]).payableCents === 0) run({ type: 'bill.issue', billId: bill.billId, invoiceId: uid(), customer: null });
+      if (B.billCoverage(r.state.register.bills[bill.billId]).payableCents === 0) run(issueCmd(bill.billId));
       break;
     }
     case 'pay-terminal': {
@@ -604,6 +621,7 @@ document.addEventListener('click', (ev) => {
   }
 });
 document.addEventListener('input', (ev) => { if (ev.target.id === 'given') ui.given = ev.target.value; if (ev.target.id === 'tip') ui.tip = ev.target.value; });
+document.addEventListener('change', (ev) => { if (ev.target.id === 'company') ui.company = ev.target.value; if (ev.target.id === 'rlocale') ui.locale = ev.target.value; });
 
 function route() {
   const v = location.hash === '#fortschritt' ? 'fortschritt' : 'kasse';

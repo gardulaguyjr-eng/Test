@@ -2,16 +2,20 @@ import {
   businessDate,
   isRegisterCommand,
   resolveTaxRate,
+  RECEIPT_LOCALES,
   type CommandEnvelope,
   type DomainEvent,
   type FinanceStamp,
   type InvoiceSnapshot,
   type LocationState,
+  type ReceiptLocale,
   type SaleContext,
 } from '@boho/domain';
 import type { CashClosingInput, VoucherReceiptInput, ProvisionalInput, ReceiptInvoice } from '@boho/printing';
 import type { Locale } from '@boho/translations';
 import type { MasterDataSnapshot } from '@boho/validation';
+
+const isReceiptLocale = (v: string): v is ReceiptLocale => (RECEIPT_LOCALES as readonly string[]).includes(v);
 import type { Db } from '../store/database.js';
 
 /**
@@ -88,6 +92,7 @@ export function financeStamp(md: MasterDataSnapshot, state: LocationState, env: 
     taxRounding: f.taxRounding,
     rates: c.type === 'bill.issue' ? ratesFor(f, saleContext, day) : {},
     issuer: f.issuer,
+    ...(f.invoiceRules ? { invoiceRules: f.invoiceRules } : {}),
     sequences: f.sequences,
     tableAfterClose: f.tableAfterClose,
   };
@@ -156,9 +161,12 @@ export function planReceiptJobs(md: MasterDataSnapshot, state: LocationState, ev
     const printerId = active(register(e.registerId)?.receiptPrinterId ?? null);
     if (!printerId) continue; // keine Kasse am Gerät: Beleg bleibt im Archiv, Druck per Duplikat
     let payload: ReceiptPayload | null = null;
+    let jobLocale = locale;
     if (e.kind === 'INVOICE' || e.kind === 'DUPLICATE') {
       const issued = events.find((x) => x.type === 'invoice.issued' && x.invoice.invoiceId === e.invoiceId);
       const inv = issued?.type === 'invoice.issued' ? { snapshot: issued.invoice, hash: issued.hash } : e.invoiceId ? loadInvoice(db, e.invoiceId) : null;
+      // Sprache des Belegs (I18N-007): der Bon erscheint in der beim Ausstellen gewählten Sprache
+      if (inv && isReceiptLocale(inv.snapshot.locale)) jobLocale = inv.snapshot.locale;
       if (inv) payload = { kind: e.kind, invoice: inv.snapshot, hash: inv.hash, tableNames: tableNames(inv.snapshot.order?.tableIds ?? []), copyNo: e.kind === 'DUPLICATE' ? e.copyNo ?? null : null };
     } else if (e.kind === 'PROVISIONAL' && e.provisional) {
       const p = e.provisional;
@@ -170,7 +178,7 @@ export function planReceiptJobs(md: MasterDataSnapshot, state: LocationState, ev
         payload = { kind: 'CASH_CLOSING', closing: { registerName: register(s.registerId)?.name ?? s.registerId, openedAt: s.openedAt, closedAt: s.closedAt, totals: closed.totals, countedCents: s.closing.countedCents, differenceCents: s.closing.differenceCents } };
       }
     }
-    if (payload) jobs.push({ id: `${eventId}:${++i}:receipt`, kind: 'RECEIPT', refId: e.invoiceId ?? e.cashSessionId ?? e.orderId, printerId, locale, payload });
+    if (payload) jobs.push({ id: `${eventId}:${++i}:receipt`, kind: 'RECEIPT', refId: e.invoiceId ?? e.cashSessionId ?? e.orderId, printerId, locale: jobLocale, payload });
   }
   return jobs;
 }

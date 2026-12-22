@@ -20,6 +20,7 @@ import { FloorControllers, FloorServices } from './modules/floor/index.js';
 import { FinanceControllers, FinanceServices } from './modules/finance/index.js';
 import { VouchersControllers, VouchersServices } from './modules/vouchers/index.js';
 import { DepositsControllers, DepositsServices } from './modules/deposits/index.js';
+import { CustomersControllers, CustomersServices } from './modules/customers/index.js';
 import { FilesControllers, FilesServices } from './modules/files/index.js';
 import { SyncControllers, SyncServices } from './modules/sync/index.js';
 import { PAYMENT_PROVIDERS, PaymentsControllers, PaymentsServices, providerRegistry, type PaymentProviders } from './modules/payments/index.js';
@@ -56,7 +57,7 @@ export class AppModule {
     const withConfig = <T>(cls: new (c: AppConfig) => T): Provider => ({ provide: cls, useFactory: (c: AppConfig) => new cls(c), inject: [APP_CONFIG] });
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, DevicesController, ...AdminControllers, ...CatalogControllers, ...FloorControllers, ...FilesControllers, ...SyncControllers, ...FinanceControllers, ...PaymentsControllers, ...VouchersControllers, ...DepositsControllers],
+      controllers: [HealthController, AuthController, DevicesController, ...AdminControllers, ...CatalogControllers, ...FloorControllers, ...FilesControllers, ...SyncControllers, ...FinanceControllers, ...PaymentsControllers, ...VouchersControllers, ...DepositsControllers, ...CustomersControllers],
       providers: [
         configProvider,
         withConfig(DatabaseService),
@@ -80,6 +81,7 @@ export class AppModule {
         ...FinanceServices,
         ...VouchersServices,
         ...DepositsServices,
+        ...CustomersServices,
         ...FilesServices,
         ...SyncServices,
         ...PaymentsServices,

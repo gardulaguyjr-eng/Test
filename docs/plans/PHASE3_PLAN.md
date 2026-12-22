@@ -41,7 +41,7 @@ der Bridge übereinstimmen (sonst Konflikt, OFF-008).
 
 Jedes Modul wird mit Tests, Migration (falls nötig), Dokumentation und eigenem Commit abgeschlossen.
 
-**Stand:** Module 3.1 bis 3.7 abgeschlossen; als Nächstes 3.8 (Firmenrechnung, PDF, E-Mail). Z-Berichte und Geschäftstage (in 3.4 geplant) folgen mit 3.9, wo sie entstehen.
+**Stand:** Module 3.1 bis 3.7 und 3.8a abgeschlossen; als Nächstes 3.8b (E-Mail-Versand, offene Posten, QR-Code, Gutschrift bei Gutscheinverkauf). Z-Berichte und Geschäftstage (in 3.4 geplant) folgen mit 3.9, wo sie entstehen.
 
 | # | Modul | Anforderungen | Ergebnis |
 |---|---|---|---|

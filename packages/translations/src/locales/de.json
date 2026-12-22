@@ -643,6 +643,20 @@
       "invoice": "Verkauft mit Beleg {number}",
       "issuedAt": "Ausgestellt am {date} um {time}",
       "note": "Keine Barauszahlung. Ein Restbetrag bleibt erhalten."
+    },
+    "pdf": {
+      "billTo": "Rechnung an",
+      "description": "Bezeichnung",
+      "quantity": "Menge",
+      "amount": "Betrag brutto",
+      "rate": "MwSt.-Satz",
+      "net": "Netto",
+      "tax": "MwSt.",
+      "gross": "Brutto",
+      "copy": "KOPIE – aus dem Archiv erzeugt",
+      "footer": "Prüfwert: {hash} · Seite {page}/{pages}",
+      "payments": "Zahlungen",
+      "total": "Gesamt brutto"
     }
   },
   "sync": {
@@ -845,7 +859,8 @@
       "MODIFIER_INVALID": "Auswahl unvollständig.",
       "NO_PRICE": "Für diesen Artikel ist hier kein Preis hinterlegt.",
       "OPEN_ITEM": "Offene Artikel sind an der Kasse noch nicht verfügbar.",
-      "VALIDATION": "Ungültige Eingabe."
+      "VALIDATION": "Ungültige Eingabe.",
+      "INVOICE_FIELDS_MISSING": "Pflichtangaben für die Rechnung fehlen"
     }
   }
 }

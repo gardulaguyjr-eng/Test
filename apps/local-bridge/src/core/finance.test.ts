@@ -26,7 +26,7 @@ const issued = (r: CommandResult): { invoice: InvoiceSnapshot; hash: string } =>
 
 let n = 0;
 /** Tisch 1: Burger + 2 Bier = 27,50 €, ganz bar bezahlt; liefert den Beleg */
-async function sale(h: Harness, s: EmployeeSession, o: { serviceType?: 'TABLE' | 'TAKEAWAY'; deviceId?: string; open?: boolean } = {}) {
+async function sale(h: Harness, s: EmployeeSession, o: { serviceType?: 'TABLE' | 'TAKEAWAY'; deviceId?: string; open?: boolean; locale?: 'fr' | 'de' | 'en' } = {}) {
   const k = ++n * 10;
   const orderId = U(9000 + k);
   const dev = { deviceId: o.deviceId ?? DEV_A, actorId: s.employeeId };
@@ -36,7 +36,7 @@ async function sale(h: Harness, s: EmployeeSession, o: { serviceType?: 'TABLE' |
   accepted(await h.bridge.submitCommand(s, envelope({ type: 'order.addLine', orderId, line: beerLine(U(9002 + k)) }, dev)));
   accepted(await h.bridge.submitCommand(s, envelope({ type: 'bill.open', orderId, billId: U(9003 + k), split: { kind: 'ALL' } }, dev)));
   accepted(await h.bridge.submitCommand(s, envelope({ type: 'payment.add', billId: U(9003 + k), paymentId: U(9004 + k), method: 'CASH', amountCents: 0, givenCents: 3_000, tipCents: 0, reference: null }, dev)));
-  const r = await h.bridge.submitCommand(s, envelope({ type: 'bill.issue', billId: U(9003 + k), invoiceId: U(9005 + k), customer: null }, dev));
+  const r = await h.bridge.submitCommand(s, envelope({ type: 'bill.issue', billId: U(9003 + k), invoiceId: U(9005 + k), customer: null, ...(o.locale ? { locale: o.locale } : {}) }, dev));
   const inv = issued(r);
   if (o.open !== true) accepted(await h.bridge.submitCommand(s, envelope({ type: 'order.close', orderId }, dev)));
   return { orderId, ...inv, result: r };
@@ -48,6 +48,18 @@ async function openCash(h: Harness) {
 }
 
 describe('[TST-058] [INV-004] [INV-005] [INV-009] [CASH-004] [PRT-013] [PRT-014] Kasse an der Bridge', () => {
+  it('[I18N-007] Beleg in der gewählten Sprache: Archiv und Bon auf Deutsch, Standard bleibt Französisch', async () => {
+    const h = await harness();
+    await openCash(h);
+    const s = await login(h);
+    const de = await sale(h, s, { locale: 'de' });
+    expect(de.invoice.locale).toBe('de');
+    const std = await sale(h, s);
+    expect(std.invoice.locale).toBe('fr');
+    const jobs = h.db.prepare("SELECT ticket_id AS refId, locale FROM print_jobs WHERE kind = 'RECEIPT' ORDER BY created_at, id").all() as { refId: string; locale: string }[];
+    expect(jobs.find((j) => j.refId === de.invoice.invoiceId)?.locale).toBe('de');
+    expect(jobs.find((j) => j.refId === std.invoice.invoiceId)?.locale).toBe('fr');
+  });
   it('[INV-004] [PRT-013] [PRT-014] Barverkauf: Nummer der Bridge, Archiv, Schublade und Beleg auf dem Kassendrucker', async () => {
     const h = await harness();
     await openCash(h);

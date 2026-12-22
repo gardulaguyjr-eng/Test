@@ -41,7 +41,7 @@ async function buildFinance(tx: Tx, locationId: string, businessDayStart: string
   const seq = (t: 'RECEIPT' | 'INVOICE' | 'CREDIT_NOTE') => seqs.find((s) => s.type === t);
   const r = seq('RECEIPT'), i = seq('INVOICE'), c = seq('CREDIT_NOTE');
   if (!issuer || !r || !i || !c) return undefined;
-  const [rates, registers, taxRounding, tableAfterClose, receiptLocale, trainingDeviceIds, voucherRange] = await Promise.all([
+  const [rates, registers, taxRounding, tableAfterClose, receiptLocale, trainingDeviceIds, voucherRange, invoiceRules, customers] = await Promise.all([
     tx.taxRate.findMany({ where: { archivedAt: null, taxClass: { archivedAt: null } }, orderBy: [{ taxClassId: 'asc' }, { saleContext: 'asc' }, { validFrom: 'asc' }] }),
     tx.cashRegister.findMany({ where: { locationId, archivedAt: null }, orderBy: { id: 'asc' } }),
     settingValue<Finance['taxRounding']>(tx, 'finance.taxRounding', locationId, 'PER_RATE'),
@@ -49,6 +49,9 @@ async function buildFinance(tx: Tx, locationId: string, businessDayStart: string
     settingValue<Finance['receiptLocale']>(tx, 'finance.receiptLocale', locationId, 'fr'),
     settingValue<string[]>(tx, 'finance.trainingDeviceIds', locationId, []),
     settingValue<{ minCents: number; maxCents: number }>(tx, 'voucher.openRange', locationId, { minCents: 1_000, maxCents: 50_000 }),
+    settingValue<NonNullable<Finance['invoiceRules']>>(tx, 'finance.invoiceRules', locationId, { issuer: ['name', 'address', 'vatNumber'], customer: ['name', 'address'] }),
+    // aktive Firmenkunden für die Auswahl an der Kasse (GST-008); ohne E-Mail und Notiz
+    tx.businessCustomer.findMany({ where: { archivedAt: null }, orderBy: [{ name: 'asc' }, { id: 'asc' }], take: 5_000, select: { id: true, name: true, addressLines: true, vatNumber: true, extra: true, locale: true } }),
   ]);
   return {
     taxRates: rates.map((t) => ({ taxClassId: t.taxClassId, saleContext: t.saleContext, rateBp: t.rateBp, validFrom: isoDate(t.validFrom)!, validTo: isoDate(t.validTo) })),
@@ -61,6 +64,12 @@ async function buildFinance(tx: Tx, locationId: string, businessDayStart: string
     businessDayStart,
     receiptLocale,
     voucher: { openMinCents: voucherRange.minCents, openMaxCents: voucherRange.maxCents },
+    invoiceRules,
+    customers: customers.map((c) => ({
+      id: c.id, name: c.name, addressLines: c.addressLines, vatNumber: c.vatNumber,
+      extra: c.extra && typeof c.extra === 'object' && !Array.isArray(c.extra) ? Object.fromEntries(Object.entries(c.extra).filter((e): e is [string, string] => typeof e[1] === 'string')) : {},
+      locale: c.locale === 'fr' || c.locale === 'de' || c.locale === 'en' ? c.locale : null,
+    })),
   };
 }
 

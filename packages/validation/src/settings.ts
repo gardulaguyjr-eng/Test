@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { cutoffSchema } from './admin.js';
-import { partySnapshotSchema } from './commands.js';
+import { invoiceRulesSchema, partySnapshotSchema } from './commands.js';
 import { uuidSchema } from './common.js';
 
 /**
@@ -22,6 +22,12 @@ export const SETTING_DEFINITIONS = {
   },
   /** Aussteller auf Belegen (INV-005); ohne Aussteller erhält die Bridge keine Kasseneinstellungen */
   'finance.issuer': { scope: 'location', schema: partySnapshotSchema.nullable(), default: null },
+  /** Pflichtangaben der Belegvorlage (INV-006, PRT-015, Q-LEG-02); vorläufiger Standard DEC-067 */
+  'finance.invoiceRules': {
+    scope: 'tenant',
+    schema: invoiceRulesSchema,
+    default: { issuer: ['name', 'address', 'vatNumber'], customer: ['name', 'address'] },
+  },
   /** Steuerrundung (DEC-063): je Beleg und Satz */
   'finance.taxRounding': { scope: 'tenant', schema: z.enum(['PER_RATE', 'PER_LINE']), default: 'PER_RATE' },
   /** Tisch nach dem Schließen (POS-024) */

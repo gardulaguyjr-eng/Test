@@ -62,6 +62,7 @@ beforeAll(async () => {
     })).id;
     foreignIds.voucher = (await tx.voucher.create({ data: { tenantId: B.tenantId, codeHash: 'e'.repeat(64), codeEnc: 'v1:x', codeLast4: 'WXYZ', kind: 'FIXED', purpose: 'MULTI', source: 'IMPORT' } })).id;
     foreignIds.deposit = (await tx.deposit.create({ data: { tenantId: B.tenantId, reference: 'AZ-2222-2222', requiredCents: 100, guestName: 'Fremd', createKey: '0190a0a0-0000-7000-8000-0000000000d0' } })).id;
+    foreignIds.customer = (await tx.businessCustomer.create({ data: { tenantId: B.tenantId, name: 'Fremd SA', addressLines: ['1, rue Fremd'] } })).id;
     foreignIds.importRun = (await tx.importRun.create({ data: { tenantId: B.tenantId, kind: 'CATALOG_PRODUCTS', format: 'csv', sourceSha256: 'b'.repeat(64), rowCount: 0, status: 'PREVIEWED', summary: {}, planHash: 'x' } })).id;
   });
   foreignIds.taxRate = (await h.db.app.$transaction(async (tx) => {
@@ -194,6 +195,9 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       'POST /deposits/:id/refund': { idempotencyKey: '0190a0a0-0000-7000-8000-0000000000d2', amountCents: 1, method: 'TRANSFER', reason: 'fremder Mandant' },
       'POST /deposits/:id/cancel': { idempotencyKey: '0190a0a0-0000-7000-8000-0000000000d3', reason: 'fremder Mandant' },
       'PATCH /deposits/:id/party': { guestName: 'Fremd' },
+      'GET /customers/:id': undefined,
+      'PATCH /customers/:id': { version: 1, name: 'Fremd' },
+      'GET /finance/invoices/:id/pdf': undefined,
     };
     const idFor = (r: RouteDef): string => {
       const p = r.path;
@@ -223,6 +227,7 @@ describe('[TST-006] [PERM-006] [ARC-016] Endpunkt-Matrix', () => {
       if (p.startsWith('/finance/invoices')) return foreignIds.invoice!;
       if (p.startsWith('/vouchers')) return foreignIds.voucher!;
       if (p.startsWith('/deposits')) return foreignIds.deposit!;
+      if (p.startsWith('/customers')) return foreignIds.customer!;
       throw new Error(`keine fremde ID für ${routeKey(r)}`);
     };
     const idRoutes = protectedRoutes().filter((r) => r.path.includes(':id'));

@@ -146,6 +146,37 @@ describe('[TST-056] [INV-001] [INV-004] [INV-020] [CASH-004] [PRT-014] Beleg aus
     s = b.state;
     expect(orderBillingState(s, 'o1').fullyBilled).toBe(true);
   });
+  it('[INV-006] [INV-007] [PRT-015] Pflichtangaben der Vorlage: ohne Anschrift keine Firmenrechnung, keine Nummer verbraucht', () => {
+    let s = table();
+    s = ok(s, { type: 'bill.open', orderId: 'o1', billId: 'b1', split: { kind: 'ALL' } }).state;
+    s = ok(s, { type: 'payment.add', billId: 'b1', paymentId: 'pay-1', method: 'EXTERNAL', amountCents: 4_600, givenCents: null, tipCents: 0, reference: 'Demo' }).state;
+    const noAddress = { name: 'Firma Beispiel SA', addressLines: ['  '], vatNumber: null, extra: {} };
+    expect(no(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-1', customer: noAddress })).toMatchObject({ code: 'INVOICE_FIELDS_MISSING', details: { party: 'customer', fields: ['address'] } });
+    // Vorlage verlangt zusätzlich MwSt.-Nummer und RCS-Nummer des Kunden
+    const rules = { issuer: ['name' as const], customer: ['name' as const, 'address' as const, 'vatNumber' as const, 'extra.rcs' as const] };
+    const partial = { ...noAddress, addressLines: ['2, place Démo'] };
+    expect(no(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-1', customer: partial }, undefined, { stamp: { invoiceRules: rules } })).toMatchObject({ details: { fields: ['vatNumber', 'extra.rcs'] } });
+    const full = { ...partial, vatNumber: 'LU11111111', extra: { rcs: 'B000000' } };
+    const r = ok(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-1', customer: full }, undefined, { stamp: { invoiceRules: rules } });
+    // die abgelehnten Versuche haben keine Nummer verbraucht (INV-004)
+    expect(invoices(r.events)[0]!.invoice).toMatchObject({ number: 'F-000001', customer: full });
+  });
+  it('[INV-006] Aussteller ohne MwSt.-Nummer: kein Beleg, auch kein Kassenbon', () => {
+    let s = table();
+    s = ok(s, { type: 'bill.open', orderId: 'o1', billId: 'b1', split: { kind: 'ALL' } }).state;
+    s = ok(s, { type: 'payment.add', billId: 'b1', paymentId: 'pay-1', method: 'CASH', amountCents: 0, givenCents: 5_000, tipCents: 0, reference: null }).state;
+    const issuer = { ...STAMP.issuer, vatNumber: null };
+    expect(no(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-1', customer: null }, undefined, { stamp: { issuer } })).toMatchObject({ code: 'INVOICE_FIELDS_MISSING', details: { party: 'issuer', fields: ['vatNumber'] } });
+  });
+  it('[I18N-007] [INV-015] Belegsprache je Beleg wählbar, sonst die des Standorts', () => {
+    let s = table();
+    s = ok(s, { type: 'bill.open', orderId: 'o1', billId: 'b1', split: { kind: 'ALL' } }).state;
+    s = ok(s, { type: 'payment.add', billId: 'b1', paymentId: 'pay-1', method: 'CASH', amountCents: 0, givenCents: 5_000, tipCents: 0, reference: null }).state;
+    const de = ok(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-1', customer: null, locale: 'de' });
+    expect(invoices(de.events)[0]!.invoice.locale).toBe('de');
+    const std = ok(s, { type: 'bill.issue', billId: 'b1', invoiceId: 'inv-1', customer: null });
+    expect(invoices(std.events)[0]!.invoice.locale).toBe(STAMP.locale);
+  });
 });
 
 describe('[TST-056] [INV-003] Teilen in Teilbelegen', () => {

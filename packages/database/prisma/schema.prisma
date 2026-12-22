@@ -57,10 +57,11 @@ model Tenant {
   version       Int          @default(1)
   archivedAt    DateTime?    @db.Timestamptz(3)
 
-  locations   Location[]
-  memberships Membership[]
-  employees   Employee[]
-  roles       Role[]
+  locations         Location[]
+  businessCustomers BusinessCustomer[]
+  memberships       Membership[]
+  employees         Employee[]
+  roles             Role[]
 
   taxClasses     TaxClass[]
   categories     Category[]
@@ -1709,4 +1710,33 @@ model DepositEntry {
   @@unique([tenantId, depositId, idempotencyKey])
   @@index([tenantId, at])
   @@map("deposit_entries")
+}
+
+/// Firmenkunde für Firmenrechnungen (GST-008, INV-007). Stammdaten, kein Finanzdatensatz:
+/// der Beleg speichert die Angaben als Snapshot; Archivieren statt Löschen.
+model BusinessCustomer {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @db.Uuid
+  name         String
+  addressLines String[]
+  vatNumber    String?
+  /// weitere Pflichtangaben der Belegvorlage, z. B. { "rcs": "B000000" }
+  extra        Json      @default("{}")
+  /// Rechnungsversand (Modul 3.8b); nie an die Bridge übertragen
+  email        String?
+  /// bevorzugte Belegsprache (I18N-007)
+  locale       String?
+  note         String?
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  createdBy    String?   @db.Uuid
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  updatedBy    String?   @db.Uuid
+  version      Int       @default(1)
+  archivedAt   DateTime? @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, id])
+  @@index([tenantId, name])
+  @@map("business_customers")
 }

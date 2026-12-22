@@ -19,7 +19,7 @@ Beantwortete Fragen werden mit Datum, Antwort und ggf. DEC-Verweis ergänzt, nie
 | ID | Frage | Vorschlag | Benötigt bis | Status |
 |---|---|---|---|---|
 | Q-LEG-01 (F-LEG-1) | Besteht zum geplanten Start in Luxemburg eine Pflicht zu einer zertifizierten/fiskalisierten Kasse, oder ist sie angekündigt? | Schriftliche Auskunft Fiduciaire; `FiscalAdapter` ist vorgesehen (ARC-015). | Phase 3 | offen |
-| Q-LEG-02 (F-LEG-2) | Pflichtangaben auf Kassenbeleg und Rechnung; ab welchem Betrag/für wen eine vollständige Rechnung? | Fiduciaire liefert Musterbeleg. | Phase 3 | offen |
+| Q-LEG-02 (F-LEG-2) | Pflichtangaben auf Kassenbeleg und Rechnung; ab welchem Betrag/für wen eine vollständige Rechnung? | Fiduciaire liefert Musterbeleg. | Phase 3 | offen; vorläufige Pflichtangaben konfigurierbar (DEC-067) |
 | Q-LEG-03 (F-LEG-3) | Steuersatz-Zuordnung: Speisen vor Ort, Take-away, alkoholfreie und alkoholische Getränke, Gutscheine (Einzweck/Mehrzweck), Anzahlungen, Raummiete, Eventpauschalen. | Fiduciaire liefert Tabelle; nur Konfiguration. | Phase 2 (Klassen), 3 (Sätze) | offen |
 | Q-LEG-04 (F-LEG-4) | Steuerrundung je Beleg und Satz oder je Position? | je Beleg und Satz | Phase 3 | beantwortet: je Beleg und Satz (Fiduciaire, DEC-063) |
 | Q-LEG-05 (F-LEG-5) | Struktur der Nummernkreise (je Standort und Belegart?). Ist der Notfallablauf bei Bridge-Ausfall (Papierquittung, Beleg mit Nummer erst nach Wiederherstellung, OFF-015) zulässig? | Kreis je Standort/Belegart; Notfall nur nach Freigabe | Phase 3 / 7 | offen |

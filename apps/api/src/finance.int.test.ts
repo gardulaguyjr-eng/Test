@@ -173,6 +173,27 @@ describe('[TST-059] Belege und Bargeld aus dem Journal', () => {
     expect((await owner.get('/finance/invoices?from=2026-01-01&to=2026-12-31')).status).toBe(400);
   });
 
+  it('[INV-008] [INV-012] [I18N-007] Beleg als PDF aus dem Archiv: Kopie, Sprache wählbar, nicht zwischengespeichert, nur mit Recht', async () => {
+    const r = await owner.download(`/finance/invoices/${invoiceId}/pdf`);
+    expect(r.status).toBe(200);
+    expect(r.headers['content-type']).toBe('application/pdf');
+    expect(r.headers['content-disposition']).toBe('attachment; filename="T000001.pdf"');
+    expect(r.headers['cache-control']).toBe('no-store');
+    const pdf = r.body as Buffer;
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    // dieselbe Anfrage ergibt dieselben Bytes (deterministisch aus dem Snapshot)
+    expect((await owner.download(`/finance/invoices/${invoiceId}/pdf`)).body.equals(pdf)).toBe(true);
+    const de = (await owner.download(`/finance/invoices/${invoiceId}/pdf?locale=de`)).body as Buffer;
+    expect(de.equals(pdf)).toBe(false);
+    expect((await owner.download(`/finance/invoices/${invoiceId}/pdf?locale=xx`)).status).toBe(400);
+    expect((await owner.download(`/finance/invoices/${randomUUID()}/pdf`)).status).toBe(404);
+    const iso = await h.login('owner@demo-isolation.example.com');
+    expect((await iso.download(`/finance/invoices/${invoiceId}/pdf`)).status).toBe(404);
+    // Bedienung sieht nur den laufenden Geschäftstag (PERM-004): ein Beleg vom 21.12.2026 ist unsichtbar
+    const host = await h.login('host@demo-bistro.example.com');
+    expect([403, 404]).toContain((await host.download(`/finance/invoices/${invoiceId}/pdf`)).status);
+  });
+
   it('[INV-004] [INV-009] [OFF-027] Integritätsprüfung: in Ordnung, dann Lücke und veränderter Snapshot erkannt', async () => {
     const ok = await owner.get(`/finance/integrity?locationId=${A().locationId}`);
     expect(ok.status).toBe(200);
